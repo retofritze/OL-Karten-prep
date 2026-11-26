@@ -1,13 +1,18 @@
 {
   "hosting": {
-    "public": "documentation",
-    "ignore": ["**/*.md", "**/.*", "firebase.json", "**/*.pptx", "**/*.docx", "**/*.xlsx"],
+    "public": "web",
+    "ignore": ["**/*.md", "**/.*", "**/*.pptx", "**/*.docx", "**/*.xlsx"],
     "rewrites": [
       {
         "source": "/api/**",
         "run": { "serviceId": "olprep-api", "region": "europe-west1" }
-      },
-      { "source": "/", "destination": "/projektuebersicht.html" }
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css|html)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
     ]
   },
   "firestore": {

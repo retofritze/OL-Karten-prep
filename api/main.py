@@ -173,6 +173,13 @@ def create_app(verwaltung=None) -> FastAPI:
             return RedirectResponse(ziel, status_code=307)
         return FileResponse(ziel, media_type="application/zip", filename=f"{eintrag.auftrag.name}.zip")
 
+    # Locally the API also serves the website (web/), so both share one address as on Firebase,
+    # where Hosting serves web/. Mounted last: the API routes above take precedence.
+    web = ROOT / "web"
+    if os.environ.get("OLPREP_BETRIEB") != "cloud" and web.is_dir():
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/", StaticFiles(directory=web, html=True), name="web")
+
     return app
 
 

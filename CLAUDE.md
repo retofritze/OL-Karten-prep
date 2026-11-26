@@ -35,10 +35,13 @@ sind in `.gitignore`, weil ihre Metadaten den Autor enthalten.
 ## Cloud (Firebase / Cloud Run)
 
 - Online unter <https://ol-karten-prep.web.app> (Aufbau: `project.md` → „Betrieb in der Cloud“).
-- **Firebase Hosting veröffentlicht den Ordner `documentation/`** (ohne `*.md` und Office-Dateien).
-  Dort keine Dateien ablegen, die nicht öffentlich sein sollen.
+- **Firebase Hosting veröffentlicht den Ordner `web/`** (Website `index.html`, Projektübersicht
+  `projektuebersicht.html`; ohne `*.md` und Office-Dateien). Dort keine Dateien ablegen, die nicht
+  öffentlich sein sollen. `documentation/` wird nicht mehr veröffentlicht.
 - Neue Version: Tests, Commit, dann `powershell -ExecutionPolicy Bypass -File deploy\hochladen.ps1`.
-  Nur die Projektübersicht geändert: `firebase deploy --only hosting`.
+  Nur Dateien in `web/` geändert: `firebase deploy --only hosting`.
+- Website lokal testen: `.\.venv\Scripts\python.exe -m uvicorn api.main:app` und
+  <http://127.0.0.1:8000/> öffnen (der lokale Server liefert `web/` mit aus).
 
 ## Testkarten und OOM
 

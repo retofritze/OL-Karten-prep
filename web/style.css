@@ -1,0 +1,176 @@
+/* OL-Karten-prep website. Style follows the look of Austrian orienteering websites:
+   white ground, one red accent, near-black text, rectangular red buttons, a short red bar
+   above section headings, grey hero picture with gradient. Own name and marks only. */
+
+@font-face {
+  font-family: "Manrope";
+  src: url("fonts/manrope-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("fonts/manrope-latin-ext-wght-normal.woff2") format("woff2-variations");
+  font-weight: 200 800; font-style: normal; font-display: swap;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: light;
+  --rot: #e30613;
+  --rot-dunkel: #b8050f;
+  --text: #1d1d1b;
+  --text-leise: #5b5b58;
+  --linie: #d6d6d3;
+  --flaeche: #f3f3f1;
+  --weiss: #ffffff;
+  --schrift: "Manrope", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", Menlo, monospace;
+  --breite: 1100px;
+}
+
+* , *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--weiss); color: var(--text);
+  font: 400 17px/1.6 var(--schrift);
+  display: flex; flex-direction: column; min-height: 100vh;
+}
+main { flex: 1; }
+h1, h2, h3 { line-height: 1.15; margin: 0; font-weight: 700; text-wrap: balance; }
+p { margin: 0; }
+a { color: var(--text); }
+a:hover { color: var(--rot); }
+code { font-family: var(--mono); font-size: .9em; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--rot); outline-offset: 3px; }
+
+.breit { max-width: var(--breite); margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 12px; top: 12px; background: var(--weiss); padding: 8px 12px; z-index: 2000; }
+
+/* ---------- header ---------- */
+.kopf { border-bottom: 1px solid var(--linie); background: var(--weiss); position: sticky; top: 0; z-index: 1000; }
+.kopf-innen { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; }
+.marke { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); }
+.flagge { width: 34px; height: 34px; color: var(--text); flex: none; }
+.marke-text { display: flex; flex-direction: column; line-height: 1.05; font-size: 1.05rem; }
+.marke-text strong { font-weight: 800; }
+.marke-text span { color: var(--rot); font-weight: 700; }
+.kopf-nav { display: flex; gap: 22px; font-weight: 600; font-size: .95rem; }
+.kopf-nav a { text-decoration: none; }
+
+/* ---------- buttons ---------- */
+.knopf {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 600 1rem/1 var(--schrift); padding: 13px 22px; border-radius: 3px;
+  background: var(--rot); color: var(--weiss); border: 2px solid var(--rot);
+  cursor: pointer; text-decoration: none; transition: background .15s, color .15s;
+}
+.knopf:hover { background: var(--rot-dunkel); border-color: var(--rot-dunkel); color: var(--weiss); }
+.knopf:disabled { background: var(--linie); border-color: var(--linie); color: var(--text-leise); cursor: not-allowed; }
+.knopf-rand { background: transparent; color: var(--text); border-color: var(--text); }
+.knopf-rand:hover { background: var(--text); border-color: var(--text); color: var(--weiss); }
+.knopf-gross { font-size: 1.1rem; padding: 16px 28px; }
+
+/* ---------- hero ---------- */
+.held {
+  background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(40,40,38,.25) 45%, rgba(30,30,28,.72) 100%),
+              url("bilder/gelaende.jpg") center / cover no-repeat;
+  min-height: 430px; display: flex; align-items: flex-end;
+}
+.held-innen { width: 100%; padding-top: 140px; padding-bottom: 56px; display: grid; gap: 18px; justify-items: start; }
+.held h1 { color: var(--weiss); font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 700; max-width: 18ch; text-shadow: 0 1px 12px rgba(0,0,0,.25); }
+.held-text { color: var(--weiss); max-width: 52ch; font-size: 1.05rem; }
+
+/* ---------- sections ---------- */
+.abschnitt { padding-top: 64px; padding-bottom: 72px; display: grid; gap: 20px; }
+.zweispaltig { grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; }
+.ueberschrift { font-size: 1.75rem; font-weight: 600; }
+.ueberschrift::before { content: ""; display: block; width: 90px; height: 3px; background: var(--rot); margin-bottom: 22px; }
+.hinweis { color: var(--text-leise); max-width: 68ch; }
+.platzhalter { color: var(--text-leise); font-style: italic; border-left: 3px solid var(--linie); padding-left: 14px; margin-bottom: 24px; }
+.fehler { color: var(--rot-dunkel); font-weight: 600; background: #fdecec; border-left: 4px solid var(--rot); padding: 12px 16px; max-width: 68ch; }
+
+/* ---------- step indicator ---------- */
+.fortschritt { list-style: none; margin: 36px 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px;
+  border-top: 2px solid var(--linie); padding-top: 14px; font-size: .9rem; color: var(--text-leise); }
+.fortschritt li { display: flex; align-items: center; gap: 8px; }
+.fortschritt span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--linie); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.fortschritt li.erledigt span { background: var(--text); border-color: var(--text); color: var(--weiss); }
+.fortschritt li.aktiv { color: var(--text); font-weight: 700; }
+.fortschritt li.aktiv span { background: var(--rot); border-color: var(--rot); color: var(--weiss); }
+
+.schritt { padding-top: 36px; display: grid; gap: 18px; }
+.navigation { display: flex; justify-content: space-between; gap: 12px; padding: 32px 0 72px; border-bottom: 0; }
+
+/* ---------- selectable tiles ---------- */
+.kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.kacheln-klein { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+.kachel {
+  text-align: left; font: inherit; color: inherit; background: var(--weiss); cursor: pointer;
+  border: 2px solid var(--linie); border-radius: 3px; padding: 18px 18px 16px; display: grid; gap: 6px;
+  transition: border-color .15s;
+}
+.kachel:hover { border-color: var(--text); }
+.kachel[aria-checked="true"] { border-color: var(--rot); box-shadow: inset 0 4px 0 var(--rot); }
+.kachel-titel { font-weight: 700; font-size: 1.15rem; }
+.kachel-zeile { color: var(--text-leise); font-size: .9rem; }
+
+/* ---------- map step ---------- */
+.leiste { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.umschalter { display: inline-flex; flex-wrap: wrap; border: 2px solid var(--text); border-radius: 3px; overflow: hidden; }
+.umschalter button { font: 600 .9rem/1 var(--schrift); padding: 10px 14px; border: 0; background: var(--weiss); color: var(--text); cursor: pointer; }
+.umschalter button + button { border-left: 2px solid var(--text); }
+.umschalter button[aria-checked="true"] { background: var(--text); color: var(--weiss); }
+.karte { height: min(62vh, 560px); min-height: 340px; border: 1px solid var(--linie); }
+.bereich-info { font-size: .95rem; color: var(--text-leise); }
+.leaflet-container { font-family: var(--schrift); }
+
+/* ---------- form fields ---------- */
+.felder { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 28px; max-width: 760px; }
+.feld { display: grid; gap: 6px; }
+.feld label { font-weight: 600; }
+.feld select, .feld input {
+  font: inherit; padding: 11px 12px; border: 2px solid var(--linie); border-radius: 3px; background: var(--weiss); color: var(--text);
+}
+.feld select:focus, .feld input:focus { border-color: var(--text); outline: none; }
+.feld input[aria-invalid="true"] { border-color: var(--rot); }
+.feldhilfe { font-size: .85rem; color: var(--text-leise); }
+.kontrollkaestchen { display: flex; gap: 12px; align-items: flex-start; max-width: 68ch; cursor: pointer; }
+.kontrollkaestchen input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--rot); flex: none; }
+
+/* ---------- summary ---------- */
+.uebersicht { display: grid; grid-template-columns: max-content 1fr; gap: 10px 28px; margin: 0; max-width: 760px; border-top: 1px solid var(--linie); padding-top: 16px; }
+.uebersicht dt { color: var(--text-leise); }
+.uebersicht dd { margin: 0; font-weight: 600; }
+
+/* ---------- progress ---------- */
+.balken { height: 12px; background: var(--flaeche); border-radius: 2px; overflow: hidden; max-width: 680px; }
+.balken-fuellung { height: 100%; width: 0; background: var(--rot); transition: width .6s ease; }
+.status { font-weight: 600; }
+#fertig { display: grid; gap: 18px; justify-items: start; padding-top: 8px; }
+#misslungen { display: grid; gap: 18px; justify-items: start; }
+
+/* ---------- footer ---------- */
+.fuss { background: var(--flaeche); border-top: 1px solid var(--linie); font-size: .92rem; }
+.fuss-innen { display: grid; grid-template-columns: 1fr auto; gap: 18px 40px; padding-top: 36px; padding-bottom: 36px; }
+.fuss nav { display: flex; flex-wrap: wrap; gap: 8px 24px; font-weight: 600; }
+.fuss nav a { text-decoration: none; }
+.fuss-klein { grid-column: 1 / -1; color: var(--text-leise); font-size: .82rem; }
+
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .zweispaltig, .fuss-innen { grid-template-columns: 1fr; }
+  .kopf-nav { gap: 14px; font-size: .88rem; }
+  .held { min-height: 360px; }
+  .held-innen { padding-top: 90px; padding-bottom: 36px; }
+  .fortschritt { gap: 6px 14px; }
+  .fortschritt li { font-size: 0; }            /* numbers only on phones */
+  .fortschritt li.aktiv { font-size: .9rem; }
+  .uebersicht { grid-template-columns: 1fr; gap: 2px; }
+  .uebersicht dd { margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

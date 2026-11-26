@@ -1386,3 +1386,46 @@ Das Programm ist online: **<https://ol-karten-prep.web.app>**. Dort liegt die Pr
 Die Datei `Lizenztext_QUELLEN.txt` liegt weiter im Projektordner und ist nicht im Repository.
 
 **Nachtrag Hochladen:** Container, Job und API-Service sind mit dem neuen Text in der Cloud. Ein Testauftrag über <https://ol-karten-prep.web.app> ergab den neuen Text in `QUELLEN.txt`. Die Projektübersicht ließ sich nicht hochladen, weil die Firebase-Anmeldung abgelaufen war. Nach `firebase login --reauth` durch den Benutzer: `firebase deploy --only hosting`. Außerdem ist der Firebase-Zwischenspeicher `.firebase/` jetzt in `.gitignore` und nicht mehr im Repository.
+
+---
+
+## 39 · 2026-11-26 · Website mit Auswahl in Schritten
+
+### Prompt
+
+> Ich würde jetzt mit der Website weitermachen. Die Website soll ungefähr so aussehen:
+> Wenn man die Website öffnet, kommt man auf eine Startseite. Dort wirt kurz erklärt, was die website macht. den text dafür schreibe ich später, lasse einfach einen platzhalter. Dann drückt man auf einen Knopf und kommt zu einer nächsten Seite mit der Ersten auswahl. Wenn man diese auswahl gemacht hat, kommt man zur nächsten auswahl oder kann zurrückgehen und eine vorherige auswahl ändern. So klickt man sich durch alle auswahlen durch. Bei dem Maßstab werden nur die zum vorher ausgewählten Symbbolsatz passenden Maßstäbe angezeigt. Nach der auswahl kommt man zu einer Seite mit dem download. Danach kommt man zu einer abschlusseite, auf der erklärt wird, was man mit der Karte dann machen kann (schreibe ich später - Platzhalter). von dort aus gelangt man wieder auf die Startseite. designe im stil von der ÖFOL-Website (https://www.orienteeringaustria.at/)
+
+### Ergebnis
+
+Die Website ist fertig und lokal getestet: `web/index.html`, `style.css`, `app.js`. Sie ist noch nicht online, das entscheidet der Benutzer.
+
+**Ablauf:**
+1. Startseite (Platzhalter), Knopf „Karte vorbereiten“
+2. Kartenart: Sprint, Wald, Mountainbike, Ski-OL (= Symbolsatz)
+3. Maßstab: nur die passenden, mit der Größe eines A3-Blatts in der Natur
+4. Bereich: Karte von basemap.at (Karte oder Luftbild) mit rotem Rahmen in der Mitte, Formate A4/A3 hoch/quer
+5. Höhenlinien: Äquidistanz und Zählkurve
+6. Name und OpenStreetMap
+7. Übersicht, Knopf „Karte erstellen“
+8. Download-Seite mit Fortschrittsbalken und Download-Knopf
+9. Abschluss (Platzhalter), Knopf „Zur Startseite“
+
+Auf jedem Schritt geht es zurück, auch mit dem Zurück-Knopf des Browsers. Ein späterer Schritt lässt sich nicht öffnen, solange ein früherer fehlt.
+
+**Gestaltung im Stil der ÖFOL-Website** (per Bildschirmfoto untersucht): weißer Grund, Rot #e30613 als einzige Akzentfarbe, rechteckige rote Knöpfe, kurze rote Linie über den Überschriften, graues Titelbild mit Verlauf. Name, Zeichen und Bilder sind aber eigene, kein Logo oder Foto des ÖFOL. Das Titelbild ist ein Ausschnitt einer eigenen Schummerung (BEV-Geländemodell).
+
+**Datenschutz:** Schrift (Manrope, SIL Open Font License) und Kartenbibliothek (Leaflet 1.9.4, BSD) liegen auf dem eigenen Server. Außer den Kartenkacheln von basemap.at gehen beim Laden keine Anfragen an fremde Server.
+
+**Weitere Änderungen:**
+- Die Projektübersicht liegt jetzt unter `web/projektuebersicht.html`. Firebase Hosting veröffentlicht künftig `web/` statt `documentation/`, das Lab Notebook und die Doku sind damit nicht mehr öffentlich abrufbar.
+- Der lokale API-Server liefert die Website mit aus: <http://127.0.0.1:8000/>.
+- Projektübersicht: Link zur Website, „Darstellung in Form einer HTML-Datei programmieren“ abgehakt.
+- `CLAUDE.md`, `project.md` (Entscheidung 25, Struktur, Wiedereinstieg) nachgeführt. `firebase-debug.log` ist in `.gitignore`.
+
+**Getestet** mit einem automatisch gesteuerten Chrome, alle Schritte bis zum echten Download:
+- Wald bietet nur 1:10 000 und 1:15 000 an, Sprint nur 1:4 000 (gleich vorausgewählt).
+- Ein ungültiger Name sperrt „Weiter“.
+- Die Stadionkarte A3 quer 1:4 000 kam als ZIP mit 41 MB.
+- Keine JavaScript-Fehler, am Handy kein waagrechtes Scrollen.
+- 103 schnelle Tests bestehen.

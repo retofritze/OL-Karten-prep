@@ -169,9 +169,9 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
    „Stand und nächste Schritte“.
 6. ✅ **Betrieb in der Cloud (Firebase / Cloud Run)** (2026-11-15): online unter
    <https://ol-karten-prep.web.app>, siehe „Betrieb in der Cloud“ unter Wiedereinstieg.
-   **Nächster Schritt: Weboberfläche.**
-7. **Weboberfläche**: Bereich auf einer Webkarte aufziehen, Einstellungen wählen
-   (siehe „Ablauf auf der Website“), fertigen Kartenordner als ZIP herunterladen.
+7. ✅ **Weboberfläche** (2026-11-26, lokal fertig und getestet): Startseite → Kartenart →
+   Maßstab → Bereich auf der Webkarte (A3-/A4-Rahmen) → Höhenlinien → Name/OSM → Übersicht →
+   Erstellen und Download → Abschluss. Siehe „Website“ unter Wiedereinstieg und Entscheidung 25.
 8. **Erweiterungen**: Hangneigung als zusätzliche Vorlage, bessere Landesdaten weiterer
    Bundesländer, Vegetation aus LiDAR (vgl. Karttapullautin), weitere Länder, Einpassen
    alter Karten.
@@ -309,6 +309,21 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     Höhenlinien „Stadt Wien“ als Quelle ergänzt, Orthofoto der Stadt Wien ergänzt, Klammer beim
     Geländemodell je nach Herkunft der Höhenlinien. Details: datenquellen.md („Namensnennung“).
 
+25. **Website** (Vorgabe 2026-11-26): Startseite mit kurzer Erklärung (Platzhalter) → Auswahl
+    in Schritten, jederzeit zurück → Download-Seite → Abschlussseite (Platzhalter) → wieder zur
+    Startseite. Reihenfolge: Kartenart (= Symbolsatz) vor Maßstab, damit nur passende Maßstäbe
+    erscheinen; Maßstab vor Bereich, weil der Rahmen davon abhängt. Bereich: der Rahmen bleibt
+    in der Kartenmitte, man verschiebt die Karte darunter; Formate A4/A3 hoch/quer, 95 % des
+    Blatts (Rand für Legende, Reserve für die A3-Prüfung des Servers). Hintergrund basemap.at
+    (Karte/Luftbild). Höhenlinien als Auswahl (Sprint 2/2,5/5 m, sonst 2,5/5/10 m; Zählkurve jede
+    4./5./10. Linie), Name mit derselben Prüfung wie der Server, OSM bei MTBO gesperrt.
+    Gestaltung im Stil der Website des Österreichischen Fachverbands für Orientierungslauf (Weiß,
+    Rot #e30613 als einziger Akzent, rechteckige Knöpfe, rote Linie über Überschriften, graues
+    Titelbild), aber mit eigenem Namen und Zeichen, ohne Logo oder Bilder des Verbands. Schrift
+    und Leaflet werden selbst ausgeliefert: keine Anfragen an fremde Server außer den
+    Kartenkacheln von basemap.at. Navigation über die Adresse (`#kartenart` …), so funktioniert
+    auch der Zurück-Knopf des Browsers.
+
 ## Ablauf auf der Website (Vorgabe 2026-11-02)
 
 Der Benutzer stellt möglichst viel selbst ein, damit das Programm für viele
@@ -372,10 +387,14 @@ CLAUDE.md           Arbeitsregeln für Claude (Sprache, Lab Notebook, OOM-Dateie
 LICENSE             GPL-3.0
 .gitignore, .gitattributes   was nicht ins Repository kommt; Zeilenenden LF
 documentation/      project.md (diese Datei), omap-format.md, datenquellen.md,
-                    unterhaltung.md (Lab Notebook), projektuebersicht.html (Projektseite:
-                    Infografik, Link zur API-Doku, GitHub-Links, Checkliste; eigenständig ohne externe
-                    Dateien, lokal per Doppelklick, später auf Firebase Hosting; nicht auf
-                    claude.ai veröffentlichen)
+                    unterhaltung.md (Lab Notebook); wird nicht veröffentlicht
+web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
+  index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
+  projektuebersicht.html          Projektseite (Infografik, Links, Checkliste; bis 2026-11-26
+                                  unter documentation/; nicht auf claude.ai veröffentlichen)
+  vendor/leaflet/   Leaflet 1.9.4 (BSD-2-Clause), selbst ausgeliefert
+  fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
+  bilder/           Titelbild: Ausschnitt einer eigenen Schummerung (BEV, CC BY 4.0)
 data/               Eingangs- und Referenzdaten (nicht vom Programm erzeugt)
   spec/             IOF-Spezifikationen (PDF)
   Orthofoto_Wien_Stadion/   Test-Orthofoto Stadt Wien (JPG + .jgw, EPSG:31256)
@@ -445,6 +464,11 @@ VS Code zeigt Ordner mit nur einem Unterordner zusammengefasst als
 .\.venv\Scripts\python.exe scripts\make_testfile.py   # Formattest: output\test_stadion\test_stadion.omap
 ```
 
+**Website lokal testen:** API starten (siehe unten) und <http://127.0.0.1:8000/> öffnen. Der
+lokale Server liefert `web/` mit aus, Website und API haben so dieselbe Adresse wie auf
+Firebase. Die Projektübersicht lässt sich auch direkt öffnen:
+`web\projektuebersicht.html` (Doppelklick).
+
 **API lokal starten** (Ergebnisse unter `output\api\<Auftragsnummer>\`):
 
 ```powershell
@@ -479,12 +503,13 @@ gcloud auth login
 
 **Betrieb in der Cloud** (seit 2026-11-15, Projekt `ol-karten-prep`, Region `europe-west1`):
 
-- Öffentliche Adresse: <https://ol-karten-prep.web.app> (Projektübersicht),
-  API unter `/api/v1/…`, Doku zum Ausprobieren unter <https://ol-karten-prep.web.app/api/docs>.
+- Öffentliche Adresse: <https://ol-karten-prep.web.app> (Website), Projektübersicht unter
+  `/projektuebersicht.html`, API unter `/api/v1/…`, Doku zum Ausprobieren unter
+  <https://ol-karten-prep.web.app/api/docs>.
 - **Aufbau:**
-  - *Firebase Hosting* liefert `documentation/projektuebersicht.html` als Startseite aus
-    (`*.md` und Office-Dateien ausgeschlossen, `firebase.json`) und leitet `/api/**` an den
-    Cloud-Run-Service `olprep-api` weiter.
+  - *Firebase Hosting* liefert den Ordner `web/` aus (Website und Projektübersicht; `*.md` und
+    Office-Dateien ausgeschlossen, `firebase.json`; bis 2026-11-26 war es `documentation/`) und
+    leitet `/api/**` an den Cloud-Run-Service `olprep-api` weiter.
   - *Service `olprep-api`* (1 GB, 0–2 Instanzen, öffentlich): nimmt Aufträge an, speichert sie
     in Firestore (Sammlung `auftraege`) und startet je Auftrag eine Ausführung des Jobs mit
     `AUFTRAG_ID`. Höchstens 3 Aufträge gleichzeitig (sonst 429). Download = Weiterleitung (307)
@@ -603,8 +628,11 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
    Umgebungsvariablen starten (Recht `run.jobs.runWithOverrides`). Zwei Fehler beim ersten
    Hochladen behoben: fehlende Systembibliothek `libexpat` für rasterio (der Build prüft jetzt
    die Importe) und das Lesen der Job-Beschreibung (`run.jobs.get`) ohne Berechtigung.
-8. **Website** ← nächster Schritt (Leaflet: Bereich wählen mit A3-Rahmen, Einstellungen, Fortschritt, Download).
-   Lizenzhinweis (CC BY 4.0 / ODbL, Quellen müssen auf die Karte) gut sichtbar anzeigen.
+8. ✅ **Website** (2026-11-26) in `web/`, Entscheidung 25. Lokal durchgeklickt bis zum Download
+   (Stadion, A3 quer 1:4 000, ZIP 41 MB), keine JavaScript-Fehler, auch am Handy ohne
+   waagrechtes Scrollen. Offen: Texte für Start- und Abschlussseite (Platzhalter, schreibt der
+   Benutzer), Hochladen nach Freigabe durch den Benutzer (`firebase deploy --only hosting`).
+   Lizenzhinweis: Die Downloadseite verweist auf `QUELLEN.txt`.
 9. **Service-Log** (Vorgabe 2026-11-15): bei jedem Aufruf die Caller-ID (z. B. IP-Adresse), den
    Maßstab und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später.
    Datenschutz beachten: Eine IP-Adresse ist nach DSGVO ein personenbezogenes Datum. Vorher

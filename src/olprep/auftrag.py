@@ -1,7 +1,7 @@
 """A map job: the user's settings, their check, and the run that builds the map folder.
 
 Used by the command line (scripts/make_map.py) and later by the API. Field names are the
-ones of the API draft (documentation/projektuebersicht.html).
+ones of the API (api/main.py).
 
     auftrag = Auftrag("stadion", (16.415, 48.203, 16.427, 48.211), 4000).geprueft()
     ergebnis = ausfuehren(auftrag, Path("output"), melde=lambda schritt, prozent: ...)

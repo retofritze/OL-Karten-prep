@@ -23,3 +23,6 @@ desktop.ini
 
 # Firebase CLI cache (hashes of deployed files)
 .firebase/
+
+# Firebase CLI log (may contain account details)
+firebase-debug.log
