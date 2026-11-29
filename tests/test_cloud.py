@@ -3,7 +3,7 @@
 The real Google services are only exercised after deployment (smoke test, project.md)."""
 
 import zipfile
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -55,6 +55,9 @@ class FakeAblage:
 
     def link(self, name, dateiname):
         return f"https://storage.example/{name}?signed&filename={dateiname}"
+
+    def existiert(self, name):
+        return name in self.uploaded
 
 
 @pytest.fixture
@@ -167,3 +170,13 @@ def test_api_with_cloud_manager(parts):
     assert r.status_code == 307
     assert r.headers["location"] == f"https://storage.example/{job['id']}/stadion.zip?signed&filename=stadion.zip"
     assert client.get(f"{PREFIX}/auftraege/{job['id']}").headers["cache-control"] == "no-store"
+
+    # status tells until when the ZIP can be fetched (finished + one day)
+    status = client.get(f"{PREFIX}/auftraege/{job['id']}").json()
+    fertig_um = speicher.docs[job["id"]]["fertig_um"]
+    assert datetime.fromisoformat(status["abrufbar_bis"]) == fertig_um + cloud.AUFBEWAHRUNG
+
+    # after the bucket deleted the ZIP: 410 with a message instead of a dead link
+    ablage.uploaded.clear()
+    r = client.get(f"{PREFIX}/auftraege/{job['id']}/ergebnis", follow_redirects=False)
+    assert r.status_code == 410 and "nach einem Tag gelöscht" in r.json()["fehler"]

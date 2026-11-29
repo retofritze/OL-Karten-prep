@@ -43,7 +43,7 @@ Kontext: Fortbildung für Lehrer/Trainer, die eine kleine **Schulkarte**
 | 1:00:58 | **OSM-Export** (openstreetmap.org → Export → Bereich) → OOM "Datei importieren" → Zuordnungstabelle OSM → OL-Symbol (Standard passt gut) | **Kern – automatisieren** |
 | 1:04:19 | Nicht zuordenbare Objekte (violette Punkte, unbekannte Flächen/Linien) per "Alle Objekte mit diesem Symbol auswählen" löschen | **automatisieren** (Aufräumen) |
 | 1:05:12 | JPG ohne Georeferenz: manuell über Passpunkte einpassen – mühsam | zeigt Nutzen georef. Daten |
-| 1:08:00 | OSM-Qualität: Gebäude gut, Bäume teils verschoben; Stadt gut, Land schlecht | Hinweis an Nutzer |
+| 1:08:00 | OSM-Qualität: Gebäude gut, Bäume teils verschoben; Stadt gut, Land schlecht | Hinweis an Nutzer*innen |
 | 1:11:05 | **Höhenlinien**: basemap.at (Böschungen), Landes-GIS (Wien: 1-m-Schichtenlinien als Download) → als Vorlage/Import in OOM | **Kern – automatisieren** |
 | 1:19:50 | Zählkurven fehlen → manuell jede 5. Linie umsymbolisieren; Äquidistanz nur durch Löschen änderbar | **automatisieren**: Zählkurven + frei wählbare Äquidistanz |
 | 1:25:07 | Export für Purple Pen: `.omap` direkt öffnen (Maßstab bleibt erhalten) | Ausgabe muss PP-kompatibel sein |
@@ -227,7 +227,7 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
 13. **Ein Datenordner**: Alle Dateien einer Karte liegen in `daten/` (Orthofoto,
     Schummerung, OSM-Rohdaten), daneben nur `.omap` und `QUELLEN.txt`.
 14. **Keine automatischen Nordlinien**: OOM hat dafür das Flächensymbol „Nordlinien-Raster“
-    (ISOM 601.2 schwarz / 601.4 blau, ISSprOM 601.1 / 601.6). Damit zeichnet der Benutzer
+    (ISOM 601.2 schwarz / 601.4 blau, ISSprOM 601.1 / 601.6). Damit zeichnet die*der Benutzer*in
     die Nordlinien schnell selbst und wählt dabei schwarz oder blau.
 15. **Orthofoto immer der neueste Jahrgang**, keine Auswahl.
 
@@ -292,13 +292,13 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     Kacheln, 151–175 s, Spitze 1,7 GB Arbeitsspeicher, ZIP 44 MB. 1:20 000 (8,1 × 5,7 km,
     ohne OSM): 4920 Kacheln, 164 s, Spitze 1,7 GB, ZIP 49 MB. Ein Aufteilen des Orthofotos ist
     nicht nötig. **Cloud Run: 4 GB** (Dateien liegen dort ebenfalls im Arbeitsspeicher).
-22. **Öffentlicher Zugang** zur Website, ohne Anmeldung (erwartet: eine Handvoll Nutzer).
+22. **Öffentlicher Zugang** zur Website, ohne Anmeldung (erwartet: eine Handvoll Nutzer*innen).
     Schutz über die A3-Grenze und die Warteschlange (Aufträge nacheinander).
-23. **Rechenzentrum `europe-west1`** (Belgien), obwohl die Nutzer in Österreich sind:
+23. **Rechenzentrum `europe-west1`** (Belgien), obwohl die Nutzer*innen in Österreich sind:
     Laufzeit eines Auftrags (Minuten) überwiegt die Netzlaufzeit bei Weitem, günstigere
     Preisstufe als Frankfurt/Zürich, Weiterleitung von Firebase Hosting möglich (beim
     Einrichten in der aktuellen Doku prüfen).
-24. **Quellen- und Lizenztext** (2026-11-16, Vorlage des Benutzers): `QUELLEN.txt` und
+24. **Quellen- und Lizenztext** (2026-11-16, Vorlage der*des Benutzer*in): `QUELLEN.txt` und
     Kartennotizen beginnen mit den Angaben zur Karte (alle Abkürzungen ausgeschrieben, z. B.
     „World Geodetic System 1984“, „Gauß-Krüger Österreich Ost … European Petroleum Survey Group“,
     „World Magnetic Model“, „Bundesamt für Eich- und Vermessungswesen“). Danach „Datenquellen:“
@@ -312,21 +312,32 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
 25. **Website** (Vorgabe 2026-11-26): Startseite mit kurzer Erklärung (Platzhalter) → Auswahl
     in Schritten, jederzeit zurück → Download-Seite → Abschlussseite (Platzhalter) → wieder zur
     Startseite. Reihenfolge: Kartenart (= Symbolsatz) vor Maßstab, damit nur passende Maßstäbe
-    erscheinen; Maßstab vor Bereich, weil der Rahmen davon abhängt. Bereich: der Rahmen bleibt
-    in der Kartenmitte, man verschiebt die Karte darunter; Formate A4/A3 hoch/quer, 95 % des
-    Blatts (Rand für Legende, Reserve für die A3-Prüfung des Servers). Hintergrund basemap.at
+    erscheinen; Maßstab vor Bereich, weil der Rahmen davon abhängt. Bereich (seit 2026-11-29):
+    mit der Maus markieren wie mit dem Snipping Tool (Werkzeug „Bereich markieren“; mit „Karte
+    verschieben“ das Gebiet suchen). Der Rahmen wächst vom Startpunkt aus und hält an der
+    A3-Grenze des Maßstabs an (quer, wenn breiter als hoch, sonst hoch), höchstens 95 % des
+    Blatts (Rand für Legende, Reserve für die A3-Prüfung des Servers); unter 100 m Seitenlänge
+    zählt es als Klick. Funktioniert mit Maus, Stift und Finger (Pointer-Events). Hintergrund basemap.at
     (Karte/Luftbild). Höhenlinien als Auswahl (Sprint 2/2,5/5 m, sonst 2,5/5/10 m; Zählkurve jede
     4./5./10. Linie), Name mit derselben Prüfung wie der Server, OSM bei MTBO gesperrt.
     Gestaltung im Stil der Website des Österreichischen Fachverbands für Orientierungslauf (Weiß,
-    Rot #e30613 als einziger Akzent, rechteckige Knöpfe, rote Linie über Überschriften, graues
-    Titelbild), aber mit eigenem Namen und Zeichen, ohne Logo oder Bilder des Verbands. Schrift
-    und Leaflet werden selbst ausgeliefert: keine Anfragen an fremde Server außer den
-    Kartenkacheln von basemap.at. Navigation über die Adresse (`#kartenart` …), so funktioniert
-    auch der Zurück-Knopf des Browsers.
+    Rot #e30613 als einziger Akzent, rechteckige Knöpfe, rote Linie über Überschriften), aber
+    mit eigenem Namen und Zeichen, ohne Logo oder Bilder des Verbands. Titelbild (seit
+    2026-11-29): braune Höhenlinien (5 m, Zählkurve 25 m) im Innviertel um 12,9657° O /
+    48,0792° N, mit dem eigenen Programm aus dem BEV-Geländemodell berechnet, als SVG
+    (`web/bilder/hoehenlinien.svg`). Schrift und Leaflet werden selbst ausgeliefert: keine
+    Anfragen an fremde Server außer den Kartenkacheln von basemap.at. Navigation über die
+    Adresse (`#kartenart` …), so funktioniert auch der Zurück-Knopf des Browsers.
+    Seit 2026-11-29 außerdem: Knopf von der Startseite direkt zur Erklärungsseite; die
+    Warteseite zeigt die Auftragsnummer (mit Kopieren) und hat eine eigene Adresse
+    `#auftrag-<Nummer>`; „Auftrag abholen“ auf der Startseite (Eingabe der Nummer, dazu der
+    letzte Auftrag dieses Browsers aus `localStorage`). Die API meldet `abrufbar_bis`
+    (fertig + 1 Tag) und antwortet nach dem Löschen des ZIPs mit 410 statt eines toten Links.
+    Alle Texte gegendert (Genderstern).
 
 ## Ablauf auf der Website (Vorgabe 2026-11-02)
 
-Der Benutzer stellt möglichst viel selbst ein, damit das Programm für viele
+Die*der Benutzer*in stellt möglichst viel selbst ein, damit das Programm für viele
 verschiedene Karten taugt. Aus den Einstellungen entscheidet das Programm selbst,
 welche Daten es verwendet (z. B. fertige Höhenlinien oder selbst gerechnete).
 
@@ -373,7 +384,7 @@ beschreiben den Karteninhalt, nicht das Dateiformat. Für die Automatisierung re
 - Sprint: Maßstab 1:4000 (Vergrößerung 1:3000), **Äquidistanz 2 m oder 2,5 m**
   (5 m nur in steilem Gelände). Wald (ISOM): üblicherweise 5 m.
 - Karte nach **magnetisch Nord** ausgerichtet; Nordlinien (Symbol 601) im
-  Abstand von 30 mm auf Papier (Sprint = 120 m). Zeichnet der Benutzer selbst mit dem
+  Abstand von 30 mm auf Papier (Sprint = 120 m). Zeichnet die*der Benutzer*in selbst mit dem
   Nordlinien-Raster von OOM (Entscheidung 14).
 - Mindestgrößen und Generalisierungsregeln (Best Practices) → später für das
   Aufbereiten der OSM-Daten nützlich.
@@ -394,7 +405,7 @@ web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
                                   unter documentation/; nicht auf claude.ai veröffentlichen)
   vendor/leaflet/   Leaflet 1.9.4 (BSD-2-Clause), selbst ausgeliefert
   fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
-  bilder/           Titelbild: Ausschnitt einer eigenen Schummerung (BEV, CC BY 4.0)
+  bilder/           Titelbild hoehenlinien.svg: eigene Höhenlinien aus dem BEV-Geländemodell (CC BY 4.0)
 data/               Eingangs- und Referenzdaten (nicht vom Programm erzeugt)
   spec/             IOF-Spezifikationen (PDF)
   Orthofoto_Wien_Stadion/   Test-Orthofoto Stadt Wien (JPG + .jgw, EPSG:31256)
@@ -583,7 +594,7 @@ mit Symbolzuordnung und Tags sowie Quellen- und Lizenzhinweisen (Kartennotizen u
 
 **Fertig seit 2026-11-15 (Phase 5):** Code in Schichten mit 88 schnellen Tests und einem
 Referenzkarten-Test, Auftrag mit Prüfung und Fortschritt, lokale API, öffentliches
-GitHub-Repository. Orthofoto-Auflösung nach Maßstab vom Benutzer bestätigt („passt so“).
+GitHub-Repository. Orthofoto-Auflösung nach Maßstab von der*dem Benutzer*in bestätigt („passt so“).
 
 **Ganz Österreich (getestet 2026-11-02):** Orthofoto (basemap.at), Geländemodell (BEV) und
 OSM decken ganz Österreich ab, die Wahl des GK-Streifens ebenso. Testkarte
@@ -621,7 +632,7 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
    Neustart verloren), Ergebnisse in `output/api/<id>/`. 13 API-Tests mit Ersatz-Ablauf ohne
    Download; ein echter Auftrag über den Server getestet (Stadion, 62 s, davon 48 s Overpass).
    Seit 2026-11-15 außerdem A3-Grenze und Orthofoto-Auflösung nach Maßstab (Entscheidungen 19–21).
-7. ✅ **Firebase / Cloud Run** (2026-11-15; vom Benutzer vor die Website gezogen): online unter
+7. ✅ **Firebase / Cloud Run** (2026-11-15; von der*dem Benutzer*in vor die Website gezogen): online unter
    <https://ol-karten-prep.web.app>, Aufbau unter „Betrieb in der Cloud“. Geprüft in der
    aktuellen Doku: Firebase Hosting bricht weitergeleitete Anfragen nach 60 s ab (`europe-west1`
    ist eine empfohlene Region), Cloud Run Jobs laufen bis 168 h und lassen sich mit eigenen
@@ -630,16 +641,17 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
    die Importe) und das Lesen der Job-Beschreibung (`run.jobs.get`) ohne Berechtigung.
 8. ✅ **Website** (2026-11-26) in `web/`, Entscheidung 25. Lokal durchgeklickt bis zum Download
    (Stadion, A3 quer 1:4 000, ZIP 41 MB), keine JavaScript-Fehler, auch am Handy ohne
-   waagrechtes Scrollen. Offen: Texte für Start- und Abschlussseite (Platzhalter, schreibt der
-   Benutzer), Hochladen nach Freigabe durch den Benutzer (`firebase deploy --only hosting`).
-   Lizenzhinweis: Die Downloadseite verweist auf `QUELLEN.txt`.
+   waagrechtes Scrollen. Online seit 2026-11-29 unter <https://ol-karten-prep.web.app>
+   (Freigabe durch die*den Benutzer*in). Offen: Texte für Start- und Abschlussseite
+   (Platzhalter, schreibt die*der Benutzer*in). Lizenzhinweis: Die Downloadseite verweist auf
+   `QUELLEN.txt`.
 9. **Service-Log** (Vorgabe 2026-11-15): bei jedem Aufruf die Caller-ID (z. B. IP-Adresse), den
    Maßstab und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später.
    Datenschutz beachten: Eine IP-Adresse ist nach DSGVO ein personenbezogenes Datum. Vorher
    festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage, danach löschen oder IP kürzen) und ein
    Hinweis auf der Website (Datenschutzerklärung).
 10. ✅ **Lizenztext geändert** (2026-11-16): Text in `QUELLEN.txt` und in den Kartennotizen
-    nach der Vorlage des Benutzers, siehe Entscheidung 24 und datenquellen.md
+    nach der Vorlage der*des Benutzer*in, siehe Entscheidung 24 und datenquellen.md
     („Namensnennung“).
 
 ## Offene Fragen
@@ -650,8 +662,8 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 - Lokale API: Alte Aufträge werden nicht gelöscht (`output/api/` wächst; bei Bedarf von Hand
   löschen). In der Cloud löscht Cloud Storage die ZIPs nach 1 Tag. Die Einträge in Firestore
   bleiben (wenige Bytes je Auftrag), bei Bedarf später eine Aufbewahrungsregel (TTL) einrichten.
-- Budget-Warnung im Google-Cloud-Zahlungskonto: vom Benutzer eingerichtet (2026-11-15).
+- Budget-Warnung im Google-Cloud-Zahlungskonto: von der*dem Benutzer*in eingerichtet (2026-11-15).
 - Der Testclient von FastAPI meldet, dass `httpx` dort veraltet ist und `httpx2` erwartet
   wird (Hinweis, Tests laufen). Umstellen, sobald das Paket geprüft ist.
 - Overpass war am 2026-11-02 meist gestört. Für eine öffentliche Website mit vielen
-  Benutzern ist die OSM-API als Ersatz nicht gedacht (siehe [datenquellen.md](datenquellen.md)).
+  Benutzer*innen ist die OSM-API als Ersatz nicht gedacht (siehe [datenquellen.md](datenquellen.md)).

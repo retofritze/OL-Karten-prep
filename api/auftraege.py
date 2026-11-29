@@ -30,6 +30,10 @@ class Ausgelastet(RuntimeError):
     """Too many jobs at the same time; the user should try again later."""
 
 
+class Abgelaufen(RuntimeError):
+    """The ZIP of a finished job has been deleted (cloud: after one day)."""
+
+
 def fehlertext(e: Exception) -> str:
     """Message for the user: our own RuntimeErrors are written for users (German, no
     internals); a failed download gets a general hint; anything else only its type."""
@@ -55,9 +59,12 @@ class Eintrag:
     fehler: str | None = None
     zip: Path | str | None = None        # local file, or object name in Cloud Storage
     erstellt: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    fertig_um: datetime | None = None
 
 
 class Auftragsverwaltung:
+    aufbewahrung = None                 # local ZIPs are kept (no time limit)
+
     def __init__(self, arbeitsordner: Path, runner: Runner = _run_job, parallel: int = 1):
         self.arbeitsordner = arbeitsordner
         self._runner = runner
@@ -94,10 +101,13 @@ class Auftragsverwaltung:
             log.exception("Auftrag %s fehlgeschlagen", eintrag.id)
             self._setzen(eintrag, status=FEHLER, fehler=fehlertext(e))
         else:
-            self._setzen(eintrag, status=FERTIG, fortschritt=100, schritt="fertig", zip=ergebnis.zip)
+            self._setzen(eintrag, status=FERTIG, fortschritt=100, schritt="fertig", zip=ergebnis.zip,
+                         fertig_um=datetime.now(timezone.utc))
 
     def download(self, eintrag: Eintrag) -> Path:
-        """Local ZIP file of a finished job (the cloud variant returns a URL)."""
+        """Local ZIP file of a finished job (the cloud variant returns a URL). Raises Abgelaufen."""
+        if not Path(eintrag.zip).exists():
+            raise Abgelaufen("Die Karte ist nicht mehr vorhanden.")
         return Path(eintrag.zip)
 
     def beenden(self) -> None:

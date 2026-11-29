@@ -252,7 +252,7 @@ Die Struktur ist so beabsichtigt:
 **Die alte `.venv` war nicht verwendbar.** Sie verwies auf `C:\Python312\python.exe` vom alten Laptop, und auf diesem Laptop war gar kein Python installiert. Eine `.venv` lässt sich grundsätzlich nicht auf einen anderen Rechner kopieren, sie muss dort neu angelegt werden.
 
 **Was ich gemacht habe:**
-- Python 3.12.10 per `winget` installiert (nur für deinen Benutzer, ohne Admin-Rechte).
+- Python 3.12.10 per `winget` installiert (nur für dein Benutzerkonto, ohne Admin-Rechte).
 - Die alte `.venv` gelöscht, neu angelegt und die Pakete aus `requirements.txt` installiert: lxml 6.1.3, pyproj 3.8.0, pygeomag 1.1.0.
 - OOM 0.9.6 liegt hier wie bisher unter `C:\Program Files\...`, die Symbolsätze werden also gefunden.
 - **Testlauf erfolgreich:** `scripts\make_testfile.py` erzeugt die Testkarte wieder. Grid-Faktor 1,000005 wie bestätigt.
@@ -430,7 +430,7 @@ Deshalb ist deine Reihenfolge genau richtig: Erst den Symbolsatz wählen, dann z
 
 **Für Schritt 6** habe ich schon Kandidaten vorgemerkt: Orthofoto-Jahrgang (Wien hat 2014–2025), OSM-Import ja/nein, Nordlinien sowie Schummerung als zusätzliche Vorlage.
 
-**Höhenlinien nach deinem Prinzip:** Das Programm entscheidet selbst. In Wien nimmt es die fertigen Linien, wenn die Äquidistanz ganze Meter hat (1, 2, 5 m …) und der Bereich abgedeckt ist. Sonst rechnet es selbst aus dem BEV-Geländemodell, also bei 2,5 m oder in NÖ. Als Vorgabe, wenn der Benutzer nichts wählt: 2,5 m für Sprint, 5 m für Wald, Zählkurve jede 5. Linie.
+**Höhenlinien nach deinem Prinzip:** Das Programm entscheidet selbst. In Wien nimmt es die fertigen Linien, wenn die Äquidistanz ganze Meter hat (1, 2, 5 m …) und der Bereich abgedeckt ist. Sonst rechnet es selbst aus dem BEV-Geländemodell, also bei 2,5 m oder in NÖ. Als Vorgabe, wenn die*der Benutzer*in nichts wählt: 2,5 m für Sprint, 5 m für Wald, Zählkurve jede 5. Linie.
 
 Soll ich mit Schritt 3 (Höhenlinien) loslegen?
 
@@ -559,7 +559,7 @@ Der OSM-Import läuft. Die Karten enthalten jetzt zusätzlich Gebäude, Straßen
 
 **Overpass, einfach erklärt:** OpenStreetMap ist eine riesige Datenbank. Um daraus nur „alle Gebäude, Wege und Wälder in diesem Rechteck“ zu bekommen, gibt es zwei Zugänge:
 - **Overpass** ist ein eigener Abfragedienst, gebaut genau für solche Leseabfragen. Er ist der vorgesehene Weg, wird aber von Freiwilligen betrieben und ist oft überlastet. Heute war er die meiste Zeit gestört.
-- **Die OSM-Schnittstelle** ist eigentlich für Programme gedacht, mit denen man OSM bearbeitet. Sie liefert für ein kleines Rechteck einfach alles, was dort liegt. Für unsere kleinen Kartenbereiche ist das in Ordnung. Für große Abfragen oder sehr viele Benutzer sollte man sie aber nicht verwenden.
+- **Die OSM-Schnittstelle** ist eigentlich für Programme gedacht, mit denen man OSM bearbeitet. Sie liefert für ein kleines Rechteck einfach alles, was dort liegt. Für unsere kleinen Kartenbereiche ist das in Ordnung. Für große Abfragen oder sehr viele Benutzer*innen sollte man sie aber nicht verwenden.
 
 Das Programm fragt deshalb zuerst Overpass und nimmt, wenn das nicht antwortet, automatisch die OSM-Schnittstelle. Für dich ändert sich nichts, das Ergebnis ist dasselbe. Für die spätere Website sollten wir das im Auge behalten.
 
@@ -625,7 +625,7 @@ Danke, damit sind auch die Tags bestätigt. Ich habe mir gemerkt, dass das Fenst
 
 ### Ergebnis
 
-**Nordlinien entfernt:** Das Programm zeichnet keine Nordlinien mehr, und `nordlinien.py` ist gelöscht. Als Entscheidung 14 in `project.md` steht jetzt: Der Benutzer zeichnet sie selbst mit dem Nordlinien-Raster von OOM. Bei Wald (ISOM) ist das 601.2 schwarz bzw. 601.4 blau, bei Sprint (ISSprOM) 601.1 bzw. 601.6. Vor dem Neuerzeugen habe ich geprüft, dass OOM keine der Karten offen hatte. Alle vier Testkarten sind ohne Nordlinien neu erzeugt.
+**Nordlinien entfernt:** Das Programm zeichnet keine Nordlinien mehr, und `nordlinien.py` ist gelöscht. Als Entscheidung 14 in `project.md` steht jetzt: Die*der Benutzer*in zeichnet sie selbst mit dem Nordlinien-Raster von OOM. Bei Wald (ISOM) ist das 601.2 schwarz bzw. 601.4 blau, bei Sprint (ISSprOM) 601.1 bzw. 601.6. Vor dem Neuerzeugen habe ich geprüft, dass OOM keine der Karten offen hatte. Alle vier Testkarten sind ohne Nordlinien neu erzeugt.
 
 **Schummerung und Ordnerstruktur** passen laut deinem Test. (Ich nehme an, du meintest, dass die Schummerung mit den *Höhen*linien übereinstimmt, so habe ich es festgehalten.)
 
@@ -637,7 +637,7 @@ Danke, damit sind auch die Tags bestätigt. Ich habe mir gemerkt, dass das Fenst
 
 **Stand zum Pausieren:** Die Phasen 1–4 sind fertig und in OOM bestätigt. Das Kommandozeilenprogramm erzeugt für einen Bereich in ganz Österreich einen Kartenordner mit Georeferenzierung, Orthofoto, Höhenlinien, Schummerung und OSM-Objekten.
 
-**Weiter geht es mit der Weboberfläche (Phase 5).** Vorher ist eine Frage zu klären: Soll die Website nur lokal auf dem eigenen Rechner laufen, oder öffentlich im Internet für viele Benutzer? Davon hängen Technik, Aufwand und die Nutzung der Datendienste ab.
+**Weiter geht es mit der Weboberfläche (Phase 5).** Vorher ist eine Frage zu klären: Soll die Website nur lokal auf dem eigenen Rechner laufen, oder öffentlich im Internet für viele Benutzer*innen? Davon hängen Technik, Aufwand und die Nutzung der Datendienste ab.
 
 ---
 
@@ -747,7 +747,7 @@ Die genauen aktuellen Grenzen prüfe ich in der Firebase-Doku, bevor wir uns fes
 **Was das für den Code bedeutet:**
 - Die Logik darf keine festen Ordner mehr voraussetzen. Wo das Ergebnis landet (lokaler Ordner oder Cloud Storage), entscheidet ein austauschbarer „Speicher“-Baustein. Das passt gut zur geplanten Trennung in Schichten.
 - **OOM-Symbolsätze:** Bisher liest das Programm sie aus der lokalen OOM-Installation. In der Cloud gibt es die nicht. Wir müssen die nötigen Symbolsatz- und `.crt`-Dateien mitliefern. Sie stehen unter der GPL, deshalb sollte unser Projekt dann ebenfalls unter der GPL stehen. Für ein öffentliches Schulprojekt passt das gut.
-- **OSM bei einer öffentlichen Website:** Der Ersatzweg über die OSM-Bearbeitungsschnittstelle ist für viele Benutzer nicht erlaubt. Wir brauchen Overpass oder einen eigenen Datenauszug, und dazu eine Begrenzung der Kartengröße.
+- **OSM bei einer öffentlichen Website:** Der Ersatzweg über die OSM-Bearbeitungsschnittstelle ist für viele Benutzer*innen nicht erlaubt. Wir brauchen Overpass oder einen eigenen Datenauszug, und dazu eine Begrenzung der Kartengröße.
 - **Kosten:** Für Cloud Functions bzw. Cloud Run braucht Firebase den Bezahltarif „Blaze“ (nutzungsabhängig, mit Freikontingent). Eine Kostengrenze (Budget-Warnung) sollte man gleich einrichten.
 
 **Was ich für das GitHub-Repository brauche:**
@@ -876,7 +876,7 @@ Die Projektübersicht ist fertig: <https://claude.ai/artifact/56L5YXh8ZoCdgx77iH
 
 **Gestaltung:** Die Farben kommen aus der OL-Karte: Braun für die Höhenlinien im Kopf der Seite, Violett wie der Bahndruck und Grün für die erledigten Punkte. Die Seite funktioniert auch am Handy und im Dunkelmodus.
 
-**Infografik:** Ich habe deine Grafik in HTML nachgebaut, statt das Bild einzufügen. Inhalt und Anordnung sind gleich: die Figur bei den Schritten des Nutzers, das überlappende Kästchen mit den Datenquellen und die Klammer „Generierung .omap Datei“ unter den Schritten 2 und 3. Dazu kommen die Schrittnummern 1–4 als Postenkreise.
+**Infografik:** Ich habe deine Grafik in HTML nachgebaut, statt das Bild einzufügen. Inhalt und Anordnung sind gleich: die Figur bei den Schritten der*des Nutzer*in, das überlappende Kästchen mit den Datenquellen und die Klammer „Generierung .omap Datei“ unter den Schritten 2 und 3. Dazu kommen die Schrittnummern 1–4 als Postenkreise.
 
 **Schnittstelle:** Die API gibt es noch nicht. Deshalb ist der Abschnitt als **Entwurf** gekennzeichnet. Er folgt dem Auftragsmodell aus Entscheidung 16 und verwendet dieselben Parameter wie die Kommandozeile:
 - `GET /symbolsaetze`: Symbolsätze und die passenden Maßstäbe
@@ -1096,7 +1096,7 @@ Overpass war heute langsam (48 s).
 
 ---
 
-## 31 · 2026-11-15 · Firebase: was Claude macht, was der Benutzer macht
+## 31 · 2026-11-15 · Firebase: was Claude macht, was die*der Benutzer*in macht
 
 ### Prompt
 
@@ -1249,7 +1249,7 @@ Außerdem zum Ansehen: `output/wald_a3_10000/` und `output/mtbo_a3_20000/` (voll
 
 **Installation:** Node.js und die Google-Cloud-CLI werden mit winget installiert. Die Installation wartet auf die Bestätigung als Administrator (Fenster der Benutzerkontensteuerung). Danach folgt die Firebase-CLI über npm.
 
-**Nachtrag Installation:** Nach der Bestätigung als Administrator sind installiert: Node.js 26.13.1, Google Cloud SDK 593.0.0 (beide mit winget) und die Firebase-CLI 15.36.0 (mit `npm install -g firebase-tools`). Als Nächstes meldet sich der Benutzer an (`firebase login`, `gcloud auth login`) und nennt die Projekt-ID.
+**Nachtrag Installation:** Nach der Bestätigung als Administrator sind installiert: Node.js 26.13.1, Google Cloud SDK 593.0.0 (beide mit winget) und die Firebase-CLI 15.36.0 (mit `npm install -g firebase-tools`). Als Nächstes meldet sich die*der Benutzer*in an (`firebase login`, `gcloud auth login`) und nennt die Projekt-ID.
 
 ---
 
@@ -1267,7 +1267,7 @@ Die Auflösung nach Maßstab ist damit bestätigt. Alle Dokumentationsdateien si
 - **Phasen:** Phase 5 „Umbau und API“ als erledigt eingetragen, Phase 6 „Betrieb in der Cloud“ als nächster Schritt, die Website danach (Phase 7). Hinweis, dass die Dateinamen in den Phasen 1–4 den Stand vor dem Umbau zeigen.
 - **Entscheidung 9** (immer beste Auflösung) als abgelöst durch Entscheidung 20 markiert.
 - **Stack** um FastAPI/uvicorn und die Entwicklungspakete ergänzt. „Geplante Struktur“ als umgesetzt markiert (nur `web/` fehlt).
-- **„Stand und nächste Schritte“** auf den 2026-11-15 gebracht: Testkarten ergänzt, Schritt 7 „Firebase / Cloud Run“ mit allen offenen Punkten (vom Benutzer: Anmeldung, Projekt-ID, Blaze; Code: Symbolsätze mitliefern, Firestore, Cloud Storage, Ausführung, Overpass, Dockerfile, firebase.json). Schritt 8 Website.
+- **„Stand und nächste Schritte“** auf den 2026-11-15 gebracht: Testkarten ergänzt, Schritt 7 „Firebase / Cloud Run“ mit allen offenen Punkten (von der*dem Benutzer*in: Anmeldung, Projekt-ID, Blaze; Code: Symbolsätze mitliefern, Firestore, Cloud Storage, Ausführung, Overpass, Dockerfile, firebase.json). Schritt 8 Website.
 - **„Ablauf auf der Website“:** ZIP-Download erledigt. Die Website soll einen A3-Rahmen für den gewählten Maßstab zeigen.
 - **Offene Fragen:** Statt der alten Angabe zur Orthofoto-Größe jetzt: Läuft OOM mit einem vollen A3-Orthofoto (ca. 40 MB) flüssig? Zu prüfen mit `output/wald_a3_10000`.
 
@@ -1385,7 +1385,7 @@ Das Programm ist online: **<https://ol-karten-prep.web.app>**. Dort liegt die Pr
 
 Die Datei `Lizenztext_QUELLEN.txt` liegt weiter im Projektordner und ist nicht im Repository.
 
-**Nachtrag Hochladen:** Container, Job und API-Service sind mit dem neuen Text in der Cloud. Ein Testauftrag über <https://ol-karten-prep.web.app> ergab den neuen Text in `QUELLEN.txt`. Die Projektübersicht ließ sich nicht hochladen, weil die Firebase-Anmeldung abgelaufen war. Nach `firebase login --reauth` durch den Benutzer: `firebase deploy --only hosting`. Außerdem ist der Firebase-Zwischenspeicher `.firebase/` jetzt in `.gitignore` und nicht mehr im Repository.
+**Nachtrag Hochladen:** Container, Job und API-Service sind mit dem neuen Text in der Cloud. Ein Testauftrag über <https://ol-karten-prep.web.app> ergab den neuen Text in `QUELLEN.txt`. Die Projektübersicht ließ sich nicht hochladen, weil die Firebase-Anmeldung abgelaufen war. Nach `firebase login --reauth` durch die*den Benutzer*in: `firebase deploy --only hosting`. Außerdem ist der Firebase-Zwischenspeicher `.firebase/` jetzt in `.gitignore` und nicht mehr im Repository.
 
 ---
 
@@ -1398,7 +1398,7 @@ Die Datei `Lizenztext_QUELLEN.txt` liegt weiter im Projektordner und ist nicht i
 
 ### Ergebnis
 
-Die Website ist fertig und lokal getestet: `web/index.html`, `style.css`, `app.js`. Sie ist noch nicht online, das entscheidet der Benutzer.
+Die Website ist fertig und lokal getestet: `web/index.html`, `style.css`, `app.js`. Sie ist noch nicht online, das entscheidet die*der Benutzer*in.
 
 **Ablauf:**
 1. Startseite (Platzhalter), Knopf „Karte vorbereiten“

@@ -1,14 +1,18 @@
-/* OL-Karten-prep website: step-by-step selection, then job via the API (/api/v1).
-   Views are switched by the URL hash (#start, #kartenart … #uebersicht, #download, #abschluss),
-   so the browser's back button works. No build step, no framework. */
+/* OL-Karten-prep website: step-by-step selection, then a job via the API (/api/v1).
+   Views are switched by the URL hash (#start, #kartenart … #uebersicht, #auftrag-<id>, #abschluss),
+   so the browser's back button works and the waiting page has its own address.
+   No build step, no framework. */
 "use strict";
 
 const API = "/api/v1";
 const SCHRITTE = ["kartenart", "massstab", "bereich", "hoehenlinien", "details", "uebersicht"];
-const PAPIER_MM = { A4: [297, 210], A3: [420, 297] };       // long side, short side
-const NUTZBAR = 0.95;        // frame = 95 % of the sheet: room for legend and projection effects
-const GEBIET = [9.4, 46.3, 17.2, 49.1];                     // Austria (W, S, E, N), as checked by the API
-const NAME_MUSTER = /^[\p{L}\p{N}_-]{1,60}$/u;              // like the API: letters, digits, _ and -
+const A3_MM = [420, 297];                 // long side, short side
+const NUTZBAR = 0.95;                     // largest area = 95 % of A3: room for legend and projection effects
+const MIN_SEITE_M = 100;                  // smaller frames are taken as a click, not as an area
+const GEBIET = [9.4, 46.3, 17.2, 49.1];   // Austria (W, S, E, N), as checked by the API
+const NAME_MUSTER = /^[\p{L}\p{N}_-]{1,60}$/u;   // like the API: letters, digits, _ and -
+const NUMMER_MUSTER = /^[0-9a-f]{12}$/;   // job numbers of the API
+const M_PRO_GRAD = 111320;
 
 // Fallback if the API cannot be reached for the list (same content as GET /symbolsaetze)
 let SYMBOLSAETZE = [
@@ -27,44 +31,47 @@ const OHNE_OSM = new Set(["ISMTBOM"]);     // no OSM cross-reference table in OO
 
 const zustand = {
   symbolsatz: null, massstab: null,
-  format: "A3", ausrichtung: "quer", hintergrund: "karte", zentrum: null, zoom: null,
+  bereich: null,                            // [west, south, east, north] in degrees
+  werkzeug: "verschieben", hintergrund: "karte", zentrum: null, zoom: null,
   aequidistanz: null, zaehlfaktor: 5, name: "", osm: true,
 };
 
 const $ = (sel) => document.querySelector(sel);
 const zahl = (n, stellen = 0) => n.toLocaleString("de-AT", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
 const meter = (m) => (Number.isInteger(m) ? zahl(m) : zahl(m, 1)) + " m";
+const km = (m) => zahl(m / 1000, 2) + " km";
 
 /* ---------------- navigation ---------------- */
 
 function gehe(ziel) { location.hash = ziel; }
+function aktuellerSchritt() { return (location.hash || "").slice(1); }
 
 function ersterOffenerSchritt() {
   if (!zustand.symbolsatz) return "kartenart";
   if (!zustand.massstab) return "massstab";
-  if (!zustand.zentrum || !bereichGueltig()) return "bereich";
+  if (!bereichGueltig()) return "bereich";
   if (!NAME_MUSTER.test(zustand.name)) return "details";
   return null;
 }
 
 function zeige() {
-  const ziel = (location.hash || "#start").slice(1);
+  const ziel = aktuellerSchritt() || "start";
   document.querySelectorAll(".ansicht").forEach((v) => (v.hidden = true));
   stoppeAbfrage();
 
   if (SCHRITTE.includes(ziel)) {
-    // a later step needs the earlier choices
-    const offen = ersterOffenerSchritt();
+    const offen = ersterOffenerSchritt();       // a later step needs the earlier choices
     if (offen && SCHRITTE.indexOf(ziel) > SCHRITTE.indexOf(offen)) return gehe(offen);
     $('[data-ansicht="schritte"]').hidden = false;
     zeigeSchritt(ziel);
-  } else if (ziel === "download") {
+  } else if (ziel.startsWith("auftrag-")) {
     $('[data-ansicht="download"]').hidden = false;
-    starteDownloadSeite();
+    starteWarteseite(ziel.slice("auftrag-".length));
   } else if (ziel === "abschluss") {
     $('[data-ansicht="abschluss"]').hidden = false;
   } else {
     $('[data-ansicht="start"]').hidden = false;
+    zeigeStart();
   }
   window.scrollTo(0, 0);
 }
@@ -77,16 +84,19 @@ function zeigeSchritt(schritt) {
     li.classList.toggle("erledigt", j < i);
     if (j === i) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
   });
+  setzeTexte();
   ({ kartenart: baueKartenarten, massstab: baueMassstaebe, bereich: zeigeKarte,
      hoehenlinien: baueHoehenlinien, details: baueDetails, uebersicht: baueUebersicht })[schritt]();
-  document.querySelectorAll('[data-text="symbolsatz"]').forEach((el) => (el.textContent = zustand.symbolsatz || ""));
-  document.querySelectorAll('[data-text="massstab"]').forEach((el) => (el.textContent = zustand.massstab ? "1:" + zahl(zustand.massstab) : ""));
   $("#weiter").textContent = schritt === "uebersicht" ? "Karte erstellen" : "Weiter";
   $("#anlegen-fehler").hidden = true;
   pruefeWeiter();
 }
 
-function aktuellerSchritt() { return (location.hash || "").slice(1); }
+function setzeTexte() {
+  const text = { symbolsatz: zustand.symbolsatz || "", massstab: zustand.massstab ? "1:" + zahl(zustand.massstab) : "" };
+  if (zustand.massstab) { const [l, s] = maxMeter(); text.a3 = `höchstens ${km(l)} × ${km(s)}`; }
+  document.querySelectorAll("[data-text]").forEach((el) => (el.textContent = text[el.dataset.text] ?? ""));
+}
 
 function pruefeWeiter() {
   const s = aktuellerSchritt();
@@ -105,19 +115,43 @@ $("#zurueck").addEventListener("click", () => {
   gehe(i > 0 ? SCHRITTE[i - 1] : "start");
 });
 document.querySelectorAll("[data-gehe]").forEach((b) => b.addEventListener("click", () => {
-  if (b.dataset.gehe === "start") zuruecksetzen();
-  gehe(b.dataset.gehe);
+  const ziel = b.dataset.gehe;
+  if (ziel === "start" || (ziel === "kartenart" && b.closest('[data-ansicht="download"]'))) zuruecksetzen();
+  gehe(ziel);
 }));
 
-/* ---------------- tiles (radio groups) ---------------- */
+/* ---------------- start page: fetch an existing job ---------------- */
+
+function zeigeStart() {
+  const letzter = gespeicherterAuftrag();
+  $("#letzter-auftrag").hidden = !letzter;
+  if (letzter) {
+    const link = $("#letzter-auftrag-link");
+    link.href = "#auftrag-" + letzter.id;
+    link.textContent = `${letzter.name} (Nummer ${letzter.id})`;
+  }
+  $("#abholen-fehler").hidden = true;
+}
+
+$("#abholen-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const nummer = $("#abholen-nummer").value.trim().toLowerCase().replace(/^#?auftrag-/, "");
+  if (!NUMMER_MUSTER.test(nummer)) {
+    $("#abholen-fehler").textContent = "Eine Auftragsnummer hat 12 Zeichen, nur Ziffern 0–9 und Buchstaben a–f.";
+    $("#abholen-fehler").hidden = false;
+    return;
+  }
+  gehe("auftrag-" + nummer);
+});
+
+/* ---------------- tiles and switches (radio groups) ---------------- */
 
 function kachel(titel, zeilen, gewaehlt, beiWahl) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "kachel"; b.setAttribute("role", "radio");
   b.setAttribute("aria-checked", String(gewaehlt));
-  b.innerHTML = `<span class="kachel-titel"></span>` + zeilen.map(() => `<span class="kachel-zeile"></span>`).join("");
-  b.querySelector(".kachel-titel").textContent = titel;
-  b.querySelectorAll(".kachel-zeile").forEach((el, i) => (el.textContent = zeilen[i]));
+  const t = document.createElement("span"); t.className = "kachel-titel"; t.textContent = titel; b.append(t);
+  zeilen.forEach((z) => { const s = document.createElement("span"); s.className = "kachel-zeile"; s.textContent = z; b.append(s); });
   b.addEventListener("click", beiWahl);
   return b;
 }
@@ -151,50 +185,51 @@ function baueKartenarten() {
 
 /* ---------------- step 2: scale ---------------- */
 
-function a3km(massstab) {
-  const [l, k] = PAPIER_MM.A3.map((mm) => (mm * massstab) / 1e6);
-  return `A3: ${zahl(l, 2)} × ${zahl(k, 2)} km`;
+function a3Text(massstab) {
+  const [l, s] = A3_MM.map((mm) => (mm * massstab) / 1000);
+  return `A3: ${km(l)} × ${km(s)}`;
 }
 
 function baueMassstaebe() {
   const s = SYMBOLSAETZE.find((x) => x.name === zustand.symbolsatz);
   $("#massstaebe").replaceChildren(...s.massstaebe.map((m) => kachel(
-    "1:" + zahl(m), [a3km(m)], zustand.massstab === m,
+    "1:" + zahl(m), [a3Text(m)], zustand.massstab === m,
     () => { zustand.massstab = m; baueMassstaebe(); pruefeWeiter(); })));
 }
 
-/* ---------------- step 3: area on the map ---------------- */
+/* ---------------- step 3: mark the area with the mouse ---------------- */
 
-let karte = null, rahmen = null, ebenen = null;
+let karte = null, rahmen = null, ebenen = null, ziehen = null;
 
-function rahmenMeter() {
-  const [lang, kurz] = PAPIER_MM[zustand.format];
-  const [b, h] = zustand.ausrichtung === "quer" ? [lang, kurz] : [kurz, lang];
-  const f = (zustand.massstab / 1000) * NUTZBAR;          // mm on paper -> m in nature
-  return [b * f, h * f];
+function maxMeter() {                      // [long side, short side] of the largest frame in metres
+  const f = (zustand.massstab / 1000) * NUTZBAR;
+  return [A3_MM[0] * f, A3_MM[1] * f];
 }
 
-function bbox() {
-  if (!zustand.zentrum) return null;
-  const [b, h] = rahmenMeter();
-  const { lat, lng } = zustand.zentrum;
-  const dLat = h / 2 / 111320, dLon = b / 2 / (111320 * Math.cos((lat * Math.PI) / 180));
-  return [lng - dLon, lat - dLat, lng + dLon, lat + dLat].map((v) => Math.round(v * 1e5) / 1e5);
+function groesseMeter(b) {                 // [width, height] of a bbox in metres
+  const breite = (b[1] + b[3]) / 2;
+  return [(b[2] - b[0]) * M_PRO_GRAD * Math.cos((breite * Math.PI) / 180), (b[3] - b[1]) * M_PRO_GRAD];
+}
+
+function passtAufA3(b) {
+  const [w, h] = groesseMeter(b), [l, s] = maxMeter(), toleranz = 1.001;
+  return Math.max(w, h) <= l * toleranz && Math.min(w, h) <= s * toleranz;
+}
+
+function inOesterreich(b) {
+  return b[0] >= GEBIET[0] && b[1] >= GEBIET[1] && b[2] <= GEBIET[2] && b[3] <= GEBIET[3];
 }
 
 function bereichGueltig() {
-  const b = bbox();
-  return !!b && b[0] >= GEBIET[0] && b[1] >= GEBIET[1] && b[2] <= GEBIET[2] && b[3] <= GEBIET[3];
+  const b = zustand.bereich;
+  return !!b && !!zustand.massstab && inOesterreich(b) && passtAufA3(b);
 }
 
 function zeigeKarte() {
-  umschalter($("#formate"), [["A4|hoch", "A4 hoch"], ["A4|quer", "A4 quer"], ["A3|hoch", "A3 hoch"], ["A3|quer", "A3 quer"]],
-    `${zustand.format}|${zustand.ausrichtung}`, (wert) => {
-      [zustand.format, zustand.ausrichtung] = wert.split("|"); zeigeKarte();
-    });
-  umschalter($("#hintergruende"), [["karte", "Karte"], ["luftbild", "Luftbild"]], zustand.hintergrund, (wert) => {
-    zustand.hintergrund = wert; zeigeKarte();
-  });
+  umschalter($("#werkzeuge"), [["verschieben", "Karte verschieben"], ["markieren", "Bereich markieren"]],
+    zustand.werkzeug, (wert) => { zustand.werkzeug = wert; zeigeKarte(); });
+  umschalter($("#hintergruende"), [["karte", "Karte"], ["luftbild", "Luftbild"]], zustand.hintergrund,
+    (wert) => { zustand.hintergrund = wert; zeigeKarte(); });
 
   if (!karte) {
     const quelle = 'Datenquelle: <a href="https://basemap.at">basemap.at</a>';
@@ -204,33 +239,86 @@ function zeigeKarte() {
       luftbild: L.tileLayer("https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
         { maxZoom: 20, maxNativeZoom: 19, attribution: quelle }),
     };
-    karte = L.map("karte", { minZoom: 7, maxBounds: [[45.8, 8.6], [49.6, 18.0]], zoomSnap: 0.5 });
+    karte = L.map("karte", { minZoom: 7, maxBounds: [[45.8, 8.6], [49.6, 18.0]], zoomSnap: 0.5, boxZoom: false });
     karte.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
-    rahmen = L.rectangle([[0, 0], [0, 0]], { color: "#e30613", weight: 3, fillOpacity: 0.08, interactive: false }).addTo(karte);
-    karte.on("move", () => { zustand.zentrum = karte.getCenter(); zustand.zoom = karte.getZoom(); zeichneRahmen(); });
+    rahmen = L.rectangle([[0, 0], [0, 0]], { color: "#e30613", weight: 3, fillOpacity: 0.1, interactive: false });
+    karte.on("moveend", () => { zustand.zentrum = karte.getCenter(); zustand.zoom = karte.getZoom(); });
+    richteMarkierenEin(karte.getContainer());
+    karte.setView([48.2082, 16.3738], 13);              // start in Vienna, a typical first area
   }
   Object.entries(ebenen).forEach(([n, e]) => (n === zustand.hintergrund ? e.addTo(karte) : e.remove()));
+  const markieren = zustand.werkzeug === "markieren";
+  karte.getContainer().classList.toggle("markieren", markieren);
+  markieren ? karte.dragging.disable() : karte.dragging.enable();
   karte.invalidateSize();
-  if (!zustand.zentrum) {
-    zustand.zentrum = L.latLng(48.2082, 16.3738);          // start in Vienna, a typical first area
-    zeichneRahmen();
-    karte.fitBounds(rahmen.getBounds().pad(0.8));
-  } else if (zustand.zoom !== null) {
-    karte.setView(zustand.zentrum, zustand.zoom);
-  }
-  zeichneRahmen();
+  if (zustand.zoom !== null) karte.setView(zustand.zentrum, zustand.zoom, { animate: false });
+  else if (zustand.bereich) karte.fitBounds(grenzen(zustand.bereich).pad(0.4));
+  zeichneBereich(zustand.bereich, false);
 }
 
-function zeichneRahmen() {
-  const b = bbox();
-  if (!b || !rahmen) return;
-  rahmen.setBounds([[b[1], b[0]], [b[3], b[2]]]);
-  const [w, h] = rahmenMeter();
-  $("#bereich-info").textContent = bereichGueltig()
-    ? `Rahmen: ${zahl(w / 1000, 2)} × ${zahl(h / 1000, 2)} km in der Natur (${zustand.format} ${zustand.ausrichtung}, ` +
-      `mit etwas Rand für die Legende).`
-    : "Der Rahmen muss ganz in Österreich liegen. Nur dafür gibt es die Daten.";
+function grenzen(b) { return L.latLngBounds([b[1], b[0]], [b[3], b[2]]); }
+
+function zeichneBereich(b, amLimit) {
+  if (!b) { rahmen.remove(); zeigeBereichInfo(null, false); return; }
+  rahmen.setBounds(grenzen(b)).addTo(karte);
+  zeigeBereichInfo(b, amLimit);
+}
+
+function zeigeBereichInfo(b, amLimit) {
+  const info = $("#bereich-info");
+  info.classList.remove("warnung");
+  if (!b) {
+    info.textContent = "Noch kein Bereich markiert.";
+  } else if (!inOesterreich(b)) {
+    info.textContent = "Der Bereich muss ganz in Österreich liegen. Nur dafür gibt es die Daten.";
+    info.classList.add("warnung");
+  } else if (!passtAufA3(b)) {
+    info.textContent = `Der markierte Bereich ist für 1:${zahl(zustand.massstab)} zu groß. Bitte neu markieren.`;
+    info.classList.add("warnung");
+  } else {
+    const [w, h] = groesseMeter(b);
+    info.textContent = `Bereich: ${km(w)} × ${km(h)} in der Natur` + (amLimit ? " – größter möglicher Bereich (A3)." : ".");
+  }
   pruefeWeiter();
+}
+
+function richteMarkierenEin(container) {
+  // "Snipping tool": press, drag, release. The frame grows from the start corner and stops at A3.
+  const punkt = (e) => karte.mouseEventToLatLng(e);
+  container.addEventListener("pointerdown", (e) => {
+    if (zustand.werkzeug !== "markieren" || e.button !== 0 || e.target.closest(".leaflet-control")) return;
+    e.preventDefault(); e.stopPropagation();
+    container.setPointerCapture(e.pointerId);
+    ziehen = { start: punkt(e), bereich: null, amLimit: false };
+  });
+  container.addEventListener("pointermove", (e) => {
+    if (!ziehen) return;
+    const { bereich, amLimit } = begrenzterRahmen(ziehen.start, punkt(e));
+    Object.assign(ziehen, { bereich, amLimit });
+    zeichneBereich(bereich, amLimit);
+  });
+  const ende = () => {
+    if (!ziehen) return;
+    const z = ziehen; ziehen = null;
+    const [w, h] = z.bereich ? groesseMeter(z.bereich) : [0, 0];
+    if (Math.min(w, h) < MIN_SEITE_M) { zeichneBereich(zustand.bereich, false); return; }   // just a click
+    zustand.bereich = z.bereich.map((v) => Math.round(v * 1e5) / 1e5);
+    zeichneBereich(zustand.bereich, z.amLimit);
+  };
+  container.addEventListener("pointerup", ende);
+  container.addEventListener("pointercancel", ende);
+}
+
+function begrenzterRahmen(a, b) {
+  const kos = Math.cos((a.lat * Math.PI) / 180);
+  let dx = (b.lng - a.lng) * M_PRO_GRAD * kos, dy = (b.lat - a.lat) * M_PRO_GRAD;   // metres
+  const [lang, kurz] = maxMeter();
+  const [maxX, maxY] = Math.abs(dx) >= Math.abs(dy) ? [lang, kurz] : [kurz, lang];  // landscape or portrait
+  const amLimit = Math.abs(dx) > maxX || Math.abs(dy) > maxY;
+  dx = Math.sign(dx) * Math.min(Math.abs(dx), maxX);
+  dy = Math.sign(dy) * Math.min(Math.abs(dy), maxY);
+  const lng2 = a.lng + dx / (M_PRO_GRAD * kos), lat2 = a.lat + dy / M_PRO_GRAD;
+  return { bereich: [Math.min(a.lng, lng2), Math.min(a.lat, lat2), Math.max(a.lng, lng2), Math.max(a.lat, lat2)], amLimit };
 }
 
 /* ---------------- step 4: contours ---------------- */
@@ -239,9 +327,9 @@ function baueHoehenlinien() {
   const sprint = zustand.symbolsatz.startsWith("ISSprOM");
   const optionen = sprint ? [2, 2.5, 5] : [2.5, 5, 10];
   if (zustand.aequidistanz === null) zustand.aequidistanz = sprint ? 2.5 : 5;
-  const a = $("#aequidistanz"), z = $("#zaehlkurve");
-  a.replaceChildren(...optionen.map((m) => new Option(meter(m), m, false, m === zustand.aequidistanz)));
-  z.replaceChildren(...[4, 5, 10].map((f) => new Option(`jede ${f}. Linie (alle ${meter(f * zustand.aequidistanz)})`, f, false, f === zustand.zaehlfaktor)));
+  $("#aequidistanz").replaceChildren(...optionen.map((m) => new Option(meter(m), m, false, m === zustand.aequidistanz)));
+  $("#zaehlkurve").replaceChildren(...[4, 5, 10].map((f) =>
+    new Option(`jede ${f}. Linie (alle ${meter(f * zustand.aequidistanz)})`, f, false, f === zustand.zaehlfaktor)));
   $("#hoehenlinien-info").textContent =
     "In Wien verwendet das Programm die fertigen Höhenlinien der Stadt, wenn Äquidistanz und Zählkurve ganze Meter sind. " +
     "Sonst berechnet es die Linien aus dem Geländemodell des Bundesamts für Eich- und Vermessungswesen.";
@@ -260,19 +348,18 @@ function baueDetails() {
   pruefeName();
 }
 function pruefeName() {
-  const leer = zustand.name === "";
-  $("#name").setAttribute("aria-invalid", String(!leer && !NAME_MUSTER.test(zustand.name)));
+  $("#name").setAttribute("aria-invalid", String(zustand.name !== "" && !NAME_MUSTER.test(zustand.name)));
   pruefeWeiter();
 }
 $("#name").addEventListener("input", (e) => { zustand.name = e.target.value.trim(); pruefeName(); });
 $("#name").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("#weiter").disabled) $("#weiter").click(); });
 $("#osm").addEventListener("change", (e) => { zustand.osm = e.target.checked; });
 
-/* ---------------- step 6: summary, create job ---------------- */
+/* ---------------- step 6: summary, create the job ---------------- */
 
 function auftragsDaten() {
   return {
-    name: zustand.name, bbox: bbox(), massstab: zustand.massstab, symbolsatz: zustand.symbolsatz,
+    name: zustand.name, bbox: zustand.bereich, massstab: zustand.massstab, symbolsatz: zustand.symbolsatz,
     aequidistanz: zustand.aequidistanz, zaehlkurve: zustand.aequidistanz * zustand.zaehlfaktor,
     osm: zustand.osm && !OHNE_OSM.has(zustand.symbolsatz),
   };
@@ -281,11 +368,11 @@ function auftragsDaten() {
 function baueUebersicht() {
   const d = auftragsDaten();
   const art = SYMBOLSAETZE.find((s) => s.name === d.symbolsatz).art;
-  const [w, h] = rahmenMeter();
+  const [w, h] = groesseMeter(d.bbox);
   const zeilen = [
     ["Kartenart", `${art} (${d.symbolsatz})`],
     ["Maßstab", "1:" + zahl(d.massstab)],
-    ["Bereich", `${zahl(w / 1000, 2)} × ${zahl(h / 1000, 2)} km (${zustand.format} ${zustand.ausrichtung})`],
+    ["Bereich", `${km(w)} × ${km(h)}`],
     ["Höhenlinien", `${meter(d.aequidistanz)}, Zählkurve alle ${meter(d.zaehlkurve)}`],
     ["OpenStreetMap", d.osm ? "ja" : "nein"],
     ["Name", d.name],
@@ -305,8 +392,8 @@ async function erstelleAuftrag() {
     });
     const antwort = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(antwort.fehler || `Der Server hat mit ${r.status} geantwortet.`);
-    sessionStorageSetzen("auftrag", JSON.stringify({ id: antwort.id, name: antwort.name }));
-    gehe("download");
+    speicherAuftrag({ id: antwort.id, name: antwort.name });
+    gehe("auftrag-" + antwort.id);
   } catch (e) {
     fehler.textContent = e instanceof TypeError ? "Keine Verbindung zum Server. Bitte später noch einmal versuchen." : e.message;
     fehler.hidden = false;
@@ -314,37 +401,29 @@ async function erstelleAuftrag() {
   }
 }
 
-/* ---------------- progress and download ---------------- */
+/* ---------------- waiting page and download ---------------- */
 
 let abfrage = null;
 function stoppeAbfrage() { if (abfrage) clearTimeout(abfrage); abfrage = null; }
 
-function starteDownloadSeite() {
-  const auftrag = JSON.parse(sessionStorageLesen("auftrag") || "null");
-  if (!auftrag) return gehe("start");
-  $("#download-name").textContent = `Karte „${auftrag.name}“`;
-  $("#fertig").hidden = true; $("#misslungen").hidden = true;
+function starteWarteseite(id) {
+  $("#auftragsnummer").textContent = id;
   $("#download-titel").textContent = "Deine Karte wird erstellt";
-  setzeBalken(0, "Wird gestartet …");
+  $("#download-name").textContent = "";
+  $("#fertig").hidden = true; $("#misslungen").hidden = true;
+  setzeBalken(0, "Wird abgefragt …");
+  const url = `${API}/auftraege/${encodeURIComponent(id)}`;
 
   const frage = async () => {
     try {
-      const r = await fetch(`${API}/auftraege/${encodeURIComponent(auftrag.id)}`, { cache: "no-store" });
+      const r = await fetch(url, { cache: "no-store" });
       const s = await r.json();
-      if (!r.ok) throw new Error(s.fehler || "Auftrag nicht gefunden.");
-      if (s.status === "fertig") {
-        setzeBalken(100, "Fertig.");
-        $("#download-titel").textContent = "Deine Karte ist fertig";
-        $("#download-link").href = `${API}/auftraege/${encodeURIComponent(auftrag.id)}/ergebnis`;
-        $("#fertig").hidden = false;
-        return;
-      }
-      if (s.status === "fehler") {
-        setzeBalken(s.fortschritt, "Die Karte konnte nicht erstellt werden.");
-        $("#download-titel").textContent = "Das hat leider nicht geklappt";
-        $("#fehlertext").textContent = s.fehler; $("#misslungen").hidden = false;
-        return;
-      }
+      if (r.status === 404) return zeigeMisserfolg("Auftrag nicht gefunden", "Zu dieser Auftragsnummer gibt es keinen Auftrag. Bitte die Nummer prüfen.");
+      if (!r.ok) throw new Error(s.fehler);
+      $("#download-name").textContent = `Karte „${s.name}“`;
+      speicherAuftrag({ id, name: s.name });
+      if (s.status === "fertig") return zeigeFertig(id, s);
+      if (s.status === "fehler") return zeigeMisserfolg("Das hat leider nicht geklappt", s.fehler, s.fortschritt);
       setzeBalken(s.fortschritt, s.status === "wartend" ? "Wartet auf den Start …" : s.schritt + " …");
     } catch (e) {
       $("#status").textContent = "Verbindung unterbrochen, versuche es weiter …";
@@ -354,6 +433,55 @@ function starteDownloadSeite() {
   frage();
 }
 
+function zeigeFertig(id, s) {
+  setzeBalken(100, "Fertig.");
+  const bis = s.abrufbar_bis ? new Date(s.abrufbar_bis) : null;
+  if (bis && bis < new Date()) {
+    return zeigeMisserfolg("Diese Karte ist abgelaufen", "Fertige Karten werden nach einem Tag gelöscht. Bitte neu erstellen.", 100);
+  }
+  $("#download-titel").textContent = "Deine Karte ist fertig";
+  $("#download-link").href = `${API}/auftraege/${encodeURIComponent(id)}/ergebnis`;
+  $("#abrufbar").textContent = bis
+    ? `Abrufbar mindestens bis ${bis.toLocaleString("de-AT", { dateStyle: "long", timeStyle: "short" })} Uhr.`
+    : "";
+  $("#fertig").hidden = false;
+}
+
+function zeigeMisserfolg(titel, text, prozent = 0) {
+  setzeBalken(prozent, "");
+  $("#download-titel").textContent = titel;
+  $("#fehlertext").textContent = text;
+  $("#misslungen").hidden = false;
+  $("#fertig").hidden = true;
+}
+
+// the download link redirects to Cloud Storage; check first, so that an expired file gives a message
+$("#download-link").addEventListener("click", async (e) => {
+  e.preventDefault();
+  const url = e.currentTarget.href;
+  try {
+    const r = await fetch(url, { redirect: "manual", cache: "no-store" });
+    if (r.type === "opaqueredirect" || r.ok) { location.href = url; return; }
+    const s = await r.json().catch(() => ({}));
+    zeigeMisserfolg(r.status === 410 ? "Diese Karte ist abgelaufen" : "Download nicht möglich", s.fehler || `Fehler ${r.status}`, 100);
+  } catch {
+    location.href = url;
+  }
+});
+
+$("#nummer-kopieren").addEventListener("click", async () => {
+  const nummer = $("#auftragsnummer").textContent, knopf = $("#nummer-kopieren");
+  try {
+    await navigator.clipboard.writeText(nummer);
+    knopf.textContent = "Kopiert";
+  } catch {
+    const bereich = document.createRange(); bereich.selectNodeContents($("#auftragsnummer"));
+    getSelection().removeAllRanges(); getSelection().addRange(bereich);
+    knopf.textContent = "Markiert – mit Strg+C kopieren";
+  }
+  setTimeout(() => (knopf.textContent = "Kopieren"), 2500);
+});
+
 function setzeBalken(prozent, text) {
   $("#balken-fuellung").style.width = prozent + "%";
   $("#balken").setAttribute("aria-valuenow", String(prozent));
@@ -362,19 +490,20 @@ function setzeBalken(prozent, text) {
 
 /* ---------------- helpers ---------------- */
 
-function sessionStorageSetzen(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* private mode */ } }
-function sessionStorageLesen(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+// last job of this browser, kept after closing the window (localStorage; may be unavailable)
+function speicherAuftrag(a) { try { localStorage.setItem("olprep-auftrag", JSON.stringify(a)); } catch { /* private mode */ } }
+function gespeicherterAuftrag() { try { return JSON.parse(localStorage.getItem("olprep-auftrag")); } catch { return null; } }
 
 function zuruecksetzen() {
-  Object.assign(zustand, { symbolsatz: null, massstab: null, aequidistanz: null, zaehlfaktor: 5, name: "", osm: true });
-  try { sessionStorage.removeItem("auftrag"); } catch (e) { /* ignore */ }
+  Object.assign(zustand, { symbolsatz: null, massstab: null, bereich: null, aequidistanz: null,
+                           zaehlfaktor: 5, name: "", osm: true, werkzeug: "verschieben" });
 }
 
 async function ladeSymbolsaetze() {
   try {
     const r = await fetch(`${API}/symbolsaetze`);
     if (r.ok) SYMBOLSAETZE = await r.json();
-  } catch (e) { /* keep the built-in list */ }
+  } catch { /* keep the built-in list */ }
 }
 
 window.addEventListener("hashchange", zeige);

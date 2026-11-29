@@ -37,13 +37,36 @@
       <div class="breit held-innen">
         <h1>Orientierungslauf-Karten vorbereiten</h1>
         <p class="held-text">Platzhalter: Kurze Erklärung, was diese Website macht. Der Text folgt.</p>
-        <button class="knopf knopf-gross" type="button" data-gehe="kartenart">Karte vorbereiten</button>
+        <div class="knopfreihe">
+          <button class="knopf knopf-gross" type="button" data-gehe="kartenart">Karte vorbereiten</button>
+          <button class="knopf knopf-gross knopf-rand" type="button" data-gehe="abschluss">Was kann ich mit der Karte machen?</button>
+        </div>
       </div>
     </div>
     <div class="breit abschnitt zweispaltig">
       <h2 class="ueberschrift">Was du bekommst</h2>
       <p class="platzhalter">Platzhalter für den Einleitungstext. Er erklärt in wenigen Sätzen, was die
         heruntergeladene Datei enthält und für wen sie gedacht ist.</p>
+    </div>
+    <div class="breit abschnitt zweispaltig abholen-abschnitt">
+      <h2 class="ueberschrift" id="abholen-titel">Auftrag abholen</h2>
+      <div class="abholen">
+        <p class="hinweis">Du hast schon eine Karte bestellt und das Fenster geschlossen? Gib die
+          Auftragsnummer ein. Fertige Karten bleiben einen Tag lang abrufbar.</p>
+        <div id="letzter-auftrag" hidden>
+          <p>Dein letzter Auftrag in diesem Browser:
+            <a href="#" id="letzter-auftrag-link"></a></p>
+        </div>
+        <form class="abholen-form" id="abholen-form" aria-labelledby="abholen-titel" novalidate>
+          <label for="abholen-nummer">Auftragsnummer</label>
+          <div class="abholen-zeile">
+            <input id="abholen-nummer" type="text" inputmode="latin" autocomplete="off" spellcheck="false"
+                   maxlength="40" placeholder="z. B. 0d3c3a8ff230">
+            <button class="knopf" type="submit">Abholen</button>
+          </div>
+          <p class="fehler" id="abholen-fehler" role="alert" hidden></p>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -70,17 +93,21 @@
       <div class="schritt" data-schritt-inhalt="massstab" hidden>
         <h2 class="ueberschrift">Maßstab</h2>
         <p class="hinweis">Nur die Maßstäbe, für die es den Symbolsatz <strong data-text="symbolsatz"></strong> gibt.
-          Darunter steht, wie viel Gelände ein A3-Blatt in diesem Maßstab zeigt.</p>
+          Darunter steht, wie viel Gelände ein A3-Blatt in diesem Maßstab höchstens zeigt.</p>
         <div class="kacheln kacheln-klein" id="massstaebe" role="radiogroup" aria-label="Maßstab"></div>
       </div>
 
       <!-- 3 Bereich -->
       <div class="schritt" data-schritt-inhalt="bereich" hidden>
-        <h2 class="ueberschrift">Bereich auf der Karte wählen</h2>
-        <p class="hinweis">Verschiebe und zoome die Karte, bis der rote Rahmen über dem gewünschten Gebiet liegt.
-          Der Rahmen zeigt das Papierformat im Maßstab <strong data-text="massstab"></strong>.</p>
+        <h2 class="ueberschrift">Bereich auf der Karte markieren</h2>
+        <ol class="anleitung">
+          <li>Mit <strong>Karte verschieben</strong> das Gebiet suchen (ziehen, Mausrad zum Zoomen).</li>
+          <li>Auf <strong>Bereich markieren</strong> schalten und mit gedrückter Maustaste einen Rahmen ziehen.
+            Größer als A3 im Maßstab <strong data-text="massstab"></strong> geht nicht
+            (<span data-text="a3"></span>).</li>
+        </ol>
         <div class="leiste">
-          <div class="umschalter" role="radiogroup" aria-label="Papierformat" id="formate"></div>
+          <div class="umschalter" role="radiogroup" aria-label="Werkzeug" id="werkzeuge"></div>
           <div class="umschalter" role="radiogroup" aria-label="Hintergrund" id="hintergruende"></div>
         </div>
         <div id="karte" class="karte" aria-label="Karte zur Auswahl des Bereichs"></div>
@@ -138,10 +165,17 @@
     </div>
   </section>
 
-  <!-- ================= Erstellen und Download ================= -->
+  <!-- ================= Warten und Download ================= -->
   <section class="ansicht" data-ansicht="download" hidden>
     <div class="breit abschnitt">
       <h2 class="ueberschrift" id="download-titel">Deine Karte wird erstellt</h2>
+      <div class="auftragsnummer">
+        <span>Auftragsnummer</span>
+        <strong id="auftragsnummer"></strong>
+        <button class="knopf knopf-rand knopf-klein" type="button" id="nummer-kopieren">Kopieren</button>
+      </div>
+      <p class="hinweis">Damit kannst du die Karte auf der Startseite unter „Auftrag abholen“ wieder aufrufen,
+        falls du dieses Fenster schließt. Du kannst dir auch die Adresse dieser Seite merken.</p>
       <p class="hinweis" id="download-name"></p>
       <div class="balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="balken">
         <div class="balken-fuellung" id="balken-fuellung"></div>
@@ -150,20 +184,23 @@
 
       <div id="fertig" hidden>
         <a class="knopf knopf-gross" id="download-link" href="#">Karte herunterladen (ZIP)</a>
-        <p class="hinweis">Die Datei bleibt einen Tag lang abrufbar. Entpacke das ZIP und öffne die
-          <code>.omap</code>-Datei in OpenOrienteering Mapper. In <code>QUELLEN.txt</code> steht,
-          welche Quellen auf die fertige Karte geschrieben werden müssen.</p>
+        <p class="hinweis" id="abrufbar"></p>
+        <p class="hinweis">Entpacke das ZIP und öffne die <code>.omap</code>-Datei in OpenOrienteering Mapper.
+          In <code>QUELLEN.txt</code> steht, welche Quellen auf die fertige Karte geschrieben werden müssen.</p>
         <button class="knopf knopf-rand" type="button" data-gehe="abschluss">Weiter</button>
       </div>
 
       <div id="misslungen" hidden>
         <p class="fehler" id="fehlertext" role="alert"></p>
-        <button class="knopf knopf-rand" type="button" data-gehe="uebersicht">Zurück zur Übersicht</button>
+        <div class="knopfreihe">
+          <button class="knopf" type="button" data-gehe="kartenart">Neue Karte vorbereiten</button>
+          <button class="knopf knopf-rand" type="button" data-gehe="start">Zur Startseite</button>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- ================= Abschluss ================= -->
+  <!-- ================= Abschluss / Erklärung ================= -->
   <section class="ansicht" data-ansicht="abschluss" hidden>
     <div class="breit abschnitt zweispaltig">
       <h2 class="ueberschrift">Wie geht es weiter?</h2>
@@ -188,8 +225,8 @@
       <a href="https://github.com/retofritze/OL-Karten-prep">Quellcode (GPL-3.0)</a>
       <a href="https://ol-karten-prep.web.app/api/docs">API</a>
     </nav>
-    <p class="fuss-klein">Titelbild: Schummerung aus dem Geländemodell des Bundesamts für Eich- und
-      Vermessungswesen (CC BY 4.0). Hintergrundkarten: basemap.at (CC BY 4.0).</p>
+    <p class="fuss-klein">Titelbild: Höhenlinien im Innviertel, berechnet aus dem Geländemodell des
+      Bundesamts für Eich- und Vermessungswesen (CC BY 4.0). Hintergrundkarten: basemap.at (CC BY 4.0).</p>
   </div>
 </footer>
 

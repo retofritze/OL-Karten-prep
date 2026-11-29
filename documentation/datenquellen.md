@@ -169,7 +169,7 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
 ## Namensnennung (für jede erzeugte Karte)
 
 Das Programm schreibt die Quellen in `QUELLEN.txt` im Ergebnisordner und in die Kartennotizen
-(`<notes>`) der `.omap`. Text seit 2026-11-16 nach Vorgabe des Benutzers (Code:
+(`<notes>`) der `.omap`. Text seit 2026-11-16 nach Vorgabe der*des Benutzer*in (Code:
 `ausgabe/kartenordner.py`, `QUELLEN`). Es erscheinen nur die tatsächlich verwendeten Quellen:
 
 | Quelle | Eintrag unter „Datenquellen:“ | Zeile, die auf der Karte stehen muss |

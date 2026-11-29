@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -30,7 +31,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from olprep.auftrag import Auftrag, Eingabefehler  # noqa: E402
 from olprep.ressourcen import SYMBOL_SETS  # noqa: E402
 
-from .auftraege import FERTIG, Ausgelastet, Auftragsverwaltung, Eintrag  # noqa: E402
+from .auftraege import FERTIG, Abgelaufen, Ausgelastet, Auftragsverwaltung, Eintrag  # noqa: E402
 
 PREFIX = "/api/v1"
 ARBEITSORDNER = Path(os.environ.get("OLPREP_API_ORDNER", ROOT / "output" / "api"))
@@ -61,6 +62,9 @@ class AuftragStatus(BaseModel):
     fortschritt: int = Field(description="0 bis 100 (Prozent)")
     schritt: str = Field(description="Was gerade läuft, z. B. „Höhenlinien berechnen“")
     fehler: str | None = Field(None, description="Nur bei status „fehler“: was schiefgegangen ist")
+    abrufbar_bis: datetime | None = Field(
+        None, description="Nur bei status „fertig“: bis wann das ZIP mindestens abrufbar ist (danach wird "
+                          "es gelöscht); fehlt, wenn es keine Frist gibt (lokaler Betrieb)")
 
 
 class Symbolsatz(BaseModel):
@@ -78,9 +82,10 @@ class UTF8JSONResponse(JSONResponse):
     media_type = "application/json; charset=utf-8"
 
 
-def _status(e: Eintrag) -> AuftragStatus:
+def _status(e: Eintrag, aufbewahrung: timedelta | None) -> AuftragStatus:
+    bis = e.fertig_um + aufbewahrung if e.fertig_um and aufbewahrung else None
     return AuftragStatus(id=e.id, name=e.auftrag.name, status=e.status, fortschritt=e.fortschritt,
-                         schritt=e.schritt, fehler=e.fehler)
+                         schritt=e.schritt, fehler=e.fehler, abrufbar_bis=bis)
 
 
 def _fehler(code: int, text: str) -> JSONResponse:
@@ -142,7 +147,7 @@ def create_app(verwaltung=None) -> FastAPI:
             return _fehler(422, str(e))
         except Ausgelastet as e:
             return _fehler(429, str(e))
-        return _status(eintrag)
+        return _status(eintrag, verwaltung.aufbewahrung)
 
     @app.get(f"{PREFIX}/auftraege/{{auftrag_id}}", response_model=AuftragStatus, tags=["Aufträge"],
              summary="Status und Fortschritt abfragen",
@@ -151,7 +156,7 @@ def create_app(verwaltung=None) -> FastAPI:
         eintrag = verwaltung.holen(auftrag_id)
         if eintrag is None:
             return _fehler(404, f"Auftrag {auftrag_id} nicht gefunden")
-        return _status(eintrag)
+        return _status(eintrag, verwaltung.aufbewahrung)
 
     @app.get(f"{PREFIX}/auftraege/{{auftrag_id}}/ergebnis", tags=["Aufträge"],
              summary="Fertigen Kartenordner als ZIP herunterladen",
@@ -159,7 +164,8 @@ def create_app(verwaltung=None) -> FastAPI:
              responses={200: {"content": {"application/zip": {}}, "description": "Kartenordner als ZIP"},
                         307: {"description": "Weiterleitung zum Download aus Cloud Storage (1 Stunde gültig)"},
                         404: {"model": Fehler, "description": "Auftrag nicht gefunden"},
-                        409: {"model": Fehler, "description": "Auftrag noch nicht fertig"}})
+                        409: {"model": Fehler, "description": "Auftrag noch nicht fertig"},
+                        410: {"model": Fehler, "description": "Karte nach einem Tag gelöscht"}})
     def auftrag_ergebnis(auftrag_id: str):
         eintrag = verwaltung.holen(auftrag_id)
         if eintrag is None:
@@ -168,7 +174,10 @@ def create_app(verwaltung=None) -> FastAPI:
             text = (f"Auftrag fehlgeschlagen: {eintrag.fehler}" if eintrag.fehler
                     else f"Auftrag läuft noch ({eintrag.fortschritt} %)")
             return _fehler(409, text)
-        ziel = verwaltung.download(eintrag)
+        try:
+            ziel = verwaltung.download(eintrag)
+        except Abgelaufen as e:
+            return _fehler(410, str(e))
         if isinstance(ziel, str):                       # cloud: signed URL of Cloud Storage
             return RedirectResponse(ziel, status_code=307)
         return FileResponse(ziel, media_type="application/zip", filename=f"{eintrag.auftrag.name}.zip")

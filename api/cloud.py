@@ -25,13 +25,14 @@ from typing import Callable, Protocol
 
 from olprep.auftrag import Auftrag, Ergebnis, Melde, ausfuehren
 
-from .auftraege import FEHLER, FERTIG, LAEUFT, WARTEND, Ausgelastet, Eintrag, fehlertext
+from .auftraege import FEHLER, FERTIG, LAEUFT, WARTEND, Abgelaufen, Ausgelastet, Eintrag, fehlertext
 
 log = logging.getLogger(__name__)
 
 MAX_GLEICHZEITIG = 3                    # jobs waiting or running at the same time
 VERGESSEN_NACH = timedelta(hours=1)     # older unfinished jobs no longer count (e.g. crashed)
 LINK_GUELTIG = timedelta(hours=1)       # validity of the signed download URL
+AUFBEWAHRUNG = timedelta(days=1)        # ZIPs are deleted by a bucket lifecycle rule (deploy/einrichten.ps1)
 
 
 # --- the three Google services, behind small interfaces ----------------------------
@@ -50,6 +51,7 @@ class Starter(Protocol):
 class Ablage(Protocol):
     def hochladen(self, datei: Path, name: str) -> None: ...
     def link(self, name: str, dateiname: str) -> str: ...
+    def existiert(self, name: str) -> bool: ...
 
 
 class FirestoreSpeicher:
@@ -103,6 +105,9 @@ class StorageAblage:
     def hochladen(self, datei, name):
         self._bucket.blob(name).upload_from_filename(str(datei), content_type="application/zip")
 
+    def existiert(self, name):
+        return self._bucket.blob(name).exists()
+
     def link(self, name, dateiname):
         # On Cloud Run there is no key file: sign through the IAM API with the service
         # account itself (needs roles/iam.serviceAccountTokenCreator on itself).
@@ -125,10 +130,12 @@ def _eintrag(auftrag_id: str, d: dict) -> Eintrag:
     a = dict(d["auftrag"])
     a["bbox"] = tuple(a["bbox"])
     return Eintrag(auftrag_id, Auftrag(**a), d["status"], d["fortschritt"], d["schritt"],
-                   d.get("fehler"), d.get("zip"), d["erstellt"])
+                   d.get("fehler"), d.get("zip"), d["erstellt"], d.get("fertig_um"))
 
 
 class CloudAuftragsverwaltung:
+    aufbewahrung = AUFBEWAHRUNG
+
     def __init__(self, speicher: Speicher, starter: Starter, ablage: Ablage,
                  max_gleichzeitig: int = MAX_GLEICHZEITIG):
         self._speicher, self._starter, self._ablage = speicher, starter, ablage
@@ -166,7 +173,9 @@ class CloudAuftragsverwaltung:
         return _eintrag(auftrag_id, d) if d else None
 
     def download(self, eintrag: Eintrag) -> str:
-        """Signed URL of the ZIP in Cloud Storage, valid for LINK_GUELTIG."""
+        """Signed URL of the ZIP in Cloud Storage, valid for LINK_GUELTIG. Raises Abgelaufen."""
+        if not self._ablage.existiert(eintrag.zip):
+            raise Abgelaufen("Die Karte wurde nach einem Tag gelöscht. Bitte neu erstellen.")
         return self._ablage.link(eintrag.zip, f"{eintrag.auftrag.name}.zip")
 
 
@@ -195,5 +204,6 @@ def auftrag_bearbeiten(auftrag_id: str, speicher: Speicher, ablage: Ablage,
         log.exception("Auftrag %s fehlgeschlagen", auftrag_id)
         speicher.aendern(auftrag_id, {"status": FEHLER, "fehler": fehlertext(e)})
         return False
-    speicher.aendern(auftrag_id, {"status": FERTIG, "fortschritt": 100, "schritt": "fertig", "zip": name})
+    speicher.aendern(auftrag_id, {"status": FERTIG, "fortschritt": 100, "schritt": "fertig", "zip": name,
+                                 "fertig_um": _jetzt()})
     return True
