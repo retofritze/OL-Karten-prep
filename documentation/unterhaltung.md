@@ -1475,3 +1475,42 @@ Die Website ist online: **<https://ol-karten-prep.web.app>**. Die Projektübersi
 - Keine JavaScript-Fehler, am Handy kein waagrechtes Scrollen. 103 schnelle Tests bestehen.
 
 **Online-Test mit OSM gescheitert:** Overpass, der OSM-Dienst, war heute ausgefallen (auch direkt nicht erreichbar). Die Aufträge endeten mit der vorgesehenen Meldung „OpenStreetMap (Overpass) ist gerade nicht erreichbar …“. Als offene Frage in `project.md`: weitere Overpass-Server als Ersatz oder ein eigener OSM-Auszug.
+
+---
+
+## 41 · 2026-11-29 · Overpass-Ersatzserver, „Ohne OpenStreetMap erstellen“, Fußzeile, Logo
+
+### Prompt
+
+> Schau dir die Ersatzserver an, insbesodere "https://overpass.private.coffee/", der Server steht in Österreich. Falls auch der nicht erreichbar ist, baue die Möglichkeit ein, bei der Meldung, dass Overpass nicht erreichbar ist, direkt (ohne alle Eingaben nocheinmal zu machen) ohne OpenStreetMap zu "bestellen".
+> Mache den "Weiter" Knopf auf der Downloadseite rot
+> Schreibe in die Fußzeile "Mithilfe von KI Programmiert"
+> Ändere das Logo so um, dass das Rot links-unten ist.
+
+### Ergebnis
+
+**Ersatzserver geprüft** (Abfrage Gebäude am Stadion):
+
+| Server | Ergebnis am 2026-11-29 |
+|---|---|
+| overpass.private.coffee | Startseite erreichbar, API antwortete nicht (auch nicht nach 90 s) |
+| overpass-api.de | zuerst 502, eine Stunde später lieferte er wieder |
+| overpass.kumi.systems | keine Antwort |
+| maps.mail.ru | antwortete, lieferte aber keine Gebäude (unvollständige Daten), nicht verwendet |
+
+private.coffee passt von den Bedingungen her gut: ein österreichischer gemeinnütziger Verein, kostenlos, ohne Anmeldung und ohne Ratenbegrenzung, für Projekte ausdrücklich erlaubt, keine personenbezogenen Daten.
+
+**Umgesetzt:**
+- Das Programm fragt die Server der Reihe nach ab: **private.coffee**, dann **overpass-api.de**, dann **kumi.systems**. Je Server höchstens 60 Sekunden, alle zusammen höchstens 3 Minuten, damit ein hängender Server die Karte nicht ewig aufhält. Die Liste lässt sich mit `OLPREP_OVERPASS` ändern.
+- Sind alle gestört, zeigt die Fehlerseite den Knopf **„Ohne OpenStreetMap erstellen“**. Er legt denselben Auftrag ohne OSM neu an, ohne dass man etwas noch einmal eingeben muss. Das funktioniert auch bei abgeholten Aufträgen, weil die API jetzt die Einstellungen und einen Fehlercode mitliefert.
+- „Weiter“ auf der Download-Seite ist rot.
+- In der Fußzeile steht „Mithilfe von KI programmiert.“, auch auf der Projektübersicht.
+- Im Logo ist das rote Dreieck jetzt links unten.
+
+**Getestet (lokal, ohne den OSM-API-Ersatzweg wie in der Cloud):**
+- Mit den echten Servern hing private.coffee, overpass-api.de lieferte, und die Karte wurde mit OSM fertig. Der hängende Server kostete dabei 2 Minuten, deshalb wurde die Grenze je Server auf 60 Sekunden gesenkt.
+- Mit absichtlich nicht erreichbarem Server: nach 27 s die Meldung mit dem Knopf, der Klick legte einen neuen Auftrag ohne OSM an, und die Karte wurde fertig.
+- „Weiter“ ist rot (rgb 227, 6, 19). Keine JavaScript-Fehler.
+- 4 neue Tests (Server-Reihenfolge, Zeitgrenze, kein OSM-API-Ersatz online, Fehlercode und Einstellungen im Status), insgesamt 107.
+
+**Nicht hochgeladen:** Das Hochladen hat die Sicherheitsprüfung von Claude Code gestoppt, weil in dieser Runde nicht ausdrücklich verlangt war, die Änderungen online zu stellen. Alles ist committet und auf GitHub. Online läuft noch die vorige Version.
