@@ -1429,3 +1429,49 @@ Auf jedem Schritt geht es zurück, auch mit dem Zurück-Knopf des Browsers. Ein 
 - Die Stadionkarte A3 quer 1:4 000 kam als ZIP mit 41 MB.
 - Keine JavaScript-Fehler, am Handy kein waagrechtes Scrollen.
 - 103 schnelle Tests bestehen.
+
+---
+
+## 40 · 2026-11-29 · Höhenlinien-Titelbild, Bereich markieren, Auftrag abholen, Gendern, online
+
+### Prompt
+
+> Ändere das Titelbild zu den Höhenlinien in braun von diesem gebiet: https://maps.bev.gv.at/#/center/12.9657,48.0792/zoom/14.6/basis/karte/compare/epo_1
+> Baue die Möglichkeit ein, von der Startseite dierekt zu der Erklärungsseite am Schluss zu kommen.
+> Schreibe bei der Warteseite die Auftragsnummer hin und baue die Möglichkeit ein, sich einen Auftrag mit der Auftragsnummer "abzuholen", sodass man nicht wieder alles eingeben muss, wenn man das Browserfenster unabsichtlich schließt.
+> Gendere überall
+> Mach die Auswahl der Kartenfläche so, dass man einen Bereich mit der Mauß markiert. Der Berreich kann nicht größer als A3 Gezogen werden (wie wenn man mit Snippingtool Screenshots macht).
+> Stelle die Seite online.
+
+### Ergebnis
+
+Die Website ist online: **<https://ol-karten-prep.web.app>**. Die Projektübersicht liegt unter `/projektuebersicht.html`. Das Lab Notebook ist nicht mehr öffentlich abrufbar.
+
+**Titelbild:** braune Höhenlinien des Gebiets aus dem BEV-Link (Innviertel, 12,97° O / 48,08° N, ca. 6,7 × 2,8 km), mit dem eigenen Programm aus dem BEV-Geländemodell berechnet: 5 m Abstand, dickere Zählkurve alle 25 m, wie auf einer OL-Karte. Als SVG gespeichert (140 KB), damit es auf jedem Bildschirm scharf bleibt. Die Schrift ist jetzt dunkel auf hellem Grund.
+
+**Startseite:**
+- Neuer Knopf „Was kann ich mit der Karte machen?“ führt direkt zur Erklärungsseite.
+- Neuer Abschnitt „Auftrag abholen“ mit einem Feld für die Auftragsnummer.
+- Der letzte Auftrag dieses Browsers wird gleich angezeigt (der Browser merkt ihn sich auch nach dem Schließen).
+
+**Warteseite:**
+- Zeigt die Auftragsnummer mit Knopf „Kopieren“.
+- Hat eine eigene Adresse (`#auftrag-<Nummer>`), die man sich merken kann.
+- Ist die Karte fertig, steht dort, bis wann sie mindestens abrufbar ist.
+- Ist sie nach einem Tag gelöscht, kommt eine verständliche Meldung. Die API antwortet dafür mit 410 und liefert das neue Feld `abrufbar_bis`.
+
+**Bereich markieren** (wie mit dem Snipping Tool):
+- Mit „Karte verschieben“ das Gebiet suchen, dann mit „Bereich markieren“ einen Rahmen mit gedrückter Maustaste ziehen.
+- Der Rahmen hält an der A3-Grenze des Maßstabs an, quer oder hoch je nach Zugrichtung.
+- Funktioniert auch mit Finger und Stift.
+
+**Gendern:** Website, Projektübersicht, `project.md`, `CLAUDE.md` und frühere Einträge im Lab Notebook mit Genderstern („Nutzer*innen“, „die*der Benutzer*in“). Zitate der Prompts und Fachbegriffe wie „Benutzername“ bleiben unverändert. Die Regel steht jetzt in `CLAUDE.md`.
+
+**Getestet** mit automatisch gesteuertem Chrome, lokal und online:
+- Startseite → Erklärung; Ziehen im Modus „verschieben“ markiert nichts.
+- Ein kleiner Bereich wird genau übernommen. Ein zu großer Zug stoppt bei 1,60 × 1,13 km, das ist A3 bei 1:4 000. Ein Klick ändert nichts.
+- Eine ungültige Nummer gibt einen Hinweis, eine unbekannte Nummer „Auftrag nicht gefunden“.
+- Abholen nach dem „Schließen“ funktioniert. Lokal: Download 44 MB. Online ohne OSM: fertig nach 78 s, Download über Cloud Storage.
+- Keine JavaScript-Fehler, am Handy kein waagrechtes Scrollen. 103 schnelle Tests bestehen.
+
+**Online-Test mit OSM gescheitert:** Overpass, der OSM-Dienst, war heute ausgefallen (auch direkt nicht erreichbar). Die Aufträge endeten mit der vorgesehenen Meldung „OpenStreetMap (Overpass) ist gerade nicht erreichbar …“. Als offene Frage in `project.md`: weitere Overpass-Server als Ersatz oder ein eigener OSM-Auszug.

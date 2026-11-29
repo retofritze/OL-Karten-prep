@@ -665,5 +665,8 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 - Budget-Warnung im Google-Cloud-Zahlungskonto: von der*dem Benutzer*in eingerichtet (2026-11-15).
 - Der Testclient von FastAPI meldet, dass `httpx` dort veraltet ist und `httpx2` erwartet
   wird (Hinweis, Tests laufen). Umstellen, sobald das Paket geprüft ist.
+- **Overpass auf der öffentlichen Website:** Am 2026-11-29 war Overpass ausgefallen (Zeitüberschreitung);
+  Aufträge mit OSM endeten mit der vorgesehenen Meldung, ohne OSM lief alles. Zu prüfen: weitere
+  öffentliche Overpass-Server als Ersatz (Nutzungsbedingungen beachten) oder ein eigener OSM-Auszug.
 - Overpass war am 2026-11-02 meist gestört. Für eine öffentliche Website mit vielen
   Benutzer*innen ist die OSM-API als Ersatz nicht gedacht (siehe [datenquellen.md](datenquellen.md)).
