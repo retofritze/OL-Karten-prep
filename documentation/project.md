@@ -532,7 +532,9 @@ gcloud auth login
   - *Service `olprep-api`* (1 GB, 0–2 Instanzen, öffentlich): nimmt Aufträge an, speichert sie
     in Firestore (Sammlung `auftraege`) und startet je Auftrag eine Ausführung des Jobs mit
     `AUFTRAG_ID`. Höchstens 3 Aufträge gleichzeitig (sonst 429). Download = Weiterleitung (307)
-    auf einen 1 Stunde gültigen, signierten Link in Cloud Storage.
+    auf einen 1 Stunde gültigen, signierten Link in Cloud Storage; nach dem Löschen des ZIPs
+    410. Der Status enthält `abrufbar_bis`, `fehlercode` und die geprüften `einstellungen`
+    (damit lässt sich ein Auftrag z. B. ohne OSM neu anlegen).
   - *Job `olprep-auftrag`* (4 GB, 2 CPU, höchstens 30 min, keine Wiederholung): baut die Karte
     in `/tmp`, meldet den Fortschritt an Firestore, lädt das ZIP nach
     `gs://ol-karten-prep-ergebnisse/<id>/<name>.zip`.
@@ -541,7 +543,8 @@ gcloud auth login
     ist per Regeln gesperrt (`firestore.rules`).
   - Dienstkonto `olprep-runner` für Service und Job, mit nur den nötigen Rechten
     (Firestore-Benutzer, Objekt-Admin am Bucket, Job starten, eigene Signatur für die Links).
-- **Unterschiede zu lokal:** OSM nur über Overpass (`OLPREP_OSM_API_ERSATZ=0`), Kachel-Cache in
+- **Unterschiede zu lokal:** OSM nur über Overpass (`OLPREP_OSM_API_ERSATZ=0`; drei Server der
+  Reihe nach, siehe datenquellen.md), Kachel-Cache in
   `/tmp`, Fehlermeldungen ohne interne Details. Container mit fest eingestellten Versionen
   (`requirements-cloud.txt`), OOM-Symbolsätze aus `src/olprep/oom_symbolsaetze/`.
 - **Einmal eingerichtet** mit `deploy\einrichten.ps1` (Dienste, Firestore, Bucket, Image-Ablage,
@@ -554,7 +557,10 @@ gcloud auth login
 
 - **Getestet 2026-11-15** über die öffentliche Adresse: Stadion 1:4 000 in 72 s, ZIP mit
   derselben Orthofoto-Datei wie lokal; ungültige Eingabe → 422; `*.md` und `*.pptx` nicht
-  abrufbar.
+  abrufbar. **2026-11-29:** Website durchgeklickt (Bereich markieren, Abholen per Nummer),
+  Stadion mit OSM in 161 s (Ersatzserver griff), ohne OSM in 78 s.
+- Steht hinter der Image-Kennung `-lokal`, gab es beim Bauen nicht committete Änderungen an
+  versionierten Dateien (nicht versionierte Dateien zählen seit 2026-11-29 nicht mehr).
 - **Logs:** Google Cloud Console → Cloud Run → `olprep-api` bzw. `olprep-auftrag` → Logs.
 
 **Tests** (pytest, Einstellungen in `pytest.ini`, Stand 2026-11-15: pytest 9.2.0):
@@ -591,7 +597,7 @@ Erwartete Ausgabe: Grid-Faktor 1.000005; Deklination/Grivation hängen vom Tag a
 am 2026-10-29 5.38°/5.32°, ab 2026-11-01 5.39°/5.33°. Die Datei öffnet in OOM 0.9.6
 ohne Warnung, der Kreis liegt mittig ums Stadion (bestätigt 2026-10-29).
 
-## Stand und nächste Schritte (2026-11-15)
+## Stand und nächste Schritte (2026-11-29)
 
 **Fertig und in OOM bestätigt:** Phasen 1–4. Das Kommandozeilenprogramm erzeugt für einen
 Bereich in ganz Österreich (höchstens A3 beim gewählten Maßstab) einen Kartenordner mit
@@ -603,6 +609,12 @@ mit Symbolzuordnung und Tags sowie Quellen- und Lizenzhinweisen (Kartennotizen u
 **Fertig seit 2026-11-15 (Phase 5):** Code in Schichten mit 88 schnellen Tests und einem
 Referenzkarten-Test, Auftrag mit Prüfung und Fortschritt, lokale API, öffentliches
 GitHub-Repository. Orthofoto-Auflösung nach Maßstab von der*dem Benutzer*in bestätigt („passt so“).
+
+**Online seit 2026-11-15/29:** Programm auf Firebase / Cloud Run, Website unter
+<https://ol-karten-prep.web.app> mit Auswahl in Schritten, Bereich mit der Maus markieren,
+Auftragsnummer zum Abholen, Overpass-Ersatzservern und „Ohne OpenStreetMap erstellen“
+(Entscheidungen 25 und 26). Zuletzt online getestet am 2026-11-29: Stadion 1:4 000 mit OSM in
+161 s (private.coffee hing, overpass-api.de lieferte). 107 schnelle Tests.
 
 **Ganz Österreich (getestet 2026-11-02):** Orthofoto (basemap.at), Geländemodell (BEV) und
 OSM decken ganz Österreich ab, die Wahl des GK-Streifens ebenso. Testkarte
@@ -618,7 +630,7 @@ M28, 1:10000), `test_stadion` (Formattest von Phase 1). Seit 2026-11-15 zusätzl
 1 × 1 km, Vergleich der Auflösungen) und `api/` (Ergebnisse der lokalen API). Die älteren
 Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 
-**Nächste Schritte (Stand 2026-11-15):**
+**Schritte (Stand 2026-11-29):**
 1. ✅ Projektordner aus OneDrive verschoben, `.venv` neu angelegt, Testlauf ok (2026-11-10).
 2. ✅ Git 2.56.0 und GitHub-CLI 2.103.3 installiert (`winget install --id Git.Git`,
    `winget install --id GitHub.cli`, 2026-11-10), Anmeldung als `retofritze` (2026-11-14).
@@ -661,6 +673,16 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 10. ✅ **Lizenztext geändert** (2026-11-16): Text in `QUELLEN.txt` und in den Kartennotizen
     nach der Vorlage der*des Benutzer*in, siehe Entscheidung 24 und datenquellen.md
     („Namensnennung“).
+11. ✅ **Website erweitert und online** (2026-11-29): Titelbild mit Höhenlinien, Bereich mit
+    der Maus markieren, Auftragsnummer und „Auftrag abholen“, Knopf von der Startseite zur
+    Erklärung, Overpass-Ersatzserver, „Ohne OpenStreetMap erstellen“, gegenderte Texte
+    (Entscheidungen 25, 26).
+
+**Als Nächstes offen:**
+- Texte für Start- und Abschlussseite (Platzhalter; schreibt die*der Benutzer*in).
+- Service-Log (Schritt 9), vorher Datenschutz klären.
+- Feedback aus der OL-Community einholen, dokumentieren und ggf. einarbeiten (Checkliste der
+  Projektübersicht).
 
 ## Offene Fragen
 

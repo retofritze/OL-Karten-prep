@@ -1514,3 +1514,27 @@ private.coffee passt von den Bedingungen her gut: ein österreichischer gemeinn�
 - 4 neue Tests (Server-Reihenfolge, Zeitgrenze, kein OSM-API-Ersatz online, Fehlercode und Einstellungen im Status), insgesamt 107.
 
 **Nicht hochgeladen:** Das Hochladen hat die Sicherheitsprüfung von Claude Code gestoppt, weil in dieser Runde nicht ausdrücklich verlangt war, die Änderungen online zu stellen. Alles ist committet und auf GitHub. Online läuft noch die vorige Version.
+
+---
+
+## 42 · 2026-11-29 · Version online, Dokumentation geprüft
+
+### Prompt
+
+> Stelle die Version Online und prüfe, ob alle Dokumentationsdateien vollständig sind Ich mache Jetzt eine Pause.
+
+### Ergebnis
+
+**Online:** Die Version mit Overpass-Ersatzservern, dem Knopf „Ohne OpenStreetMap erstellen“, rotem „Weiter“-Knopf, KI-Hinweis in der Fußzeile und neuem Logo läuft auf <https://ol-karten-prep.web.app>.
+
+**Online getestet:**
+- Stadionkarte 1:4 000 **mit** OpenStreetMap, fertig nach 161 s.
+- Laut Protokoll hing overpass.private.coffee nach 60 s noch, dann lieferte overpass-api.de. Der Ersatz greift also auch in der Cloud.
+- Fußzeile, Logo, roter Knopf und der neue Knopf sind auf der öffentlichen Seite vorhanden.
+
+**Dokumentation geprüft und ergänzt:**
+- `project.md`: „Stand und nächste Schritte“ auf den 2026-11-29 gebracht, Schritt 11 (Website erweitert und online), „Als Nächstes offen“: Texte für Start- und Abschlussseite, Service-Log mit Datenschutz, Feedback aus der OL-Community. Unter „Betrieb in der Cloud“: neue Statusfelder (`abrufbar_bis`, `fehlercode`, `einstellungen`), 410 für gelöschte Karten, Overpass-Server, Test vom 2026-11-29.
+- Projektübersicht: Stand-Datum 29. November.
+- `datenquellen.md`, `omap-format.md`, `CLAUDE.md`: aktuell, keine Änderung nötig.
+
+**Kleine Korrektur am Hochladen:** Das Image hieß diesmal `…-lokal`, weil das Skript die nicht versionierte Datei `Lizenztext_QUELLEN.txt` als Änderung gezählt hat. In den Container kam sie nicht. Das Skript zählt jetzt nur Änderungen an versionierten Dateien.

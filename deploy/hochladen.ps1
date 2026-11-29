@@ -12,7 +12,7 @@ function Pruefen([string]$schritt) {
 }
 
 $tag = (git rev-parse --short HEAD)
-if (git status --porcelain) { $tag = "$tag-lokal" }        # uncommitted changes in the image
+if (git status --porcelain --untracked-files=no) { $tag = "$tag-lokal" }   # uncommitted changes in the image
 $IMAGE = "$REGION-docker.pkg.dev/$PROJEKT/$REPO/app:$tag"
 
 Write-Host "== Image bauen (Cloud Build): $IMAGE"
