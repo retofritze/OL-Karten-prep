@@ -1,19 +1,33 @@
 """OpenStreetMap data for a map area, in Overpass "out geom" form (elements with geometry).
 
-Overpass is the intended service for read-only use. If it is down (it was on
-2026-11-02), the OSM editing API is used as fallback for the small map areas.
+Overpass is the intended service for read-only use. Several public servers are tried in
+order (the main one was down on 2026-11-02 and 2026-11-29). Locally, the OSM editing API is
+a last fallback for the small map areas; on the public website it is not allowed.
 """
 
 from __future__ import annotations
 
 import os
+import time
 from typing import Callable
 
 import requests
 
 from .netz import USER_AGENT
 
-OVERPASS = ("https://overpass-api.de/api/interpreter",)
+# Public Overpass servers, tried in this order (checked 2026-11-29, datenquellen.md):
+# private.coffee: Austrian non-profit, free, no rate limit, use in projects explicitly allowed;
+# overpass-api.de: the main instance; kumi.systems: well-known free instance.
+# Not used: maps.mail.ru (answered, but returned no buildings in Vienna).
+OVERPASS = (
+    "https://overpass.private.coffee/api/interpreter",
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+)
+if os.environ.get("OLPREP_OVERPASS"):              # comma-separated list, e.g. to test or to drop a server
+    OVERPASS = tuple(u.strip() for u in os.environ["OLPREP_OVERPASS"].split(",") if u.strip())
+OVERPASS_ZEIT_S = 180           # all servers together; a hanging server must not block the job
+SERVER_ZEIT_S = 60              # per server (normal answers take 5-30 s); the last one gets all that is left
 OSM_API = "https://api.openstreetmap.org/api/0.6"
 
 
@@ -36,25 +50,49 @@ def download(bbox_wgs84: tuple[float, float, float, float], keys: list[str],
     """
     try:
         data = _overpass(bbox_wgs84, keys)
-        print("  OpenStreetMap über Overpass geladen")
     except (requests.RequestException, ValueError) as err:
         if not api_fallback_allowed():
-            raise OsmNichtErreichbar("OpenStreetMap (Overpass) ist gerade nicht erreichbar. "
-                                     "Bitte später noch einmal versuchen oder ohne OSM bestellen.") from err
+            raise OsmNichtErreichbar("OpenStreetMap ist gerade nicht erreichbar (alle Overpass-Server "
+                                     "gestört). Du kannst die Karte ohne OpenStreetMap erstellen "
+                                     "oder es später noch einmal versuchen.") from err
         print(f"  Overpass nicht erreichbar ({err}), lade über die OSM-API")
         data = _osm_api(bbox_wgs84, wanted)
     return data
 
 
-def _overpass(bbox_wgs84, keys: list[str]) -> dict:
+def overpass_query(bbox_wgs84, keys: list[str]) -> str:
     w, s, e, n = bbox_wgs84
     bb = f"({s:.6f},{w:.6f},{n:.6f},{e:.6f})"
     parts = "".join(f'node["{k}"]{bb};way["{k}"]{bb};relation["{k}"]["type"="multipolygon"]{bb};'
                     for k in keys)
-    query = f"[out:json][timeout:90];({parts});out geom;"
-    r = requests.post(OVERPASS[0], data={"data": query}, headers={"User-Agent": USER_AGENT}, timeout=120)
-    r.raise_for_status()
-    return r.json()
+    return f"[out:json][timeout:90];({parts});out geom;"
+
+
+def _overpass(bbox_wgs84, keys: list[str], servers=OVERPASS, budget_s: float = OVERPASS_ZEIT_S,
+              post=requests.post, clock=time.monotonic) -> dict:
+    """Ask the servers in order until one answers with data. Raises the last error."""
+    query = overpass_query(bbox_wgs84, keys)
+    deadline = clock() + budget_s
+    last: Exception = requests.ConnectionError("no Overpass server tried")
+    for i, url in enumerate(servers):
+        remaining = deadline - clock()
+        if remaining < 15:
+            break
+        letzter = i == len(servers) - 1
+        try:
+            r = post(url, data={"data": query}, headers={"User-Agent": USER_AGENT},
+                     timeout=(10, remaining if letzter else min(SERVER_ZEIT_S, remaining)))
+            r.raise_for_status()
+            data = r.json()
+            # a server under load may answer 200 with a "runtime error" remark and no data
+            if "runtime error" in str(data.get("remark", "")).lower():
+                raise ValueError(data["remark"])
+            print(f"  OpenStreetMap über Overpass geladen ({url.split('/')[2]})")
+            return data
+        except (requests.RequestException, ValueError) as err:
+            print(f"  Overpass {url.split('/')[2]} nicht erreichbar ({type(err).__name__})")
+            last = err
+    raise last
 
 
 def _api_get(path: str, **params) -> list[dict]:

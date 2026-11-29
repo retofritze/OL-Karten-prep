@@ -91,3 +91,66 @@ def test_add_to_map_counts_and_tags():
     assert osm.symbol_for({"building": "yes"}, rules) in codes
     assert sum(counts.values()) == len(doc.objects)
     assert all(obj.find(f"{{{doc.root.nsmap[None]}}}tags") is not None for obj in doc.objects)
+
+
+# --- Overpass servers in order (quellen/osm.py) ---------------------------------
+
+import requests  # noqa: E402
+
+from olprep.quellen import osm as osm_quelle  # noqa: E402
+
+
+class FakeAntwort:
+    def __init__(self, status, daten):
+        self.status_code, self._daten = status, daten
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.HTTPError(f"{self.status_code}")
+
+    def json(self):
+        return self._daten
+
+
+def test_overpass_tries_servers_in_order():
+    calls = []
+    answers = {
+        "a": requests.ConnectionError("timeout"),
+        "b": FakeAntwort(200, {"remark": "runtime error: Query timed out", "elements": []}),
+        "c": FakeAntwort(200, {"elements": [{"type": "node", "id": 1}]}),
+    }
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs["timeout"]))
+        a = answers[url.split("//")[1]]
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    data = osm_quelle._overpass((16.41, 48.20, 16.43, 48.21), ["building"],
+                                servers=("https://a", "https://b", "https://c"), post=post)
+    assert data["elements"] == [{"type": "node", "id": 1}]
+    assert [u for u, _ in calls] == ["https://a", "https://b", "https://c"]
+    assert [t for _, t in calls][:2] == [(10, 60), (10, 60)]          # per server 60 s ...
+    assert calls[2][1][1] > 60                                        # ... the last one gets the rest
+
+
+def test_overpass_gives_up_after_time_budget():
+    now = [0.0]
+
+    def post(url, **kwargs):
+        now[0] += kwargs["timeout"][1]                  # every server hangs until its timeout
+        raise requests.Timeout(url)
+
+    with pytest.raises(requests.Timeout):
+        osm_quelle._overpass((16.41, 48.20, 16.43, 48.21), ["building"],
+                             servers=("https://a", "https://b", "https://c"), budget_s=180,
+                             post=post, clock=lambda: now[0])
+    assert now[0] <= 180
+
+
+def test_no_api_fallback_on_public_site(monkeypatch):
+    monkeypatch.setenv("OLPREP_OSM_API_ERSATZ", "0")
+    monkeypatch.setattr(osm_quelle, "_overpass", lambda *a, **k: (_ for _ in ()).throw(requests.ConnectionError()))
+    with pytest.raises(osm_quelle.OsmNichtErreichbar, match="ohne OpenStreetMap"):
+        osm_quelle.download((16.41, 48.20, 16.43, 48.21), ["building"], lambda tags: True)

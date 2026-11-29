@@ -17,7 +17,7 @@
     <a class="marke" href="#start" aria-label="OL-Karten-prep, zur Startseite">
       <svg class="flagge" viewBox="0 0 32 32" aria-hidden="true">
         <rect x="1.5" y="1.5" width="29" height="29" fill="#fff" stroke="currentColor" stroke-width="3"/>
-        <path d="M3 3h26L3 29z" fill="var(--rot)"/>
+        <path d="M3 3V29H29z" fill="var(--rot)"/>
       </svg>
       <span class="marke-text"><strong>OL-Karten</strong><span>prep</span></span>
     </a>
@@ -187,13 +187,14 @@
         <p class="hinweis" id="abrufbar"></p>
         <p class="hinweis">Entpacke das ZIP und öffne die <code>.omap</code>-Datei in OpenOrienteering Mapper.
           In <code>QUELLEN.txt</code> steht, welche Quellen auf die fertige Karte geschrieben werden müssen.</p>
-        <button class="knopf knopf-rand" type="button" data-gehe="abschluss">Weiter</button>
+        <button class="knopf" type="button" data-gehe="abschluss">Weiter</button>
       </div>
 
       <div id="misslungen" hidden>
         <p class="fehler" id="fehlertext" role="alert"></p>
         <div class="knopfreihe">
-          <button class="knopf" type="button" data-gehe="kartenart">Neue Karte vorbereiten</button>
+          <button class="knopf" type="button" id="ohne-osm" hidden>Ohne OpenStreetMap erstellen</button>
+          <button class="knopf knopf-rand" type="button" data-gehe="kartenart">Neue Karte vorbereiten</button>
           <button class="knopf knopf-rand" type="button" data-gehe="start">Zur Startseite</button>
         </div>
       </div>
@@ -218,7 +219,8 @@
   <div class="breit fuss-innen">
     <div>
       <strong>OL-Karten-prep</strong><br>
-      Ein Projekt im Drehtür-Programm des GRG17 Geblergasse.
+      Ein Projekt im Drehtür-Programm des GRG17 Geblergasse.<br>
+      Mithilfe von KI programmiert.
     </div>
     <nav aria-label="Projekt">
       <a href="projektuebersicht.html">Projektübersicht</a>

@@ -180,3 +180,23 @@ def test_api_with_cloud_manager(parts):
     ablage.uploaded.clear()
     r = client.get(f"{PREFIX}/auftraege/{job['id']}/ergebnis", follow_redirects=False)
     assert r.status_code == 410 and "nach einem Tag gelöscht" in r.json()["fehler"]
+
+
+def test_osm_failure_offers_map_without_osm(parts):
+    speicher, starter, ablage = parts
+    manager = cloud.CloudAuftragsverwaltung(speicher, starter, ablage)
+    client = TestClient(create_app(manager))
+    job = client.post(f"{PREFIX}/auftraege", json={"name": "stadion", "bbox": list(STADION.bbox),
+                                                   "massstab": 4000}).json()
+
+    def overpass_down(auftrag, ziel, melde):
+        raise OsmNichtErreichbar("OpenStreetMap ist gerade nicht erreichbar (alle Overpass-Server gestört).")
+
+    cloud.auftrag_bearbeiten(job["id"], speicher, ablage, runner=overpass_down)
+    status = client.get(f"{PREFIX}/auftraege/{job['id']}").json()
+    assert status["status"] == "fehler" and status["fehlercode"] == "osm_nicht_erreichbar"
+    # the settings come back with defaults filled in, so the website can order again without OSM
+    neu = status["einstellungen"] | {"osm": False}
+    assert neu["symbolsatz"] == "ISSprOM 2019" and neu["aequidistanz"] == 2.5
+    r = client.post(f"{PREFIX}/auftraege", json=neu)
+    assert r.status_code == 202 and r.json()["einstellungen"]["osm"] is False

@@ -149,9 +149,26 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
 
 ## OpenStreetMap
 
-- **Overpass** (`https://overpass-api.de/api/interpreter`): der vorgesehene Dienst für reine
-  Lesezugriffe. Abfrage aller Knoten, Wege und Multipolygone mit einem der 15 Hauptschlüssel aus
-  den OOM-Tabellen (`highway`, `building`, `landuse`, `natural` …), Ausgabe mit Geometrie (`out geom`).
+- **Overpass**: der vorgesehene Dienst für reine Lesezugriffe. Abfrage aller Knoten, Wege und
+  Multipolygone mit einem der 15 Hauptschlüssel aus den OOM-Tabellen (`highway`, `building`,
+  `landuse`, `natural` …), Ausgabe mit Geometrie (`out geom`).
+- **Mehrere Overpass-Server** (seit 2026-11-29, `quellen/osm.py`, `OVERPASS`), der Reihe nach:
+  1. `https://overpass.private.coffee/api/interpreter`: betrieben von Private.coffee, einem
+     österreichischen gemeinnützigen Verein. Laut Startseite kostenlos, ohne Anmeldung, ohne
+     Ratenbegrenzung, ausdrücklich für Projekte und auch kommerziell nutzbar, keine
+     personenbezogenen Daten. Am 2026-11-29 war die Startseite erreichbar, die API aber nicht
+     (keine Antwort, auch nicht nach 90 s).
+  2. `https://overpass-api.de/api/interpreter`: Hauptserver (am 2026-11-29 zuerst 502, eine
+     Stunde später lieferte er wieder).
+  3. `https://overpass.kumi.systems/api/interpreter`: bekannter freier Server (am 2026-11-29 keine Antwort).
+  - Nicht verwendet: `maps.mail.ru` antwortete zwar, lieferte aber für das Stadion keine Gebäude
+    (offenbar unvollständige Daten).
+  - Je Server höchstens 60 s, der letzte bekommt die restliche Zeit, alle zusammen höchstens
+    180 s. Eine Antwort 200 mit „runtime error“ zählt als Fehler. Die Liste lässt sich mit
+    `OLPREP_OVERPASS` (durch Komma getrennt) ändern, z. B. zum Testen oder wenn ein Server
+    dauerhaft ausfällt.
+  - Sind alle Server gestört, bietet die Website auf der Fehlerseite den Knopf „Ohne OpenStreetMap
+    erstellen“ an (gleiche Einstellungen, `osm: false`).
 - **Am 2026-11-02 war Overpass zeitweise gestört** (502/504, auch die Statusseite und andere
   öffentliche Overpass-Server). Deshalb gibt es einen Ersatzweg über die **OSM-API**
   (`https://api.openstreetmap.org/api/0.6/map.json?bbox=…`): 1 km² in 2 s, ca. 3 MB.

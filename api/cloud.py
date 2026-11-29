@@ -25,7 +25,8 @@ from typing import Callable, Protocol
 
 from olprep.auftrag import Auftrag, Ergebnis, Melde, ausfuehren
 
-from .auftraege import FEHLER, FERTIG, LAEUFT, WARTEND, Abgelaufen, Ausgelastet, Eintrag, fehlertext
+from .auftraege import (FEHLER, FERTIG, LAEUFT, WARTEND, Abgelaufen, Ausgelastet, Eintrag, fehlercode,
+                        fehlertext)
 
 log = logging.getLogger(__name__)
 
@@ -130,7 +131,7 @@ def _eintrag(auftrag_id: str, d: dict) -> Eintrag:
     a = dict(d["auftrag"])
     a["bbox"] = tuple(a["bbox"])
     return Eintrag(auftrag_id, Auftrag(**a), d["status"], d["fortschritt"], d["schritt"],
-                   d.get("fehler"), d.get("zip"), d["erstellt"], d.get("fertig_um"))
+                   d.get("fehler"), d.get("zip"), d["erstellt"], d.get("fertig_um"), d.get("fehlercode"))
 
 
 class CloudAuftragsverwaltung:
@@ -202,7 +203,7 @@ def auftrag_bearbeiten(auftrag_id: str, speicher: Speicher, ablage: Ablage,
             ablage.hochladen(ergebnis.zip, name)
     except Exception as e:
         log.exception("Auftrag %s fehlgeschlagen", auftrag_id)
-        speicher.aendern(auftrag_id, {"status": FEHLER, "fehler": fehlertext(e)})
+        speicher.aendern(auftrag_id, {"status": FEHLER, "fehler": fehlertext(e), "fehlercode": fehlercode(e)})
         return False
     speicher.aendern(auftrag_id, {"status": FERTIG, "fortschritt": 100, "schritt": "fertig", "zip": name,
                                  "fertig_um": _jetzt()})

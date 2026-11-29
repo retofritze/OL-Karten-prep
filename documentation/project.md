@@ -334,6 +334,14 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     letzte Auftrag dieses Browsers aus `localStorage`). Die API meldet `abrufbar_bis`
     (fertig + 1 Tag) und antwortet nach dem Löschen des ZIPs mit 410 statt eines toten Links.
     Alle Texte gegendert (Genderstern).
+26. **Overpass-Ersatzserver und „Ohne OpenStreetMap erstellen“** (2026-11-29): Das Programm
+    fragt der Reihe nach overpass.private.coffee (österreichischer gemeinnütziger Verein, auf
+    Wunsch der*des Benutzer*in an erster Stelle), overpass-api.de und overpass.kumi.systems ab;
+    je Server 60 s, zusammen 180 s (Details in datenquellen.md). Sind alle gestört, meldet der
+    Status `fehlercode: "osm_nicht_erreichbar"` und die geprüften `einstellungen`; die Website
+    zeigt dann den Knopf „Ohne OpenStreetMap erstellen“, der denselben Auftrag mit `osm: false`
+    neu anlegt. Außerdem: „Weiter“ auf der Download-Seite rot, Fußzeile „Mithilfe von KI
+    programmiert.“, Logo mit dem roten Dreieck links unten.
 
 ## Ablauf auf der Website (Vorgabe 2026-11-02)
 
@@ -552,7 +560,7 @@ gcloud auth login
 **Tests** (pytest, Einstellungen in `pytest.ini`, Stand 2026-11-15: pytest 9.2.0):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 103 schnelle Tests ohne Internet, ca. 10 s
+.\.venv\Scripts\python.exe -m pytest            # 107 schnelle Tests ohne Internet, ca. 10 s
 .\.venv\Scripts\python.exe -m pytest -m netz    # Referenzkarte, mit Internet, 15 s bis 1 min
 .\.venv\Scripts\python.exe -m pyflakes src scripts tests   # ungenutzte Importe u. Ä.
 ```
@@ -665,8 +673,8 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 - Budget-Warnung im Google-Cloud-Zahlungskonto: von der*dem Benutzer*in eingerichtet (2026-11-15).
 - Der Testclient von FastAPI meldet, dass `httpx` dort veraltet ist und `httpx2` erwartet
   wird (Hinweis, Tests laufen). Umstellen, sobald das Paket geprüft ist.
-- **Overpass auf der öffentlichen Website:** Am 2026-11-29 war Overpass ausgefallen (Zeitüberschreitung);
-  Aufträge mit OSM endeten mit der vorgesehenen Meldung, ohne OSM lief alles. Zu prüfen: weitere
-  öffentliche Overpass-Server als Ersatz (Nutzungsbedingungen beachten) oder ein eigener OSM-Auszug.
+- **Overpass auf der öffentlichen Website:** Am 2026-11-29 war Overpass ausgefallen. Gelöst mit
+  mehreren Servern (Entscheidung 26) und dem Knopf „Ohne OpenStreetMap erstellen“. Falls die
+  öffentlichen Server öfter gleichzeitig ausfallen: eigener OSM-Auszug für Österreich.
 - Overpass war am 2026-11-02 meist gestört. Für eine öffentliche Website mit vielen
   Benutzer*innen ist die OSM-API als Ersatz nicht gedacht (siehe [datenquellen.md](datenquellen.md)).

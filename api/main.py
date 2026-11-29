@@ -62,6 +62,11 @@ class AuftragStatus(BaseModel):
     fortschritt: int = Field(description="0 bis 100 (Prozent)")
     schritt: str = Field(description="Was gerade läuft, z. B. „Höhenlinien berechnen“")
     fehler: str | None = Field(None, description="Nur bei status „fehler“: was schiefgegangen ist")
+    fehlercode: str | None = Field(
+        None, description="Nur bei status „fehler“: Art des Fehlers für Programme, z. B. "
+                          "„osm_nicht_erreichbar“ (dann lässt sich der Auftrag mit osm=false neu anlegen)")
+    einstellungen: AuftragEingabe = Field(description="Die geprüften Einstellungen des Auftrags "
+                                                      "(mit eingesetzten Standardwerten)")
     abrufbar_bis: datetime | None = Field(
         None, description="Nur bei status „fertig“: bis wann das ZIP mindestens abrufbar ist (danach wird "
                           "es gelöscht); fehlt, wenn es keine Frist gibt (lokaler Betrieb)")
@@ -84,8 +89,11 @@ class UTF8JSONResponse(JSONResponse):
 
 def _status(e: Eintrag, aufbewahrung: timedelta | None) -> AuftragStatus:
     bis = e.fertig_um + aufbewahrung if e.fertig_um and aufbewahrung else None
-    return AuftragStatus(id=e.id, name=e.auftrag.name, status=e.status, fortschritt=e.fortschritt,
-                         schritt=e.schritt, fehler=e.fehler, abrufbar_bis=bis)
+    a = e.auftrag
+    einstellungen = AuftragEingabe(name=a.name, bbox=list(a.bbox), massstab=a.massstab, symbolsatz=a.symbolsatz,
+                                   aequidistanz=a.aequidistanz, zaehlkurve=a.zaehlkurve, osm=a.osm)
+    return AuftragStatus(id=e.id, name=a.name, status=e.status, fortschritt=e.fortschritt, schritt=e.schritt,
+                         fehler=e.fehler, fehlercode=e.fehlercode, einstellungen=einstellungen, abrufbar_bis=bis)
 
 
 def _fehler(code: int, text: str) -> JSONResponse:

@@ -34,6 +34,16 @@ class Abgelaufen(RuntimeError):
     """The ZIP of a finished job has been deleted (cloud: after one day)."""
 
 
+OSM_NICHT_ERREICHBAR = "osm_nicht_erreichbar"
+
+
+def fehlercode(e: Exception) -> str | None:
+    """Machine-readable kind of failure, so that the website can offer a way out
+    (e.g. build the same map without OpenStreetMap)."""
+    from olprep.quellen.osm import OsmNichtErreichbar
+    return OSM_NICHT_ERREICHBAR if isinstance(e, OsmNichtErreichbar) else None
+
+
 def fehlertext(e: Exception) -> str:
     """Message for the user: our own RuntimeErrors are written for users (German, no
     internals); a failed download gets a general hint; anything else only its type."""
@@ -60,6 +70,7 @@ class Eintrag:
     zip: Path | str | None = None        # local file, or object name in Cloud Storage
     erstellt: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     fertig_um: datetime | None = None
+    fehlercode: str | None = None
 
 
 class Auftragsverwaltung:
@@ -99,7 +110,7 @@ class Auftragsverwaltung:
             ergebnis = self._runner(eintrag.auftrag, self.arbeitsordner / eintrag.id, melde)
         except Exception as e:      # any failure ends this job, not the server
             log.exception("Auftrag %s fehlgeschlagen", eintrag.id)
-            self._setzen(eintrag, status=FEHLER, fehler=fehlertext(e))
+            self._setzen(eintrag, status=FEHLER, fehler=fehlertext(e), fehlercode=fehlercode(e))
         else:
             self._setzen(eintrag, status=FERTIG, fortschritt=100, schritt="fertig", zip=ergebnis.zip,
                          fertig_um=datetime.now(timezone.utc))

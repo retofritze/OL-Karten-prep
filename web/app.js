@@ -383,20 +383,28 @@ function baueUebersicht() {
   }));
 }
 
+async function bestelle(daten) {          // POST a job; returns its id or throws a readable Error
+  let r;
+  try {
+    r = await fetch(`${API}/auftraege`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(daten),
+    });
+  } catch {
+    throw new Error("Keine Verbindung zum Server. Bitte später noch einmal versuchen.");
+  }
+  const antwort = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(antwort.fehler || `Der Server hat mit ${r.status} geantwortet.`);
+  speicherAuftrag({ id: antwort.id, name: antwort.name });
+  return antwort.id;
+}
+
 async function erstelleAuftrag() {
   const knopf = $("#weiter"), fehler = $("#anlegen-fehler");
   knopf.disabled = true; fehler.hidden = true;
   try {
-    const r = await fetch(`${API}/auftraege`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(auftragsDaten()),
-    });
-    const antwort = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(antwort.fehler || `Der Server hat mit ${r.status} geantwortet.`);
-    speicherAuftrag({ id: antwort.id, name: antwort.name });
-    gehe("auftrag-" + antwort.id);
+    gehe("auftrag-" + await bestelle(auftragsDaten()));
   } catch (e) {
-    fehler.textContent = e instanceof TypeError ? "Keine Verbindung zum Server. Bitte später noch einmal versuchen." : e.message;
-    fehler.hidden = false;
+    fehler.textContent = e.message; fehler.hidden = false;
     knopf.disabled = false;
   }
 }
@@ -410,7 +418,7 @@ function starteWarteseite(id) {
   $("#auftragsnummer").textContent = id;
   $("#download-titel").textContent = "Deine Karte wird erstellt";
   $("#download-name").textContent = "";
-  $("#fertig").hidden = true; $("#misslungen").hidden = true;
+  $("#fertig").hidden = true; $("#misslungen").hidden = true; $("#ohne-osm").hidden = true;
   setzeBalken(0, "Wird abgefragt …");
   const url = `${API}/auftraege/${encodeURIComponent(id)}`;
 
@@ -423,7 +431,15 @@ function starteWarteseite(id) {
       $("#download-name").textContent = `Karte „${s.name}“`;
       speicherAuftrag({ id, name: s.name });
       if (s.status === "fertig") return zeigeFertig(id, s);
-      if (s.status === "fehler") return zeigeMisserfolg("Das hat leider nicht geklappt", s.fehler, s.fortschritt);
+      if (s.status === "fehler") {
+        zeigeMisserfolg("Das hat leider nicht geklappt", s.fehler, s.fortschritt);
+        // OpenStreetMap was down: offer the same map without OSM, no need to enter everything again
+        if (s.fehlercode === "osm_nicht_erreichbar" && s.einstellungen?.osm) {
+          ohneOsm = { ...s.einstellungen, osm: false };
+          $("#ohne-osm").hidden = false;
+        }
+        return;
+      }
       setzeBalken(s.fortschritt, s.status === "wartend" ? "Wartet auf den Start …" : s.schritt + " …");
     } catch (e) {
       $("#status").textContent = "Verbindung unterbrochen, versuche es weiter …";
@@ -447,7 +463,22 @@ function zeigeFertig(id, s) {
   $("#fertig").hidden = false;
 }
 
+let ohneOsm = null;                        // settings for "build it without OpenStreetMap"
+
+$("#ohne-osm").addEventListener("click", async () => {
+  const knopf = $("#ohne-osm");
+  knopf.disabled = true;
+  try {
+    gehe("auftrag-" + await bestelle(ohneOsm));
+  } catch (e) {
+    $("#fehlertext").textContent = e.message;
+  } finally {
+    knopf.disabled = false;
+  }
+});
+
 function zeigeMisserfolg(titel, text, prozent = 0) {
+  $("#ohne-osm").hidden = true;
   setzeBalken(prozent, "");
   $("#download-titel").textContent = titel;
   $("#fehlertext").textContent = text;
