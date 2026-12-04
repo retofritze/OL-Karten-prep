@@ -127,9 +127,15 @@ footer { border-top: 1px solid var(--line); }
 footer .wrap { padding-block: 22px 32px; color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; gap: 6px 24px; }
 
 @media (max-width: 760px) {
-  .flow, .gen { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; }
+  /* boxes 2, 2.5 and 3 on the left, the bracket "Generierung .omap Datei" upright on the right */
+  .gen { grid-template-columns: 1fr auto; column-gap: 14px; }
+  .gen > .step { grid-column: 1; }
+  .gen-label { grid-column: 2; grid-row: 1 / span 2; border-top: 0; border-left: 2px solid var(--ink);
+               padding: 0 0 0 10px; writing-mode: vertical-rl; text-align: center; align-self: stretch; }
   .has-sources { margin-bottom: 0; }
-  .sources { position: relative; left: auto; right: auto; top: auto; margin: -14px 0 0 18%; }
+  /* box 2.5 inside box 2, below its title, instead of overlapping it */
+  .sources { position: static; margin: 12px 0 0 12%; }
   .step { min-height: 0; }
   main .wrap { gap: 52px; }
 }
@@ -264,7 +270,7 @@ footer .wrap { padding-block: 22px 32px; color: var(--muted); font-size: .9rem; 
 
 <footer>
   <div class="wrap">
-    <span>Stand: 29. November 2026</span>
+    <span>Stand: 4. Dezember 2026</span>
     <span>Lizenz GPL-3.0</span>
     <span>Mithilfe von KI programmiert</span>
     <span>Kartendaten: basemap.at, BEV, Stadt Wien (CC BY 4.0), OpenStreetMap (ODbL)</span>

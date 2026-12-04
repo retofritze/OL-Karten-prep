@@ -1,22 +1,31 @@
-# Datenquellen Wien und Niederösterreich
+# Datenquellen
 
-Stand 2026-11-02. Alle Angaben unten mit **(geprüft)** wurden direkt am Server getestet
-(Abruf von Dateien, Kacheln bzw. Capabilities). Die übrigen stammen von den Webseiten der Anbieter.
+Erste Recherche 2026-11-02 für Wien und Niederösterreich, ergänzt bis 2026-12-04. Alle Angaben
+unten mit **(geprüft)** wurden direkt am Server getestet (Abruf von Dateien, Kacheln bzw.
+Capabilities). Die übrigen stammen von den Webseiten der Anbieter. basemap.at, das BEV-DGM und
+OpenStreetMap decken **ganz Österreich** ab; die Spalte „übriges Österreich“ gilt für alle
+Bundesländer außer Wien (getestet in Niederösterreich und Tirol).
 
-Recherchiert wurde für Wien und NÖ. basemap.at, das BEV-DGM und OpenStreetMap decken aber
-**ganz Österreich** ab, deshalb gilt die Spalte „Niederösterreich“ für alle Bundesländer außer Wien
-(getestet in Tirol, Innsbruck-Hungerburg).
+## Übersicht: welche Quelle wofür (Stand 2026-12-04)
 
-## Übersicht und Empfehlung
+Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html`, `#datenquellen`).
 
-| Daten | Wien | Niederösterreich |
-|---|---|---|
-| **Orthofoto** | Stadt Wien WMTS `lb` (Orthofoto 2025, bis 15 cm) | basemap.at WMTS `bmaporthofoto30cm` (29 cm, stellenweise 15 cm) |
-| **Höhenlinien** | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m Abstand) | selbst rechnen aus BEV ALS-DGM 1 m |
-| **Geländemodell (DGM)** | BEV ALS-DGM 1 m (für Schummerung, 2,5-m-Linien) | BEV ALS-DGM 1 m |
-| **Koordinatensystem der Karte** | EPSG:31256 (GK M34) | EPSG:31256 östlich, EPSG:31255 (GK M31) westlich von 14°50′ Ost |
+| Daten | Wofür | Wien | Übriges Österreich | Lizenz |
+|---|---|---|---|---|
+| **Orthofoto** | Vorlage zum Abzeichnen (Karte) | Stadt Wien WMTS `lb` (Orthofoto 2025), höchstens 10 cm | basemap.at WMTS `bmaporthofoto30cm`, meist 20 cm | CC BY 4.0 |
+| **Geländemodell (DGM) 1 m** | Höhenlinien berechnen, Schummerung (Karte) | BEV ALS-DGM | BEV ALS-DGM | CC BY 4.0 |
+| **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
+| **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
+| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte) | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
+| **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
+| **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
+| **Koordinatensystem der Karte** | Georeferenzierung | Gauß-Krüger M34 (EPSG:31256) | M28/M31/M34 nach der Kartenmitte (Grenzen 11°50′ und 14°50′ Ost) | – |
+| **Hintergrundkarten** | Bereich auswählen (Website) | basemap.at `geolandbasemap` und Orthofoto | wie Wien | CC BY 4.0 |
+| **Titelbild** | Startseite (Website) | – | Höhenlinien im Innviertel, aus dem BEV-DGM berechnet | CC BY 4.0 |
 
-Alle Quellen sind kostenlos und unter CC BY 4.0 nutzbar. Die Namensnennung gehört in die Karte bzw. ins Impressum (siehe unten).
+Was auf die fertige Karte geschrieben werden muss, steht unten unter „Namensnennung“ und in jeder
+`QUELLEN.txt`. Software der Website: Leaflet 1.9.4 (BSD-2-Clause), Schrift Manrope (SIL Open
+Font License), beide selbst ausgeliefert.
 
 ---
 

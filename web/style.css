@@ -177,6 +177,30 @@ code { font-family: var(--mono); font-size: .9em; }
 #misslungen { display: grid; gap: 18px; justify-items: start; }
 #fertig .hinweis:empty { display: none; }
 
+/* ---------- start page text ---------- */
+.einleitung { max-width: 60ch; font-size: 1.05rem; }
+
+/* ---------- closing page (layout as in the user's sketch) ---------- */
+.abschluss { grid-template-columns: 1fr 1fr; gap: 40px 64px; align-items: start; }
+.abschluss-links { display: grid; gap: 28px; }
+.abschluss-text { display: grid; gap: 18px; justify-items: start; border: 2px solid var(--linie); border-radius: 3px; padding: 26px 28px; }
+.abschluss-text p { max-width: 60ch; }
+.abschluss-text .knopf { margin-top: 10px; }
+.abschluss a { color: var(--rot-dunkel); }
+.video { aspect-ratio: 16 / 9; width: 100%; max-width: 100%; background: var(--flaeche); border: 1px solid var(--linie); }
+.video iframe { width: 100%; height: 100%; border: 0; display: block; }
+.video-platzhalter { height: 100%; display: grid; align-content: center; justify-items: start; gap: 10px; padding: 20px 22px; }
+.video-hinweis { font-size: .85rem; color: var(--text-leise); max-width: 52ch; }
+.video-extern { font-size: .9rem; }
+
+/* ---------- data sources ---------- */
+.tabelle { overflow-x: auto; border-top: 2px solid var(--text); }
+.tabelle table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: .93rem; }
+.tabelle th, .tabelle td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--linie); }
+.tabelle th { font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-leise); }
+.tabelle td:first-child { font-weight: 700; }
+.tabelle a { color: var(--rot-dunkel); }
+
 /* ---------- footer ---------- */
 .fuss { background: var(--flaeche); border-top: 1px solid var(--linie); font-size: .92rem; }
 .fuss-innen { display: grid; grid-template-columns: 1fr auto; gap: 18px 40px; padding-top: 36px; padding-bottom: 36px; }
@@ -186,8 +210,12 @@ code { font-family: var(--mono); font-size: .9em; }
 
 @media (max-width: 760px) {
   body { font-size: 16px; }
-  .zweispaltig, .fuss-innen { grid-template-columns: 1fr; }
-  .kopf-nav { gap: 14px; font-size: .88rem; }
+  .zweispaltig, .fuss-innen, .abschluss { grid-template-columns: 1fr; }
+  .felder { grid-template-columns: 1fr; }      /* contour interval and index contour below each other */
+  .feld select, .feld input { width: 100%; }
+  .kopf-innen { flex-wrap: wrap; row-gap: 8px; }
+  .kopf-nav { gap: 6px 14px; font-size: .88rem; flex-wrap: wrap; }
+  .abschluss-text { padding: 20px; }
   .held { min-height: 360px; background: linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
           url("bilder/hoehenlinien.svg") center / cover no-repeat, var(--weiss); }
   .held-innen { padding-top: 48px; padding-bottom: 48px; }

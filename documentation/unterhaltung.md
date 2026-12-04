@@ -1538,3 +1538,53 @@ private.coffee passt von den Bedingungen her gut: ein österreichischer gemeinn�
 - `datenquellen.md`, `omap-format.md`, `CLAUDE.md`: aktuell, keine Änderung nötig.
 
 **Kleine Korrektur am Hochladen:** Das Image hieß diesmal `…-lokal`, weil das Skript die nicht versionierte Datei `Lizenztext_QUELLEN.txt` als Änderung gezählt hat. In den Container kam sie nicht. Das Skript zählt jetzt nur Änderungen an versionierten Dateien.
+
+---
+
+## 43 · 2026-12-04 · Texte der Website, Abschlussseite, Datenquellen, Handy-Ansichten
+
+### Prompt
+
+> Ich habe jetzt die Texte für die Website geschrieben. Sie liegen in web/Websitetexte.txt. Die Vorlage, wie du die Abschlusseite arrangieren sollst, liegt in web/Vorlage_Design_Abschlusseite.png. Das Bild kannst du nach dem anschauen Löschen. Baue die links in den klammern direkt in den Text ein, wie du es auch auf der Projektübersicht gemacht hast.
+>
+> aktualisiere die Tabelle, welche Quellen wir wo verwenden (In der Datei dokumentation/datenquellen.md) und gib sie auch auf die Website unter einen neuen Reiter "Datenquellen" oben neben Projekt, API und GitHub.
+>
+> Baue eine Umleitung von "https://ol-karten-prep.web.app/" auf "https://ol-karten-prep.web.app/#start" ein.
+>
+> Auf dem Handy werden Auswahl von Äquidistanz und Zählkurve nebeneinander angezeigt – Das geht sich nicht aus. Bitte ordne sie untereinander an.
+>
+> Bei der Bezeichnung der Disziplinauswahl steht bei Ski "Ski-OL". Bei allen anderen nicht. Lösche das "-OL" weg.
+>
+> Auf der Projektübersichtsseite bei der Grafik auf dem Handy liegt die Kachel 2,5 über 2 drüber und man kann 2 nicht lesen. Ändere das. Außerdem ist der Strich mit "Generierung .omap Datei" unter Kachel 3. Lege ihn seitwerts neben 2, 2.5 und 3 und drehe die Schrift um 90°.
+
+### Ergebnis
+
+Alles ist umgesetzt und lokal getestet. Hochgeladen wird erst nach Freigabe.
+
+**Texte:** Start- und Abschlussseite haben die Texte des*der Benutzer*in, die Links stehen direkt im Text. Korrigiert wurden nur Tippfehler und Grammatik:
+- „damit du schneller beginnen kannst zu zeichnen“ → „damit du schneller mit dem Zeichnen beginnen kannst“
+- „Du bekommst ein ZIP, in dem eine .omap-Datei, die Rohdaten und ein QUELLEN.txt, in dem steht …“ → „Du bekommst ein ZIP mit einer .omap-Datei, den Rohdaten und einer Datei QUELLEN.txt. Darin steht …“
+- „Openorienteeing Mapper“ → „OpenOrienteering Mapper“
+- „Mit dem Kartenzeichnen“ → „mit dem Kartenzeichnen“
+
+Die Textdatei liegt jetzt in `documentation/websitetexte.txt`, weil `web/` öffentlich ausgeliefert wird. Die Skizze ist gelöscht.
+
+**Abschlussseite nach Skizze:** links „Wie geht es weiter?“ und das Video, rechts der Text, darunter „Zur Startseite“.
+- Das YouTube-Video lädt erst, wenn man auf „Video laden“ klickt. Vorher geht keine Anfrage an YouTube, das ist geprüft. Wegen der DSGVO lädt es über `youtube-nocookie.com`.
+- Die Links „Minute 25:30 bis 49:00“ und „Minute 08:10 bis 21:25“ spielen genau diesen Abschnitt im Video auf der Seite ab.
+
+**Datenquellen:** Die Tabelle in `datenquellen.md` ist neu, mit den Spalten Wofür, Wien, übriges Österreich und Lizenz. Ergänzt sind OpenStreetMap mit den drei Overpass-Servern, Stadtgrenze Wien, OOM-Symbolsätze, Erdmagnetfeld-Modell, Koordinatensystem, Hintergrundkarten und Titelbild. Dieselbe Tabelle steht auf der Website unter dem neuen Reiter „Datenquellen“ (auch in der Fußzeile), mit Links zu den Lizenzen.
+
+**Umleitung:** Wer `https://ol-karten-prep.web.app/` aufruft, hat sofort `#start` in der Adresse. Das macht die Seite selbst. Ein Redirect auf dem Server ginge nicht, weil der Teil nach `#` nie an den Server geschickt wird: Die Weiterleitung würde endlos auf sich selbst zeigen.
+
+**Kleinigkeiten:**
+- „Ski“ statt „Ski-OL“, in der API und auf der Website.
+- Am Handy stehen Äquidistanz und Zählkurve untereinander. Die Kopfzeile mit vier Reitern bricht dort bei Bedarf um.
+- Projektübersicht am Handy: Kachel 2.5 sitzt in Kachel 2 unter deren Titel, ohne Überlappung. Die Klammer „Generierung .omap Datei“ steht senkrecht rechts neben 2, 2.5 und 3, mit um 90° gedrehter Schrift.
+
+**Getestet** mit automatisch gesteuertem Chrome:
+- `/` wird `/#start`, keine Platzhalter mehr, vier Reiter, 9 Zeilen in der Datenquellen-Tabelle.
+- Abschlussseite: 0 Anfragen an YouTube vor dem Klick; nach Klick auf „Minute 25:30“ startet das Video bei 25:30 und endet bei 49:00.
+- Kartenarten: Sprint, Wald, Mountainbike, Ski.
+- Am Handy: Felder untereinander, kein waagrechtes Scrollen, Infografik ohne Überlappung.
+- Keine JavaScript-Fehler, 107 schnelle Tests.

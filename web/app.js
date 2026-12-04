@@ -19,7 +19,7 @@ let SYMBOLSAETZE = [
   { name: "ISSprOM 2019", art: "Sprint", massstaebe: [4000] },
   { name: "ISOM 2017-2", art: "Wald", massstaebe: [10000, 15000] },
   { name: "ISMTBOM", art: "Mountainbike", massstaebe: [5000, 7500, 10000, 15000, 20000] },
-  { name: "ISSkiOM 2019", art: "Ski-OL", massstaebe: [5000, 7500, 10000, 12500, 15000] },
+  { name: "ISSkiOM 2019", art: "Ski", massstaebe: [5000, 7500, 10000, 12500, 15000] },
 ];
 const BESCHREIBUNG = {
   "ISSprOM 2019": "Sprint-OL in Stadt, Park und Schulgelände",
@@ -55,6 +55,9 @@ function ersterOffenerSchritt() {
 }
 
 function zeige() {
+  // "/" shows the start page with "#start" in the address (a server redirect to "/#start" would
+  // loop: the part after "#" never reaches the server)
+  if (!location.hash) history.replaceState(null, "", "#start");
   const ziel = aktuellerSchritt() || "start";
   document.querySelectorAll(".ansicht").forEach((v) => (v.hidden = true));
   stoppeAbfrage();
@@ -67,8 +70,8 @@ function zeige() {
   } else if (ziel.startsWith("auftrag-")) {
     $('[data-ansicht="download"]').hidden = false;
     starteWarteseite(ziel.slice("auftrag-".length));
-  } else if (ziel === "abschluss") {
-    $('[data-ansicht="abschluss"]').hidden = false;
+  } else if (ziel === "abschluss" || ziel === "datenquellen") {
+    $(`[data-ansicht="${ziel}"]`).hidden = false;
   } else {
     $('[data-ansicht="start"]').hidden = false;
     zeigeStart();
@@ -518,6 +521,30 @@ function setzeBalken(prozent, text) {
   $("#balken").setAttribute("aria-valuenow", String(prozent));
   $("#status").textContent = text;
 }
+
+/* ---------------- closing page: video, loaded only on request ---------------- */
+
+const VIDEO_ID = "igycyNkwa_w";
+
+function ladeVideo(start = 0, ende = 0) {
+  // youtube-nocookie.com: no YouTube cookies before playing; nothing is loaded before this click
+  const parameter = new URLSearchParams({ rel: "0", start: String(start) });
+  if (ende) parameter.set("end", String(ende));
+  if (start) parameter.set("autoplay", "1");
+  const rahmen = document.createElement("iframe");
+  rahmen.src = `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?${parameter}`;
+  rahmen.title = "Video: Orientierungslauf-Karten zeichnen und Bahnen legen";
+  rahmen.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  rahmen.referrerPolicy = "strict-origin-when-cross-origin";
+  $("#video").replaceChildren(rahmen);
+}
+
+$("#video-laden").addEventListener("click", () => ladeVideo());
+document.querySelectorAll("[data-video-start]").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault();             // play the part in the video on this page instead of opening YouTube
+  ladeVideo(Number(a.dataset.videoStart), Number(a.dataset.videoEnde));
+  $("#video").scrollIntoView({ behavior: "smooth", block: "center" });
+}));
 
 /* ---------------- helpers ---------------- */
 

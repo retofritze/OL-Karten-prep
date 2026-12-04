@@ -23,6 +23,7 @@
     </a>
     <nav class="kopf-nav" aria-label="Weitere Seiten">
       <a href="projektuebersicht.html">Projekt</a>
+      <a href="#datenquellen">Datenquellen</a>
       <a href="https://ol-karten-prep.web.app/api/docs">API</a>
       <a href="https://github.com/retofritze/OL-Karten-prep">GitHub</a>
     </nav>
@@ -36,7 +37,7 @@
     <div class="held">
       <div class="breit held-innen">
         <h1>Orientierungslauf-Karten vorbereiten</h1>
-        <p class="held-text">Platzhalter: Kurze Erklärung, was diese Website macht. Der Text folgt.</p>
+        <p class="held-text">Wir bereiten deine Orientierungslauf-Karte vor, damit du schneller mit dem Zeichnen beginnen kannst.</p>
         <div class="knopfreihe">
           <button class="knopf knopf-gross" type="button" data-gehe="kartenart">Karte vorbereiten</button>
           <button class="knopf knopf-gross knopf-rand" type="button" data-gehe="abschluss">Was kann ich mit der Karte machen?</button>
@@ -45,8 +46,9 @@
     </div>
     <div class="breit abschnitt zweispaltig">
       <h2 class="ueberschrift">Was du bekommst</h2>
-      <p class="platzhalter">Platzhalter für den Einleitungstext. Er erklärt in wenigen Sätzen, was die
-        heruntergeladene Datei enthält und für wen sie gedacht ist.</p>
+      <p class="einleitung">Du bekommst ein ZIP mit einer <code>.omap</code>-Datei, den Rohdaten und
+        einer Datei <code>QUELLEN.txt</code>. Darin steht, welche Quellen für deine Karte verwendet wurden
+        und was du auf die Karte schreiben musst. Probier es gerne aus!</p>
     </div>
     <div class="breit abschnitt zweispaltig abholen-abschnitt">
       <h2 class="ueberschrift" id="abholen-titel">Auftrag abholen</h2>
@@ -203,13 +205,76 @@
 
   <!-- ================= Abschluss / Erklärung ================= -->
   <section class="ansicht" data-ansicht="abschluss" hidden>
-    <div class="breit abschnitt zweispaltig">
-      <h2 class="ueberschrift">Wie geht es weiter?</h2>
-      <div>
-        <p class="platzhalter">Platzhalter: Was man mit der Karte jetzt machen kann
-          (in OpenOrienteering Mapper fertig zeichnen, Bahnlegung z. B. mit Purple Pen …). Der Text folgt.</p>
+    <div class="breit abschnitt abschluss">
+      <div class="abschluss-links">
+        <h2 class="ueberschrift">Wie geht es weiter?</h2>
+        <!-- two-click solution: nothing is loaded from YouTube before the click (GDPR) -->
+        <div class="video" id="video">
+          <div class="video-platzhalter">
+            <p><strong>Video: Orientierungslauf-Karten zeichnen und Bahnen legen</strong></p>
+            <p class="video-hinweis">Beim Abspielen lädt das Video von YouTube (Google). Dabei werden Daten
+              wie deine IP-Adresse an YouTube übertragen.</p>
+            <button class="knopf" type="button" id="video-laden">Video laden</button>
+            <a class="video-extern" href="https://www.youtube.com/watch?v=igycyNkwa_w">Direkt auf YouTube ansehen</a>
+          </div>
+        </div>
+      </div>
+      <div class="abschluss-text">
+        <p>Am besten öffnest du die Karte im
+          <a href="https://www.openorienteering.org/apps/mapper/">OpenOrienteering Mapper</a>
+          und beginnst, die fehlenden Symbole einzuzeichnen. Wie du OpenOrienteering Mapper verwendest,
+          erklärt das Video von
+          <a href="https://www.youtube.com/watch?v=igycyNkwa_w&amp;t=1530s" data-video-start="1530" data-video-ende="2940">Minute 25:30 bis 49:00</a>.</p>
+        <p>Wenn du mit dem Kartenzeichnen fertig bist, kannst du direkt eine Bahn in
+          <a href="https://purple-pen.org/">Purple Pen</a> legen. Das ist im Video von
+          <a href="https://www.youtube.com/watch?v=igycyNkwa_w&amp;t=490s" data-video-start="490" data-video-ende="1285">Minute 08:10 bis 21:25</a>
+          erklärt.</p>
         <button class="knopf" type="button" data-gehe="start">Zur Startseite</button>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= Datenquellen ================= -->
+  <section class="ansicht" data-ansicht="datenquellen" hidden>
+    <div class="breit abschnitt">
+      <h2 class="ueberschrift">Datenquellen</h2>
+      <p class="hinweis">Diese offenen Daten verwendet das Programm. Welche davon in deiner Karte stecken,
+        steht in der Datei <code>QUELLEN.txt</code> im ZIP, zusammen mit den Zeilen, die auf die fertige Karte
+        geschrieben werden müssen.</p>
+      <div class="tabelle">
+        <table>
+          <thead><tr><th>Daten</th><th>Wofür</th><th>Wien</th><th>Übriges Österreich</th><th>Lizenz</th></tr></thead>
+          <tbody>
+            <tr><td>Orthofoto (Luftbild)</td><td>Vorlage zum Abzeichnen</td>
+              <td><a href="https://www.wien.gv.at/stadtplanung/orthofoto-produktinformation">Stadt Wien</a>, Orthofoto 2025, bis 10&nbsp;cm</td>
+              <td><a href="https://basemap.at/">basemap.at</a>, meist 20&nbsp;cm</td><td>CC BY 4.0</td></tr>
+            <tr><td>Geländemodell (1&nbsp;m)</td><td>Höhenlinien berechnen, Schummerung</td>
+              <td colspan="2"><a href="https://www.bev.gv.at/">Bundesamt für Eich- und Vermessungswesen</a>, Airborne-Laserscanning</td><td>CC BY 4.0</td></tr>
+            <tr><td>Höhenlinien</td><td>Höhenlinien und Zählkurven</td>
+              <td>fertige 1-m-Linien der <a href="https://data.wien.gv.at/">Stadt Wien</a> (bei ganzen Metern), sonst berechnet</td>
+              <td>aus dem Geländemodell berechnet</td><td>CC BY 4.0</td></tr>
+            <tr><td>Stadtgrenze Wien</td><td>Prüfen, ob die fertigen Wiener Höhenlinien passen</td>
+              <td><a href="https://data.wien.gv.at/">Stadt Wien</a></td><td>–</td><td>CC BY 4.0</td></tr>
+            <tr><td>OpenStreetMap</td><td>Vorplatzierte Symbole (Gebäude, Wege, Zäune …)</td>
+              <td colspan="2"><a href="https://www.openstreetmap.org/copyright">OpenStreetMap-Mitwirkende</a>, abgefragt über
+                Overpass (<a href="https://overpass.private.coffee/">private.coffee</a>, overpass-api.de, kumi.systems)</td><td>ODbL</td></tr>
+            <tr><td>Symbolsätze und Zuordnungstabellen</td><td>Kartenvorlage, OSM-Tags → OL-Symbole</td>
+              <td colspan="2"><a href="https://www.openorienteering.org/apps/mapper/">OpenOrienteering Mapper</a> 0.9.6</td><td>GPL-3.0</td></tr>
+            <tr><td>Erdmagnetfeld</td><td>Deklination (Drehung nach magnetisch Nord)</td>
+              <td colspan="2"><a href="https://www.ncei.noaa.gov/products/world-magnetic-model">World Magnetic Model</a> (NOAA, British Geological Survey)</td><td>gemeinfrei</td></tr>
+            <tr><td>Hintergrundkarten der Website</td><td>Bereich auswählen</td>
+              <td colspan="2"><a href="https://basemap.at/">basemap.at</a> (Karte und Luftbild)</td><td>CC BY 4.0</td></tr>
+            <tr><td>Titelbild der Website</td><td>Höhenlinien im Innviertel</td>
+              <td colspan="2">aus dem Geländemodell des Bundesamts für Eich- und Vermessungswesen berechnet</td><td>CC BY 4.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="hinweis">Lizenztexte: <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>,
+        <a href="https://opendatacommons.org/licenses/odbl/">ODbL</a>,
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html">GPL-3.0</a>.
+        Software der Website: <a href="https://leafletjs.com/">Leaflet</a> (BSD-2-Clause),
+        Schrift <a href="https://github.com/sharanda/manrope">Manrope</a> (SIL Open Font License).</p>
+      <div><button class="knopf knopf-rand" type="button" data-gehe="start">Zur Startseite</button></div>
     </div>
   </section>
 
@@ -224,6 +289,7 @@
     </div>
     <nav aria-label="Projekt">
       <a href="projektuebersicht.html">Projektübersicht</a>
+      <a href="#datenquellen">Datenquellen</a>
       <a href="https://github.com/retofritze/OL-Karten-prep">Quellcode (GPL-3.0)</a>
       <a href="https://ol-karten-prep.web.app/api/docs">API</a>
     </nav>

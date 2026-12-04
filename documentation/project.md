@@ -342,6 +342,17 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     zeigt dann den Knopf „Ohne OpenStreetMap erstellen“, der denselben Auftrag mit `osm: false`
     neu anlegt. Außerdem: „Weiter“ auf der Download-Seite rot, Fußzeile „Mithilfe von KI
     programmiert.“, Logo mit dem roten Dreieck links unten.
+27. **Texte, Abschlussseite, Datenquellen** (2026-12-04): Texte der Start- und Abschlussseite
+    von der*dem Benutzer*in (Quelle: `documentation/websitetexte.txt`; nur Tippfehler und
+    Grammatik korrigiert), Links direkt im Text. Abschlussseite nach Skizze: links Überschrift und
+    Video, rechts der Text, darunter „Zur Startseite“. Das YouTube-Video lädt erst auf Klick
+    (Zwei-Klick-Lösung, `youtube-nocookie.com`, vorher keine Anfrage an YouTube); die
+    Minutenangaben im Text starten das Video an der Stelle. Neuer Reiter „Datenquellen“
+    (`#datenquellen`) mit derselben Tabelle wie datenquellen.md. Aufruf von `/` setzt `#start`
+    in die Adresse (im Browser; ein Server-Redirect auf `/#start` würde endlos kreisen, weil der
+    Teil nach `#` nie zum Server geht). „Ski“ statt „Ski-OL“. Am Handy: Äquidistanz und
+    Zählkurve untereinander; Infografik der Projektübersicht mit Kachel 2.5 in Kachel 2 und
+    senkrechter Klammer „Generierung .omap Datei“ rechts neben 2, 2.5 und 3.
 
 ## Ablauf auf der Website (Vorgabe 2026-11-02)
 
@@ -371,7 +382,7 @@ bestimmte Maßstäbe mit (Stand OOM 0.9.6):
 | ISSprOM 2019 (Sprint) | 4000 |
 | ISOM 2017-2 (Wald) | 10000, 15000 |
 | ISMTBOM (Mountainbike-OL) | 5000, 7500, 10000, 15000, 20000 |
-| ISSkiOM 2019 (Ski-OL) | 5000, 7500, 10000, 12500, 15000 |
+| ISSkiOM 2019 (Ski) | 5000, 7500, 10000, 12500, 15000 |
 
 `Course_Design` (Bahnlegung) wird nicht angeboten. Die Website zeigt nach der Wahl des
 Symbolsatzes nur die passenden Maßstäbe an.
@@ -406,7 +417,8 @@ CLAUDE.md           Arbeitsregeln für Claude (Sprache, Lab Notebook, OOM-Dateie
 LICENSE             GPL-3.0
 .gitignore, .gitattributes   was nicht ins Repository kommt; Zeilenenden LF
 documentation/      project.md (diese Datei), omap-format.md, datenquellen.md,
-                    unterhaltung.md (Lab Notebook); wird nicht veröffentlicht
+                    unterhaltung.md (Lab Notebook), websitetexte.txt (Texte der
+                    Website von der*dem Benutzer*in); wird nicht veröffentlicht
 web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
   projektuebersicht.html          Projektseite (Infografik, Links, Checkliste; bis 2026-11-26
@@ -679,7 +691,6 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
     (Entscheidungen 25, 26).
 
 **Als Nächstes offen:**
-- Texte für Start- und Abschlussseite (Platzhalter; schreibt die*der Benutzer*in).
 - Service-Log (Schritt 9), vorher Datenschutz klären.
 - Feedback aus der OL-Community einholen, dokumentieren und ggf. einarbeiten (Checkliste der
   Projektübersicht).

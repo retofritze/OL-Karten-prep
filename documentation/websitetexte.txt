@@ -1,0 +1,18 @@
+Text für: "Platzhalter: Kurze Erklärung, was diese Website macht. Der Text folgt." (direkt unter der Überschrift):
+
+Wir bereiten deine Orientierungslauf-Karte vor, damit du schneller beginnen kannst zu zeichnen.
+
+
+
+Text für: "Platzhalter für den Einleitungstext. Er erklärt in wenigen Sätzen, was die heruntergeladene Datei enthält und für wen sie gedacht ist." (auf der Startseite bei "Was du bekommst"):
+
+Du bekommst ein ZIP, in dem eine .omap-Datei, die Rohdaten und ein QUELLEN.txt, in dem steht, welche Quellen bei deiner Karte verwendet wurden und was du auf die Karte schreiben musst. Probier es gerne aus!
+
+
+
+Text für: "Platzhalter: Was man mit der Karte jetzt machen kann (in OpenOrienteering Mapper fertig zeichnen, Bahnlegung z. B. mit Purple Pen …). Der Text folgt." (auf der Abschlusseite):
+
+Der Link zum Video: https://www.youtube.com/watch?v=igycyNkwa_w (unter "Wie geht es weiter?")
+Text:
+Am besten, du öffnest die Karte im OpenOrienteering Mapper (https://www.openorienteering.org/apps/mapper/) und beginnst, die fehlenden Symbole einzuzeichnen. Eine Erklärung, wie du Openorienteeing Mapper verwendest, gibt es in dem Video von Minute 25:30 bis 49:00.
+Wenn du Mit dem Kartenzeichnen fertig bist, kannst du direkt eine Bahn in Purple Pen (https://purple-pen.org/) legen. Das ist in dem Video von Minute 08:10 bis 21:25 erklärt.

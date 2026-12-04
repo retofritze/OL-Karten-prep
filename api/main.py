@@ -35,7 +35,7 @@ from .auftraege import FERTIG, Abgelaufen, Ausgelastet, Auftragsverwaltung, Eint
 
 PREFIX = "/api/v1"
 ARBEITSORDNER = Path(os.environ.get("OLPREP_API_ORDNER", ROOT / "output" / "api"))
-ART = {"ISSprOM 2019": "Sprint", "ISOM 2017-2": "Wald", "ISMTBOM": "Mountainbike", "ISSkiOM 2019": "Ski-OL"}
+ART = {"ISSprOM 2019": "Sprint", "ISOM 2017-2": "Wald", "ISMTBOM": "Mountainbike", "ISSkiOM 2019": "Ski"}
 
 
 # --- data models (also the OpenAPI documentation) ------------------------------
