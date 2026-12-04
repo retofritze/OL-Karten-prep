@@ -1608,3 +1608,39 @@ Die Version ist online unter <https://ol-karten-prep.web.app> (Image `eacccc9`).
 - Kartenarten auf der Website und in der API: Sprint, Wald, Mountainbike, Ski.
 - Am Handy: Äquidistanz und Zählkurve untereinander, kein waagrechtes Scrollen, Infografik der Projektübersicht ohne Überlappung und mit senkrechter Klammer.
 - Keine JavaScript-Fehler. `websitetexte.txt` ist online nicht abrufbar.
+
+---
+
+## 45 · 2026-12-04 · Feedback aus der OL-Community: Einschätzung
+
+### Prompt
+
+> Ich habe feedbach aus der OL-Community erhalten:
+>
+> - Mir ist aufgefallen, dass einige Farben/Symbole nicht richtig definiert sind. Ich habe dir die Vergleiche als Textdatei angehängt. In den xlsx sind die genauen Symboldefinitionen (allerdings von OCAD, es kann sein dass die Definitionslogik vom OOMapper leicht anders ist, das Erscheinungsbild sollte aber gleich sein)
+>
+> - für Wien gibt es die MZK https://www.wien.gv.at/ma41datenviewer/public/ , die vor allem für Sprintkarten eine um einiges bessere und genauere Grundlage bietet, als die OSM.
+>
+> - Außerhalb von Wien verwende ich den Kataster, der als shp downloadbar ist. Dieser enthält Grundstücke und Gebäude inkl. ihrer Widmungen.  https://kataster.bev.gv.at/
+> Ist pro Bundesland herunterzuladen,  weiß nicht obs dafür eine API gibt.
+>
+> - für mich persönlich wäre eine Auswahlmöglichkeit zwischen ocd und omap File super. Beim Transfer von omap zu ocd gehen nämlich einige Informationen verloren, die Dateiformate sind nicht zu 100% kompatibel. Ich  weiß aber nicht, ob man ohne direkten ocad zugriff in ein ocd File schreiben kann.
+>
+> Die Definationstabellen von OCAD (Quasi OOM nur kostenpflichtig) aus Punkt 1 liegen in dem neuen ordner "dokumentationstabellen_OCAD". Du kannst sie gerne verschieben, wenn du einen besseren ort findest.
+>
+> Können wir das alles umsetzen?
+
+### Ergebnis
+
+Ja, alle vier Punkte sind machbar. Der Aufwand ist aber sehr verschieden. Geprüft wurden die Unterlagen, die Wiener Schnittstelle, die BEV-Angaben und der Stand zum OCD-Format.
+
+1. **Farben/Symbole** (Aufwand mittel): Die OCAD-Vergleiche zeigen über 300 Unterschiede je Karte. Ein Teil davon sind Folgen der Umwandlung von `.omap` nach `.ocd`, etwa eine Strichlänge von 6 mm bei durchgezogenen Linien, eine andere Reihenfolge der Farben oder „Registration black“ als Füllfarbe bei Mustern. Ein anderer Teil sind Unterschiede zwischen den Symbolsätzen von OOM und OCAD. Manches kann ein echter Fehler sein, z. B. 104 Böschung mit 0,27 statt 0,38 mm Strichbreite. Vorschlag: Ein Skript vergleicht die OOM-Symbolsätze mit den OCAD-Tabellen. Sichtbare Unterschiede werden gegen die IOF-Norm geprüft und in den mitgelieferten Symbolsätzen korrigiert.
+2. **Mehrzweckkarte Wien** (Aufwand mittel bis groß): Die Flächen-Mehrzweckkarte gibt es über dieselbe Schnittstelle, die das Programm schon für die Wiener Höhenlinien nutzt, in acht Ebenen: Gebäude, Bauwerke, Mauern, Verkehr, Grün, Gewässer. Heute lieferten alle diese Ebenen einen Fehler am Server der Stadt (eine Datenbankansicht ist defekt). Vorschlag: eine neue Quelle für Wien, OSM nur noch für das, was in der Mehrzweckkarte fehlt.
+3. **Kataster** (Aufwand offen): Laut BEV unter CC BY 4.0. Es gibt Downloads je Bundesland und dazu einen INSPIRE-Downloaddienst. Zu prüfen ist, ob der Dienst Gebäude und Nutzungen für einen Ausschnitt liefert. Hinweis: Der Kataster enthält Benützungsarten wie Gebäude, Wald oder Acker, aber keine Flächenwidmungen.
+4. **`.ocd`** (größter Aufwand): Ohne OCAD möglich, denn OpenOrienteering Mapper setzt das Format quelloffen um. Am besten wäre es, mit einem OCAD-Symbolsatz als Vorlage zu schreiben, dann geht bei der Umwandlung nichts verloren. Dafür braucht es aber eine OCAD-Vorlage, und OCADs Symbolsätze dürfen wir ohne Erlaubnis nicht öffentlich ausliefern.
+
+**Ordner:** `Definationstabellen_OCAD` liegt jetzt unter `data/ocad_vergleich/`, bei den anderen Referenzdaten, und ist von Git ausgenommen. Die Vergleichsdateien enthalten lokale Pfade mit dem Windows-Benutzernamen der Person, die das Feedback geschickt hat, und die Tabellen sind Definitionen aus OCAD.
+
+Die Einschätzung steht in `project.md` unter „Feedback aus der OL-Community (2026-12-04)“.
+
+**Offene Rückfragen:** Wie entstand `ald10.ocd`? Ist die Referenz der offizielle OCAD-Symbolsatz oder ein angepasster Satz eines Vereins? Gibt es eine OCAD-Vorlage, die wir für den `.ocd`-Weg verwenden dürfen? In welcher Reihenfolge sollen die Punkte umgesetzt werden?

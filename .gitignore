@@ -26,3 +26,7 @@ desktop.ini
 
 # Firebase CLI log (may contain account details)
 firebase-debug.log
+
+# OCAD symbol tables and comparisons from community feedback: third-party definitions,
+# comparison files contain local paths with user names (see project.md, feedback 2026-12-04)
+data/ocad_vergleich/

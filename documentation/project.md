@@ -427,6 +427,7 @@ web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
   bilder/           Titelbild hoehenlinien.svg: eigene Höhenlinien aus dem BEV-Geländemodell (CC BY 4.0)
 data/               Eingangs- und Referenzdaten (nicht vom Programm erzeugt)
+  ocad_vergleich/   OCAD-Symboltabellen und -Vergleiche aus dem Feedback (nicht im Repository)
   spec/             IOF-Spezifikationen (PDF)
   Orthofoto_Wien_Stadion/   Test-Orthofoto Stadt Wien (JPG + .jgw, EPSG:31256)
   referenz_georef.omap      in OOM erstellte Referenz
@@ -695,7 +696,46 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 **Als Nächstes offen:**
 - Service-Log (Schritt 9), vorher Datenschutz klären.
 - Feedback aus der OL-Community einholen, dokumentieren und ggf. einarbeiten (Checkliste der
-  Projektübersicht).
+  Projektübersicht). Erstes Feedback am 2026-12-04, siehe unten.
+
+### Feedback aus der OL-Community (2026-12-04)
+
+Vier Punkte, Einschätzung und Vorschlag (noch nicht umgesetzt, Reihenfolge mit der*dem
+Benutzer*in abzustimmen):
+
+1. **Farben/Symbole „nicht richtig definiert“.** Grundlage: OCAD-Vergleiche einer nach OCD
+   umgewandelten Karte des Programms mit einer OCAD-Referenzkarte (Wald 1:10 000 und Sprint)
+   und die OCAD-Symboldefinitionen als Tabellen, abgelegt in `data/ocad_vergleich/` (nicht im
+   Repository: fremde Definitionen, Pfade mit Benutzernamen). Über 300 Unterschiede je Vergleich.
+   Ein Teil sind Folgen der Umwandlung `.omap` → `.ocd` (z. B. Strichlänge 6 mm bei
+   durchgezogenen Linien, andere Reihenfolge der Farben, „Registration black“ als Füllfarbe bei
+   Mustern), ein Teil Unterschiede zwischen den OOM- und den OCAD-Symbolsätzen, manche könnten
+   echte Fehler sein (z. B. 104 Böschung: Strichbreite 0,27 statt 0,38 mm). Vorschlag: ein
+   Vergleichsskript OOM-Symbolsatz ↔ OCAD-Tabelle, Einordnung jedes Unterschieds (sichtbar /
+   nur Umwandlung / andere Version), sichtbare Unterschiede gegen die IOF-Norm (`data/spec`)
+   prüfen und in den mitgelieferten Symbolsätzen (`src/olprep/oom_symbolsaetze/`, GPL)
+   korrigieren. Aufwand mittel.
+2. **Mehrzweckkarte Wien statt OSM** (vor allem für Sprint). Die Flächen-Mehrzweckkarte (FMZK)
+   ist über dieselbe WFS-Schnittstelle wie die Wiener Höhenlinien abrufbar: Ebenen
+   `FMZKGEBOGD` (Gebäude), `FMZKBKMOGD` (Bauwerke), `FMZKMAUOGD` (Mauern), `FMZKVERKEHR1/2OGD`,
+   `FMZKGRUEN1/2OGD`, `FMZKGEWOGD`; Attribute siehe
+   <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>. Am 2026-12-04 lieferten
+   alle FMZK-Ebenen einen Fehler am Server der Stadt (ORA-04063, Datenbankansicht defekt).
+   Vorschlag: neue Quelle für Wien mit Zuordnung der FMZK-Klassen zu ISSprOM/ISOM, OSM nur noch
+   für das, was in der FMZK fehlt. Aufwand mittel bis groß. Lizenz CC BY 4.0 (Stadt Wien).
+3. **Kataster (BEV) außerhalb Wiens.** Laut BEV CC BY 4.0. Downloads je Bundesland
+   (GeoPackage/Shapefile, groß), dazu ein INSPIRE-WFS-Downloaddienst des BEV. Zu prüfen: ob der
+   WFS Gebäude und Nutzungen für einen Bereich liefert. Wenn ja, Einbau ähnlich wie bei Wien;
+   wenn nur ganze Bundesländer, Aufbereitung in eigenen Speicher nötig (größerer Aufwand).
+   Hinweis: Der Kataster enthält Benützungsarten (Gebäude, Wald, Acker …), keine
+   Flächenwidmungen; diese sind Daten der Länder.
+4. **`.ocd` statt `.omap`.** Ohne OCAD möglich: Das Format ist in OpenOrienteering Mapper (GPL)
+   umgesetzt, OOM exportiert OCD 8–12. Zwei Wege: (a) eigener OCD-Schreiber mit den
+   OOM-Symbolen (ähnliche Verluste wie der OOM-Export), (b) OCD mit einem OCAD-Symbolsatz als
+   Vorlage schreiben (Symbole und Farben unverändert aus der Vorlage, nur Objekte,
+   Georeferenz und Vorlagen-Bilder dazu) – kein Umwandlungsverlust. Für (b) braucht es eine
+   OCAD-Vorlage; OCADs Symbolsätze dürfen wir ohne Erlaubnis nicht öffentlich ausliefern. Größter
+   Aufwand der vier Punkte.
 
 ## Offene Fragen
 
