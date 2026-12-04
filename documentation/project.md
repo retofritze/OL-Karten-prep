@@ -571,6 +571,8 @@ gcloud auth login
   derselben Orthofoto-Datei wie lokal; ungültige Eingabe → 422; `*.md` und `*.pptx` nicht
   abrufbar. **2026-11-29:** Website durchgeklickt (Bereich markieren, Abholen per Nummer),
   Stadion mit OSM in 161 s (Ersatzserver griff), ohne OSM in 78 s.
+  **2026-12-04:** Version `eacccc9` online durchgeklickt (Texte, Abschlussseite mit Video,
+  Datenquellen, `#start`, Handy-Ansichten), keine JavaScript-Fehler.
 - Steht hinter der Image-Kennung `-lokal`, gab es beim Bauen nicht committete Änderungen an
   versionierten Dateien (nicht versionierte Dateien zählen seit 2026-11-29 nicht mehr).
 - **Logs:** Google Cloud Console → Cloud Run → `olprep-api` bzw. `olprep-auftrag` → Logs.

@@ -1588,3 +1588,23 @@ Die Textdatei liegt jetzt in `documentation/websitetexte.txt`, weil `web/` öffe
 - Kartenarten: Sprint, Wald, Mountainbike, Ski.
 - Am Handy: Felder untereinander, kein waagrechtes Scrollen, Infografik ohne Überlappung.
 - Keine JavaScript-Fehler, 107 schnelle Tests.
+
+---
+
+## 44 · 2026-12-04 · Version online
+
+### Prompt
+
+> Ja, stelle die Version online.
+
+### Ergebnis
+
+Die Version ist online unter <https://ol-karten-prep.web.app> (Image `eacccc9`).
+
+**Online getestet** mit automatisch gesteuertem Chrome:
+- Der Aufruf von `/` ergibt `/#start`. Die Texte stehen da, keine Platzhalter mehr.
+- Reiter: Projekt, Datenquellen, API, GitHub. Die Datenquellen-Tabelle hat 9 Zeilen.
+- Abschlussseite: keine Anfrage an YouTube vor dem Klick, „Minute 25:30“ startet das Video an der richtigen Stelle.
+- Kartenarten auf der Website und in der API: Sprint, Wald, Mountainbike, Ski.
+- Am Handy: Äquidistanz und Zählkurve untereinander, kein waagrechtes Scrollen, Infografik der Projektübersicht ohne Überlappung und mit senkrechter Klammer.
+- Keine JavaScript-Fehler. `websitetexte.txt` ist online nicht abrufbar.
