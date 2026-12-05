@@ -188,6 +188,11 @@ Beobachtungen dabei (2026-12-05):
 - **Grauwerte und Mischfarben** sind in diesen Sätzen Raster von Schmuckfarben:
   `<spotcolors><component factor="0.35" spotcolor="2"/></spotcolors><cmyk method="spotcolor"/>`.
   OOM berechnet CMYK und RGB aus `factor`; wer nur `k` ändert, ändert nichts.
+- **Symbol-IDs sind Positionen:** OOM 0.9.6 liest `id` als Platz in der Symbolliste (0, 1, 2 … in
+  Dateireihenfolge). Wer Symbole einfügt, muss alle IDs neu nummerieren und die Verweise
+  (`<part symbol=…>` kombinierter Symbole, `<object symbol=…>`) mitziehen. Sonst zeigt z. B. ein
+  kombiniertes Symbol auf sich selbst und OOM stürzt beim Öffnen ohne Meldung ab
+  (Stapelüberlauf, Exit-Code `0xC00000FD`). Test: `test_symbol_ids_are_positions`.
 - **Codes** sind Text, auch dreistufig (`203.1.1`). OCAD schreibt Unternummern dreistellig:
   `105.100` entspricht IOF `105.1`, `203.101` einer Variante von `203.1`.
 - **Halbpunkte** (105.2, 513.2) sind ein Mittelsymbol der Linie: Punktsymbol mit einer Fläche aus

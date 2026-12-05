@@ -28,7 +28,8 @@ MUSTER = {
 }
 MM = 1000          # map units are µm
 ZEILE = 9 * MM     # row height
-X0 = 45 * MM       # start of the symbol column
+X0 = 110 * MM      # start of the symbol column (labels are large)
+LINKS = -70 * MM   # the block is centred on the map origin, where OOM opens the view
 
 
 def text(doc: OmapDocument, code: str, xy: tuple[int, int], inhalt: str) -> None:
@@ -46,16 +47,18 @@ def muster(name: str, scale: int, codes: list[str]) -> Path:
             s.attrib.pop("is_hidden", None)     # course symbols are hidden in the ISOM set
     beschriftung = "704" if "704" in doc.symbol_ids else "102.1"
     for i, code in enumerate(codes):
-        y = i * ZEILE
-        text(doc, beschriftung, (0, y), f"{code} {doc.symbol_names[code]}"[:38])
+        y = (i - len(codes) // 2) * ZEILE
+        text(doc, beschriftung, (LINKS, y), f"{code} {doc.symbol_names[code]}"[:38])
         art = doc.symbol_types[code]
         if art == 1:
-            doc.add_point(code, (X0 + 10 * MM, y))
+            doc.add_point(code, (LINKS + X0 + 10 * MM, y))
         elif art == 2:
-            doc.add_line(code, [(X0, y), (X0 + 15 * MM, y), (X0 + 25 * MM, y - 3 * MM)])
+            x = LINKS + X0
+            doc.add_line(code, [(x, y), (x + 15 * MM, y), (x + 25 * MM, y - 3 * MM)])
         else:
-            doc.add_area(code, [(X0, y - 3 * MM), (X0 + 25 * MM, y - 3 * MM), (X0 + 25 * MM, y + 3 * MM),
-                                (X0, y + 3 * MM)])
+            x = LINKS + X0
+            doc.add_area(code, [(x, y - 3 * MM), (x + 25 * MM, y - 3 * MM), (x + 25 * MM, y + 3 * MM),
+                                (x, y + 3 * MM)])
     ziel = ROOT / "output" / "symbolmuster" / f"{name}_{scale}_muster.omap"
     doc.save(ziel)
     return ziel

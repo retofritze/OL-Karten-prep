@@ -1699,3 +1699,19 @@ Farben bleiben bei der IOF-Norm. Die neuen Symbole sind ergänzt und geprüft, n
 **Zum Anschauen in OOM:** `scripts/symbolmuster.py` erzeugt Musterkarten mit allen geänderten Symbolen in `output/symbolmuster/`.
 
 **Fragensammlung:** liegt in `data/ocad_vergleich/`. Der Ordner ist von Git ausgenommen, der Name kommt also nicht ins öffentliche Repository. Erste Fragen: Herkunft der OCAD-Referenz, Farbwerte, 715 im Sprint, Hecken, Mehrzweckkarte Wien, Kataster, OCAD-Version und OCAD-Vorlage.
+
+## 48 · 2026-12-05 · OOM-Absturz beim Öffnen behoben
+
+### Prompt
+
+> Wenn ich die drei Karten in OOM öffne, öffnet sich die Startseite von OOM und schließt sich nach ein paar Sekunden wieder.
+
+### Ergebnis
+
+Behoben. OOM ist beim Laden mit einem Stapelüberlauf abgestürzt, und zwar schon beim geänderten Symbolsatz selbst. Betroffen waren also auch alle Wald- und Sprintkarten, die das Programm mit diesem Stand erzeugt. Online war dieser Stand nicht.
+
+**Ursache:** OOM liest die Symbol-IDs als Positionen in der Symbolliste. Die neuen Symbole standen in der Mitte der Liste, hatten aber IDs am Ende. Dadurch zeigten kombinierte Symbole wie 521.2 (großes Gebäude mit Randlinie) auf falsche Teile, manche auf sich selbst.
+
+**Lösung:** `scripts/symbolsaetze_rev6.py` nummeriert die IDs jetzt in Dateireihenfolge neu und zieht alle Verweise mit. Ein neuer Test prüft das für alle mitgelieferten Symbolsätze. Er schlägt beim fehlerhaften Stand an.
+
+**Geprüft:** Alle drei Symbolsätze und alle drei Musterkarten in OOM geöffnet. Die neuen Symbole sehen auf Screenshots wie in den Normzeichnungen aus. In den Musterkarten stehen die Symbole jetzt weiter rechts, damit die großen Beschriftungen sie nicht verdecken.

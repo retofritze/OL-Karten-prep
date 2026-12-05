@@ -95,7 +95,7 @@ def einfuegen(root, nach: str, xml: str, log: list[str]) -> None:
     if hat_symbol(root, code):
         return
     symbols = root.find(f".//{NS}symbols")
-    neu.set("id", str(max(int(s.get("id")) for s in symbols) + 1))
+    neu.set("id", f"neu{len(symbols)}")      # final ids: neu_nummerieren()
     symbol(root, nach).addnext(neu)
     symbols.set("count", str(len(symbols)))
     log.append(f"{code}: new symbol '{neu.get('name')}'")
@@ -147,6 +147,23 @@ def hatch_709(root, f: float, log: list[str]) -> None:
     for i, p in enumerate(symbol(root, "709").iter(f"{NS}pattern")):
         setze(p, "line_width", um(0.25 * f), um(0.20 * f), f"709 hatch {i + 1}", log)
         setze(p, "line_spacing", (um(0.8 * f), um(1.2 * f)), um(1.4 * f), f"709 hatch {i + 1}", log)
+
+
+def neu_nummerieren(root, log: list[str]) -> None:
+    """OOM reads symbol ids as positions in the symbol list (0, 1, 2 ... in file order).
+    After inserting symbols, renumber them and update all references (combined symbol parts,
+    example objects); otherwise a combined symbol may point to itself and OOM crashes with a
+    stack overflow."""
+    symbols = root.find(f".//{NS}symbols")
+    neu = {s.get("id"): str(i) for i, s in enumerate(symbols)}
+    if all(k == v for k, v in neu.items()):
+        return
+    for s in symbols:
+        s.set("id", neu[s.get("id")])
+    for el in root.iter(f"{NS}part", f"{NS}object"):
+        if el.get("symbol") is not None:
+            el.set("symbol", neu[el.get("symbol")])
+    log.append("symbol ids renumbered in file order")
 
 
 def isom(path: Path, log: list[str]) -> etree._ElementTree:
@@ -302,6 +319,7 @@ def main() -> int:
     for path, fn in jobs:
         log: list[str] = []
         tree = fn(path, log)
+        neu_nummerieren(tree.getroot(), log)
         if log:
             tree.write(str(path), xml_declaration=True, encoding="UTF-8")
         print(f"{path.relative_to(ROOT)}: {len(log)} Änderungen")

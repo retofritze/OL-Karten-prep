@@ -723,6 +723,9 @@ Benutzer*in abzustimmen):
    Umbauten (ISSprOM 410/411, 512; ISOM 416; ISMTBOM, ISSkiOM) in
    `src/olprep/oom_symbolsaetze/LIESMICH.md`; Musterkarten zum Prüfen in OOM:
    `scripts/symbolmuster.py`. Test: Jeder Code der `.crt`-Tabellen muss im Symbolsatz vorkommen.
+   *Nachtrag:* Der Stand von Commit `001342e` ließ OOM beim Öffnen abstürzen (eingefügte Symbole
+   hatten IDs am Ende statt in Dateireihenfolge, siehe `omap-format.md`). Behoben, mit Test; alle
+   Sätze und Musterkarten in OOM geöffnet und per Screenshot geprüft.
    Fragen an die Person mit dem Feedback werden lokal in `data/ocad_vergleich/` gesammelt (nicht
    im Repository). Aktuelle Sätze im OOM-Format gibt es von British Orienteering (v6.3, ohne
    Lizenzangabe, mit britischen Zusätzen) – nicht verwendet.

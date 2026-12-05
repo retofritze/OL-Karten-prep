@@ -49,6 +49,25 @@ def test_crt_codes_exist_in_symbol_sets():
     assert missing == []
 
 
+def test_symbol_ids_are_positions():
+    """OOM reads symbol ids as positions (0, 1, 2 ... in file order). Gaps or a different order
+    let combined symbols point to the wrong symbol; OOM 0.9.6 then crashes on opening the map."""
+    from lxml import etree
+    from olprep.ressourcen import symbol_set_file
+    ns = "{http://openorienteering.org/apps/mapper/xml/v2}"
+    for name, scales in SYMBOL_SETS.items():
+        for scale in scales:
+            root = etree.parse(str(symbol_set_file(name, scale))).getroot()
+            symbols = root.find(f".//{ns}symbols")
+            assert [s.get("id") for s in symbols] == [str(i) for i in range(len(symbols))], (name, scale)
+            assert symbols.get("count") == str(len(symbols)), (name, scale)
+            for s in symbols:
+                for part in s.iter(f"{ns}part"):
+                    if part.get("symbol") is not None:
+                        assert part.get("symbol") != s.get("id"), (name, scale, s.get("code"))
+                        assert int(part.get("symbol")) < len(symbols), (name, scale, s.get("code"))
+
+
 def test_defaults_filled_in():
     a = Auftrag("stadion", [16.415, 48.203, 16.427, 48.211], 4000).geprueft()
     assert a.symbolsatz == "ISSprOM 2019"
