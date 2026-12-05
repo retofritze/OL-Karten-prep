@@ -703,7 +703,20 @@ Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
 Vier Punkte, Einschätzung und Vorschlag (noch nicht umgesetzt, Reihenfolge mit der*dem
 Benutzer*in abzustimmen):
 
-1. **Farben/Symbole „nicht richtig definiert“.** Grundlage: OCAD-Vergleiche einer nach OCD
+1. **Farben/Symbole „nicht richtig definiert“.** *Stand 2026-12-05:* Vergleich mit
+   `scripts/symbole_vergleichen.py` (Bericht in `output/symbolvergleich/`, nur lokal). Ergebnis:
+   (a) OCAD vergleicht Farben nach Position in der Liste, daher scheinbar fast alle Farben
+   „bearbeitet“; (b) viele Unterschiede sind andere Nummerierung der Untersymbole oder Symbole
+   nur in einem Satz; (c) **die OOM-0.9.6-Sätze sind älter als die IOF-Revision 6 (Jänner
+   2024)**, die OCAD-Referenz folgt ihr – Maß- und Farbänderungen der Revision 6 mit
+   `scripts/symbolsaetze_rev6.py` eingetragen (Liste in `src/olprep/oom_symbolsaetze/LIESMICH.md`);
+   (d) die Referenz verwendet eine andere Farbpalette als die IOF-Norm (z. B. Braun 25/75/100/0
+   statt 0/56/100/18, Grün 80/0/100/0 statt 76/0/91/0; laut BOF „OCAD base colours“), die
+   OOM-Werte entsprechen der Norm – Entscheidung offen. Noch zu prüfen gegen die Norm: 415
+   (Wald), 418, 507, 406.1/408.1/410.1, 407, 409, 414, 709 (Wald), 502, 532; neue Symbole der
+   Revision 6. Aktuelle Sätze im OOM-Format gibt es von British Orienteering (v6.3, ohne
+   Lizenzangabe, mit britischen Zusätzen) – nur als Vergleich verwendet, nicht übernommen.
+   Ursprüngliche Einschätzung: Grundlage: OCAD-Vergleiche einer nach OCD
    umgewandelten Karte des Programms mit einer OCAD-Referenzkarte (Wald 1:10 000 und Sprint)
    und die OCAD-Symboldefinitionen als Tabellen, abgelegt in `data/ocad_vergleich/` (nicht im
    Repository: fremde Definitionen, Pfade mit Benutzernamen). Über 300 Unterschiede je Vergleich.

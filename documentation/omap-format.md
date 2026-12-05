@@ -177,6 +177,12 @@ Unter `C:\Program Files\OpenOrienteering Mapper 0.9.6\symbol sets\`:
 `Course_Design_*` ist der Symbolsatz für **Bahnlegung** (nur 6 Farben, Posten,
 Startdreieck …), nicht fürs Kartenzeichnen. Für unsere Karten nehmen wir ISSprOM/ISOM.
 
+Die mitgelieferten Kopien in `src/olprep/oom_symbolsaetze/` sind auf den Stand der
+**IOF-Revision 6 (Jänner 2024)** gebracht (Maße und Farbe, `scripts/symbolsaetze_rev6.py`,
+Liste in `LIESMICH.md` dort). Maße stehen in µm (`line_width`, `inner_radius` = Radius!);
+ISOM-Maße gelten für 1:15 000, im 1:10 000-Satz sind sie × 1,5 gespeichert. Vergleich mit
+OCAD-Symboltabellen: `scripts/symbole_vergleichen.py`.
+
 ## Umsetzung im Code
 
 Seit 2026-11-15 in Schichten (project.md, Entscheidung 17), alle Pfade unter `src/olprep/`:

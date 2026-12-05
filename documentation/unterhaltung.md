@@ -1644,3 +1644,28 @@ Ja, alle vier Punkte sind machbar. Der Aufwand ist aber sehr verschieden. Geprü
 Die Einschätzung steht in `project.md` unter „Feedback aus der OL-Community (2026-12-04)“.
 
 **Offene Rückfragen:** Wie entstand `ald10.ocd`? Ist die Referenz der offizielle OCAD-Symbolsatz oder ein angepasster Satz eines Vereins? Gibt es eine OCAD-Vorlage, die wir für den `.ocd`-Weg verwenden dürfen? In welcher Reihenfolge sollen die Punkte umgesetzt werden?
+
+## 46 · 2026-12-05 · Symbolsätze auf IOF-Revision 6
+
+### Prompt
+
+> Ja, das passt.
+
+### Ergebnis
+
+Punkt 1 (Farben/Symbole) ist zum größten Teil erledigt, noch ohne neue Version online.
+
+**Ursachen der vielen Unterschiede im OCAD-Vergleich:**
+
+1. OCAD vergleicht Farben nach ihrer Position in der Farbliste. Deshalb erscheinen fast alle Farben als „bearbeitet“, obwohl viele gleich sind. Ebenso zählen andere Nummern bei Untersymbolen und anders aufgebaute Muster als Unterschied.
+2. **Die Symbolsätze von OOM 0.9.6 sind älter als die IOF-Revision 6 vom Jänner 2024.** Die OCAD-Referenz folgt der Revision 6. Das war die eigentliche Fehlerquelle.
+3. Die Referenz verwendet andere Farbwerte als die IOF-Norm, z. B. Braun 25/75/100/0 statt 0/56/100/18. Die OOM-Werte entsprechen der Norm.
+
+**Umgesetzt:** `scripts/symbolsaetze_rev6.py` trägt die Maß- und Farbänderungen der Revision 6 in die mitgelieferten Symbolsätze ein: Böschung 104 0,25 mm, Uferlinie und Sumpfrand 0,12 mm, Fels 214 in 35 % Schwarz; im Sprint-Satz Punkte von 113 und 210 größer, 415 0,15 mm, Sperrgebiet-Randlinie 0,4 mm. `scripts/symbole_vergleichen.py` erstellt den Vergleich mit den OCAD-Tabellen als Bericht (nur lokal). Die Änderungen stehen in `src/olprep/oom_symbolsaetze/LIESMICH.md`, die Befunde in `project.md`. Alle schnellen Tests bestehen.
+
+**Offene Entscheidungen:**
+
+- Farben: bei den IOF-Normwerten bleiben (Empfehlung) oder an die OCAD-Farben angleichen?
+- Neue bzw. umnummerierte Symbole der Revision 6 (105.1/105.2, 203.1/203.2, 533, 715, 509.2, 710.1) ergänzen? Dafür müssen auch die Zuordnungstabellen angepasst werden.
+- Einige Unterschiede (z. B. 418, 507, Streifenabstand bei 406.1/408.1/410.1) sind noch gegen die Norm zu prüfen.
+- Rückfragen an die Feedback-Person: Woher stammt der OCAD-Referenzsatz, und gibt es eine OCAD-Vorlage, die wir für `.ocd` verwenden dürfen?
