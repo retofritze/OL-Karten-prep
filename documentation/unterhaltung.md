@@ -1669,3 +1669,33 @@ Punkt 1 (Farben/Symbole) ist zum größten Teil erledigt, noch ohne neue Version
 - Neue bzw. umnummerierte Symbole der Revision 6 (105.1/105.2, 203.1/203.2, 533, 715, 509.2, 710.1) ergänzen? Dafür müssen auch die Zuordnungstabellen angepasst werden.
 - Einige Unterschiede (z. B. 418, 507, Streifenabstand bei 406.1/408.1/410.1) sind noch gegen die Norm zu prüfen.
 - Rückfragen an die Feedback-Person: Woher stammt der OCAD-Referenzsatz, und gibt es eine OCAD-Vorlage, die wir für `.ocd` verwenden dürfen?
+
+## 47 · 2026-12-05 · Neue Symbole der IOF-Revision 6
+
+### Prompt
+
+> Bleib bei der IOF Norm, Nimm die neuen symbole dazu, prüfe sie, Ich würde noch mehr fragen sammeln, bis ich der person schreibe. Lege eine Datei "Fragen_[Name].md" an, in der die fragen gesammelt werden.
+
+(Name im Dateinamen für das öffentliche Repository ersetzt.)
+
+### Ergebnis
+
+Farben bleiben bei der IOF-Norm. Die neuen Symbole sind ergänzt und geprüft, noch ohne neue Version online.
+
+**Neue und umnummerierte Symbole:**
+
+- Wald (ISOM, 1:10 000 und 1:15 000): 105.1 Erdwall, 105.2 Stützender Erdwall, 203.1 Felsloch oder Höhle, 203.2 Gefährliches Loch, 513.1 Mauer, 513.2 Stützmauer, 715 Startpunkt nach Kartenwechsel.
+- Sprint (ISSprOM, 1:4 000): 105.1 Kleiner Erdwall, 105.2 Stützender Erdwall, 533 Gebiet mit Hindernissen, 715 Startpunkt nach Kartenwechsel.
+- Überarbeitet: 509.2 Straßenbahn, 710.1 Durchgang, 513.2 Stützmauer im Sprint.
+
+**Geprüft:** Die Maße stammen aus den Normzeichnungen im IOF-Wiki. Der Vergleich mit den OCAD-Tabellen zeigt bei den neuen Symbolen keine sichtbaren Unterschiede mehr. Ein neuer Test prüft, dass jedes Symbol aus den OpenStreetMap-Zuordnungstabellen im Symbolsatz vorkommt. Die Variante „Höhle mit Eingang“ heißt jetzt 203.1.1, die Tabelle ist angepasst.
+
+**Dabei gefunden:**
+
+- Den OOM-Sätzen fehlen auch ältere IOF-Korrekturen von 2020 bis 2022. Die einfachen sind mit umgesetzt, z. B. Kulturgrenze 415, Sperrgebiet-Schraffur 709, Gebäude in 50 % Schwarz.
+- Fehler aus der letzten Runde: Die Grautöne hängen in diesen Sätzen am Rasteranteil der Farbe, nicht am CMYK-Wert. Fels 214 war deshalb in OOM noch 25 % statt 35 %. Behoben.
+- Noch offen sind größere Umbauten: Hecken im Sprint (410/411 seit 2022), Brücken 512 im Sprint, 416 in Dunkelgrün, die Sätze für MTB-OL und Ski-OL.
+
+**Zum Anschauen in OOM:** `scripts/symbolmuster.py` erzeugt Musterkarten mit allen geänderten Symbolen in `output/symbolmuster/`.
+
+**Fragensammlung:** liegt in `data/ocad_vergleich/`. Der Ordner ist von Git ausgenommen, der Name kommt also nicht ins öffentliche Repository. Erste Fragen: Herkunft der OCAD-Referenz, Farbwerte, 715 im Sprint, Hecken, Mehrzweckkarte Wien, Kataster, OCAD-Version und OCAD-Vorlage.

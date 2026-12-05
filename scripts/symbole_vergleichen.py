@@ -342,10 +342,19 @@ def vergleichen(oom: dict[str, Symbol], ocad: dict[str, Symbol]) -> list[str]:
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")
     omap, xlsx, txt = (Path(a) for a in sys.argv[1:4])
     oom_farben, oom = oom_lesen(omap)
     ref_farben = ocad_farben(txt, oom_farben)
     ocad = ocad_symbole(xlsx, ref_farben)
+    # OCAD writes the IOF sub-numbers with three digits: 105.100 = IOF 105.1, 203.101 = a variant
+    # of 203.1 (OOM: 203.1.1). Use the OOM code where OOM has the symbol and OCAD has not.
+    for c in list(ocad):
+        haupt, _, sub = c.partition(".")
+        if len(sub) == 3 and sub[0] != "0" and sub[1] == "0":
+            neu = f"{haupt}.{sub[0]}" + (f".{sub[2]}" if sub[2] != "0" else "")
+            if neu in oom and neu not in ocad:
+                ocad[neu] = ocad.pop(c)
     print(f"# Symbolvergleich {omap.name} ↔ {xlsx.name}\n")
     print(f"{len(oom)} Symbole in OOM, {len(ocad)} in OCAD; {len(ref_farben)} OCAD-Farben mit CMYK rekonstruiert.\n")
     print("## Farben (OCAD, rekonstruiert)\n")

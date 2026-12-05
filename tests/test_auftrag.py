@@ -34,6 +34,21 @@ def test_all_symbol_sets_are_shipped():
     assert missing == []
 
 
+def test_crt_codes_exist_in_symbol_sets():
+    """Every symbol code used by the OSM tables exists in each scale of its symbol set
+    (guards renumbering, e.g. IOF Revision 6 in scripts/symbolsaetze_rev6.py)."""
+    from olprep.ausgabe.omap import OmapDocument
+    from olprep.ressourcen import CRT_FILES, symbol_set_file
+    from olprep.verarbeitung.osm import load_rules
+    missing = []
+    for name in CRT_FILES:
+        codes = {code for code, _ in load_rules(name)}
+        for scale in SYMBOL_SETS[name]:
+            known = OmapDocument(symbol_set_file(name, scale)).symbol_ids
+            missing += [f"{name} 1:{scale}: {c}" for c in sorted(codes - set(known))]
+    assert missing == []
+
+
 def test_defaults_filled_in():
     a = Auftrag("stadion", [16.415, 48.203, 16.427, 48.211], 4000).geprueft()
     assert a.symbolsatz == "ISSprOM 2019"

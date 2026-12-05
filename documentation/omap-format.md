@@ -183,6 +183,19 @@ Liste in `LIESMICH.md` dort). Maße stehen in µm (`line_width`, `inner_radius` 
 ISOM-Maße gelten für 1:15 000, im 1:10 000-Satz sind sie × 1,5 gespeichert. Vergleich mit
 OCAD-Symboltabellen: `scripts/symbole_vergleichen.py`.
 
+Beobachtungen dabei (2026-12-05):
+
+- **Grauwerte und Mischfarben** sind in diesen Sätzen Raster von Schmuckfarben:
+  `<spotcolors><component factor="0.35" spotcolor="2"/></spotcolors><cmyk method="spotcolor"/>`.
+  OOM berechnet CMYK und RGB aus `factor`; wer nur `k` ändert, ändert nichts.
+- **Codes** sind Text, auch dreistufig (`203.1.1`). OCAD schreibt Unternummern dreistellig:
+  `105.100` entspricht IOF `105.1`, `203.101` einer Variante von `203.1`.
+- **Halbpunkte** (105.2, 513.2) sind ein Mittelsymbol der Linie: Punktsymbol mit einer Fläche aus
+  Bézierkurven (`coords`-Flag 1 = Kurvenbeginn, 18 = Ende der geschlossenen Fläche), positive y-Werte
+  liegen rechts der Zeichenrichtung.
+- **Schraffuren** (`pattern type="1"`): `line_spacing` ist der Abstand von Linienmitte zu
+  Linienmitte; die IOF-Norm gibt bei 709 die Lücke zwischen den Linien an.
+
 ## Umsetzung im Code
 
 Seit 2026-11-15 in Schichten (project.md, Entscheidung 17), alle Pfade unter `src/olprep/`:

@@ -712,10 +712,20 @@ Benutzer*in abzustimmen):
    `scripts/symbolsaetze_rev6.py` eingetragen (Liste in `src/olprep/oom_symbolsaetze/LIESMICH.md`);
    (d) die Referenz verwendet eine andere Farbpalette als die IOF-Norm (z. B. Braun 25/75/100/0
    statt 0/56/100/18, Grün 80/0/100/0 statt 76/0/91/0; laut BOF „OCAD base colours“), die
-   OOM-Werte entsprechen der Norm – Entscheidung offen. Noch zu prüfen gegen die Norm: 415
-   (Wald), 418, 507, 406.1/408.1/410.1, 407, 409, 414, 709 (Wald), 502, 532; neue Symbole der
-   Revision 6. Aktuelle Sätze im OOM-Format gibt es von British Orienteering (v6.3, ohne
-   Lizenzangabe, mit britischen Zusätzen) – nur als Vergleich verwendet, nicht übernommen.
+   OOM-Werte entsprechen der Norm. **Entscheidung 2026-12-05: bei den IOF-Normwerten bleiben.**
+   *Stand 2026-12-05 (Nachmittag):* Neue und umnummerierte Symbole der Revision 6 ergänzt (ISOM
+   105.1/105.2, 203.1/203.2, 715; ISSprOM 105.1/105.2, 533, 715) und geprüft – Maße aus den
+   Normzeichnungen im IOF-Wiki, abgeglichen mit den OCAD-Tabellen: keine sichtbaren Unterschiede
+   mehr. Bei der Prüfung zeigte sich, dass auch ältere IOF-Korrekturen (2020–2022) fehlten; die
+   einfachen sind mit umgesetzt (u. a. ISOM 513.1/513.2, 415, 601, 709, Gebäude 50 %; ISSprOM
+   505, 521, 709). Fehler der ersten Runde behoben: Die Grauwerte (214 Fels) hängen in diesen
+   Sätzen am Rasteranteil der Schmuckfarbe, nicht am CMYK-Wert. Liste und noch offene größere
+   Umbauten (ISSprOM 410/411, 512; ISOM 416; ISMTBOM, ISSkiOM) in
+   `src/olprep/oom_symbolsaetze/LIESMICH.md`; Musterkarten zum Prüfen in OOM:
+   `scripts/symbolmuster.py`. Test: Jeder Code der `.crt`-Tabellen muss im Symbolsatz vorkommen.
+   Fragen an die Person mit dem Feedback werden lokal in `data/ocad_vergleich/` gesammelt (nicht
+   im Repository). Aktuelle Sätze im OOM-Format gibt es von British Orienteering (v6.3, ohne
+   Lizenzangabe, mit britischen Zusätzen) – nicht verwendet.
    Ursprüngliche Einschätzung: Grundlage: OCAD-Vergleiche einer nach OCD
    umgewandelten Karte des Programms mit einer OCAD-Referenzkarte (Wald 1:10 000 und Sprint)
    und die OCAD-Symboldefinitionen als Tabellen, abgelegt in `data/ocad_vergleich/` (nicht im
