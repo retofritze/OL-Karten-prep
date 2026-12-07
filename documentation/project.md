@@ -741,7 +741,15 @@ Benutzer*in abzustimmen):
    nur Umwandlung / andere Version), sichtbare Unterschiede gegen die IOF-Norm (`data/spec`)
    prüfen und in den mitgelieferten Symbolsätzen (`src/olprep/oom_symbolsaetze/`, GPL)
    korrigieren. Aufwand mittel.
-2. **Mehrzweckkarte Wien statt OSM** (vor allem für Sprint). Die Flächen-Mehrzweckkarte (FMZK)
+2. **Mehrzweckkarte Wien statt OSM** (vor allem für Sprint). *Stand 2026-12-07: erste Version
+   lokal fertig.* Der Kartendienst der Stadt ist weiter kaputt, daher GeoPackage-Download (ganz
+   Wien, 1,6 GB, siehe `datenquellen.md`). Neu: `quellen/wien_fmzk.py` (Lesen mit sqlite3,
+   Kreisbögen umrechnen), `verarbeitung/fmzk.py` (Zuordnung `F_KLASSE` → ISSprOM/ISOM, gleiche
+   Flächen zusammengefasst, Mauern als Mittellinie), in `auftrag.py`, wenn der Bereich ganz in
+   Wien liegt und die Datei vorhanden ist; OSM liefert dann nur noch Wege, Punkte und Details
+   (`fmzk.OSM_ERSETZT`). Stadion 1:4 000: 1284 FMZK-Objekte, Karte in 47 s. Offen: Datei in die
+   Cloud bringen; Zuordnung mit der OL-Community abstimmen (Mauern passierbar/unpassierbar,
+   Höfe, Baustellen, Gleiskörper); Stiegen als Treppensymbol. Ursprünglicher Text: Die Flächen-Mehrzweckkarte (FMZK)
    ist über dieselbe WFS-Schnittstelle wie die Wiener Höhenlinien abrufbar: Ebenen
    `FMZKGEBOGD` (Gebäude), `FMZKBKMOGD` (Bauwerke), `FMZKMAUOGD` (Mauern), `FMZKVERKEHR1/2OGD`,
    `FMZKGRUEN1/2OGD`, `FMZKGEWOGD`; Attribute siehe

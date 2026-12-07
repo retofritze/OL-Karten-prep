@@ -17,13 +17,16 @@ from pathlib import Path
 from typing import Callable
 
 import pyproj
+import requests
 
 from .ausgabe.bilder import save_jpg
 from .ausgabe.kartenordner import DATA_DIR, sources_text, write_zip
 from .ausgabe.omap import OmapDocument
 from .quellen import osm as osm_quelle
+from .quellen import wien, wien_fmzk
 from .quellen.orthofoto import WIEN, orthofoto
 from .ressourcen import CRT_FILES, SYMBOL_SETS, SYMBOLSATZ_TITEL, default_symbol_set, symbol_set_file
+from .verarbeitung import fmzk
 from .verarbeitung import osm as osm_zuordnung
 from .verarbeitung.georef import Georeferencing, gk_epsg, gk_name
 from .verarbeitung.hoehenlinien import contours
@@ -173,6 +176,28 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
     if cont.quelle == "wien":
         quellen.add("wien_hoehenlinien")
 
+    # Vienna: buildings, traffic, green and water areas, walls from the Flächen-Mehrzweckkarte
+    fmzk_note = None
+    skip = None
+    if epsg == 31256 and a.symbolsatz in fmzk.ZUORDNUNG and wien_fmzk.available():
+        try:
+            in_wien = wien.inside_vienna(area)
+        except (requests.RequestException, RuntimeError, ValueError) as e:
+            print(f"  Flächen-Mehrzweckkarte: Stadtgrenze nicht abrufbar ({e}), übersprungen")
+            in_wien = False
+        if in_wien:
+            melde("Flächen-Mehrzweckkarte Wien laden", 65)
+            fl = wien_fmzk.flaechen(area)
+            fcounts = fmzk.add_to_map(doc, g, fl, area, a.symbolsatz)
+            n = sum(fcounts.values())
+            print(f"  Flächen-Mehrzweckkarte: {len(fl)} Flächen gelesen, {n} Objekte übernommen")
+            for symbol, k in sorted(fcounts.items(), key=lambda kv: -kv[1]):
+                print(f"    {k:5d}  {symbol}")
+            fmzk_note = (f"Flächen-Mehrzweckkarte Wien: {n} Objekte (Gebäude, Verkehrs-, Grün- und "
+                         "Wasserflächen, Mauern); diese Arten wurden nicht aus OpenStreetMap übernommen.")
+            quellen.add("wien_fmzk")
+            skip = lambda code: fmzk.osm_ersetzt(a.symbolsatz, code)    # noqa: E731
+
     osm_note = "OpenStreetMap: nicht importiert."
     total = 0
     if a.osm and a.symbolsatz in CRT_FILES:
@@ -183,7 +208,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         data = osm_quelle.download(bbox_area, osm_zuordnung.query_keys(rules),
                                    lambda tags: osm_zuordnung.symbol_for(tags, rules) is not None)
         (data_dir / "osm.json").write_text(json.dumps(data), encoding="utf-8")
-        counts = osm_zuordnung.add_to_map(doc, g, data, epsg, area, rules)
+        counts = osm_zuordnung.add_to_map(doc, g, data, epsg, area, rules, skip=skip)
         total = sum(counts.values())
         print(f"  OpenStreetMap: {len(data['elements'])} Elemente geladen, {total} Objekte übernommen")
         for symbol, n in sorted(counts.items(), key=lambda kv: -kv[1]):
@@ -207,6 +232,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         cont.note,
         "Schummerung (Vorlage, anfangs ausgeblendet): aus dem Geländemodell des Bundesamts für "
         "Eich- und Vermessungswesen, Licht von Nordwesten.",
+        *([fmzk_note] if fmzk_note else []),
         osm_note,
     ], quellen, hoehenlinien_aus_bev=cont.quelle == "bev")
     doc.set_notes(sources)

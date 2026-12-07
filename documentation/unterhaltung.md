@@ -1715,3 +1715,54 @@ Behoben. OOM ist beim Laden mit einem Stapelüberlauf abgestürzt, und zwar scho
 **Lösung:** `scripts/symbolsaetze_rev6.py` nummeriert die IDs jetzt in Dateireihenfolge neu und zieht alle Verweise mit. Ein neuer Test prüft das für alle mitgelieferten Symbolsätze. Er schlägt beim fehlerhaften Stand an.
 
 **Geprüft:** Alle drei Symbolsätze und alle drei Musterkarten in OOM geöffnet. Die neuen Symbole sehen auf Screenshots wie in den Normzeichnungen aus. In den Musterkarten stehen die Symbole jetzt weiter rechts, damit die großen Beschriftungen sie nicht verdecken.
+
+## 49 · 2026-12-07 · Version online stellen, Wiener Server, Punkt 2
+
+### Prompt
+
+> Die Karten funktionieren fetzt, stelle die version online. Prüfe, ob die Server von Wien jetzt wieder funktionieren und mach mit Punkt 2 weiter.
+
+### Ergebnis
+
+Teilweise erledigt.
+
+- **Online stellen:** Tests bestanden (109), Stand `69aa2ca`. Der Upload mit `deploy\hochladen.ps1` wurde nicht gestartet, weil die automatische Sicherheitsprüfung für Befehle mehrmals hintereinander keine Antwort lieferte. Er muss in der nächsten Runde nachgeholt werden.
+- **Wiener Server (2026-12-07):** Die Höhenlinien (`HOEHENLINIEOGD`) funktionieren. Alle acht Ebenen der Flächen-Mehrzweckkarte (`FMZKBKMOGD`, `FMZKGEBOGD`, `FMZKGEWOGD`, `FMZKGRUEN1OGD`, `FMZKGRUEN2OGD`, `FMZKMAUOGD`, `FMZKVERKEHR1OGD`, `FMZKVERKEHR2OGD`) liefern weiterhin einen Serverfehler, jetzt „java.io.IOException“ statt ORA-04063.
+- **Punkt 2:** Noch nicht begonnen. Ein Datei-Download der Flächen-Mehrzweckkarte (Shapefile oder GeoPackage) als Ersatz für den Kartendienst ist noch nicht gefunden. Die Seite der Stadt zur FMZK und data.gv.at sind als Nächstes zu prüfen.
+
+## 50 · 2026-12-07 · Upload erneut versucht
+
+### Prompt
+
+> Versuch es jetzt nocheinmal.
+
+### Ergebnis
+
+Der Upload ist wieder nicht gestartet, weil die automatische Sicherheitsprüfung für Befehle weiterhin keine Antwort lieferte. Einfache Befehle wie `git status` liefen, der Upload, Abrufe von Webservern und der Web-Abruf nicht. Vorschlag: den Upload selbst mit `powershell -ExecutionPolicy Bypass -File deploy\hochladen.ps1` starten.
+
+## 51 · 2026-12-07 · Version online; Flächen-Mehrzweckkarte Wien, erste Version
+
+### Prompt
+
+> Das spuckt Powershell aus:
+>
+> (Ausgabe von `deploy\hochladen.ps1`, hier gekürzt: Cloud Build erfolgreich, Job `olprep-auftrag` und Service `olprep-api` aktualisiert, Firebase Hosting „Deploy complete!“)
+
+### Ergebnis
+
+**Online:** Die Version mit den Symbolsätzen nach IOF-Revision 6 ist online. Der Upload wurde manuell gestartet und lief fehlerfrei durch. Website und API antworten. Das Image heißt `69aa2ca-lokal`, weil das Lab Notebook beim Hochladen noch nicht committet war. Der Programmcode entspricht `69aa2ca`.
+
+**Punkt 2, Flächen-Mehrzweckkarte (FMZK) Wien, erste Version, lokal fertig:**
+
+- **Kartendienst:** Er ist weiterhin kaputt (alle FMZK-Ebenen, auch WMS). Die FMZK gibt es aber als GeoPackage für ganz Wien (Stand Jänner 2026, 1,6 GB, CC BY 4.0). Ein 1-km²-Ausschnitt lässt sich daraus in 1–2 s lesen.
+- **Neue Quelle:** Sie liest den Ausschnitt und rechnet Kreisbögen in den Daten in normale Polygone um (höchstens 1 cm Abweichung).
+- **Neue Zuordnung** der Nutzungsklassen zu Sprint- und Waldsymbolen: Gebäude, Flugdächer, Fahrbahnen, Gehwege und Plätze, Wiesen, Wald, Gewässer, Baustellen. Gleiche Flächen werden zusammengefasst. Mauern und Sockelzäune sind in der FMZK schmale Flächen; das Programm zeichnet ihre Mittellinie.
+- **Im Ablauf:** Liegt der Bereich ganz in Wien und ist die Datei vorhanden, kommen diese Flächen aus der FMZK. OpenStreetMap liefert dann nur noch Wege, Bäume, Zäune, Hecken, Bahn und andere Details.
+- **Ergebnis am Stadion (1:4 000):** 1284 Objekte aus der FMZK, Karte in 47 s, in OOM geprüft.
+- **Tests:** 10 neue schnelle Tests. Der Referenzkarten-Test läuft ohne FMZK und ist unverändert grün.
+
+**Noch offen:**
+
+- Die Datei muss in die Cloud. Online wird die FMZK deshalb noch nicht verwendet.
+- Die Zuordnung ist mit der OL-Community abzustimmen. Die Fragen dazu stehen in der Fragensammlung.
+- Stiegen sollen noch als Treppensymbol erscheinen.

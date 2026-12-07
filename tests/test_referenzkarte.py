@@ -100,6 +100,9 @@ def build_reference_map(out_root: Path, monkeypatch, melde):
             monkeypatch.setattr(module, "date", FixedDate)
     snapshot = json.loads(gzip.decompress(OSM_SNAPSHOT.read_bytes()))
     monkeypatch.setattr("olprep.quellen.osm.download", lambda *args, **kwargs: snapshot)
+    # the reference covers the run without the Vienna FMZK (a local 1.6 GB file, not on every
+    # computer and not yet in the cloud); the FMZK has its own tests in test_fmzk.py
+    monkeypatch.setattr("olprep.quellen.wien_fmzk.available", lambda: False)
     return ausfuehren(Auftrag(NAME, BBOX, SCALE), out_root, melde=melde)
 
 

@@ -16,7 +16,8 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Geländemodell (DGM) 1 m** | Höhenlinien berechnen, Schummerung (Karte) | BEV ALS-DGM | BEV ALS-DGM | CC BY 4.0 |
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
-| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte) | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
+| **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12); vorerst nur lokal, nicht in der Cloud | – | CC BY 4.0 |
+| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
 | **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
 | **Koordinatensystem der Karte** | Georeferenzierung | Gauß-Krüger M34 (EPSG:31256) | M28/M31/M34 nach der Kartenmitte (Grenzen 11°50′ und 14°50′ Ost) | – |
@@ -94,6 +95,42 @@ Font License), beide selbst ausgeliefert.
     0,53 m tiefer als `HOEHE_ADRIA` (Höhensystem EVRF2000 statt Adria), die Streuung beträgt ±0,46 m.
     Die beiden Quellen passen also zusammen.
 - Ganzer Datensatz auch als SHP/GeoPackage auf data.gv.at. Ebenfalls CC BY 4.0, „Datenquelle: Stadt Wien – data.wien.gv.at“.
+
+---
+
+## Flächen-Mehrzweckkarte Wien (FMZK)
+
+Stand 2026-12-07. Flächige Bodennutzung für ganz Wien, aus den Linien der Mehrzweckkarte gebildet,
+Lagefehler im Straßenbereich höchstens 10 cm, laufend aktualisiert.
+Produktinformation: <https://www.wien.gv.at/stadtplanung/flaechen-mehrzweckkarte-produktinformation>,
+Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
+
+- **WFS/WMS (geprüft, kaputt):** Alle acht Ebenen `ogdwien:FMZKBKMOGD`, `FMZKGEBOGD`, `FMZKGEWOGD`,
+  `FMZKGRUEN1OGD`, `FMZKGRUEN2OGD`, `FMZKMAUOGD`, `FMZKVERKEHR1OGD`, `FMZKVERKEHR2OGD` liefern
+  Serverfehler: 2026-12-04 „ORA-04063“, 2026-12-07 „java.io.IOException“. Ebenso WFS 1.0 als
+  Shape-ZIP und WMS. Die Höhenlinien vom selben Server funktionieren.
+- **GeoPackage-Download (geprüft):** `https://www.wien.gv.at/ma41datenviewer/downloads/Wien/FMZK/FMZK_WIEN_20260112_GP.zip`
+  (Datensatz „Flächen-Mehrzweckkarte Vektordaten 2026 Wien“ auf data.gv.at,
+  `f32034d4-5f3d-4cbb-8c43-77f4cf82b0d5`; Metadaten über
+  `https://www.data.gv.at/api/hub/search/datasets/<id>`). 640 MB ZIP, darin `FMZK_WIEN_GP.gpkg`
+  mit 1,6 GB, in 42 s geladen. Server erlaubt Teil-Downloads (`Accept-Ranges`), hilft aber nicht,
+  weil das GeoPackage im ZIP komprimiert ist.
+  - Eine Ebene `FMZK_WIEN_20260112`, 2,7 Mio. Flächen, EPSG:31256, mit R-Baum-Index. Ein
+    1-km²-Ausschnitt lässt sich mit `sqlite3` in 1–2 s lesen (ohne GDAL).
+  - Spalten: `F_KLASSE` (Nutzung, z. B. 11 Gebäude, 13 Flugdach, 21 Fahrbahn, 23 Gehsteig,
+    52 Wald, 58 Grünfläche, 71 Mauer, 74 Stiege), `F_KLASSE_TEXT`, `KLASSE_SUB` (Nutzung darunter,
+    z. B. Grünfläche unter einem Flugdach), `LM`, `GEWAESSER`, `FMZK_ID`, `BW_*_ID`, `BEZUG`.
+  - Rund 1 % der Flächen enthalten **Kreisbögen** (`CurvePolygon`, `CircularString`,
+    `CompoundCurve`), die shapely nicht lesen kann. `quellen/wien_fmzk.py` rechnet sie in Polygone
+    um (höchstens 1 cm Abweichung). Einzelne Flächen sind ungültig (Selbstüberschneidung) und
+    werden repariert.
+  - **Mauern** (71) und **Sockelzäune** (73) sind Flächen von etwa 0,25 m Breite; das Programm
+    zeichnet ihre Mittellinie. **Stiegen** (74) sind einzelne Stufen von etwa 0,26 m Tiefe.
+- Ältere Jahrgänge: „Flächen-Mehrzweckkarte Vektordaten 2024/2025 Wien“; außerdem Download für
+  quadratische Gebiete im Geodatenviewer (<https://www.wien.gv.at/stadtplanung/geodatenviewer-ogd-daten-herunterladen>).
+- Lizenz CC BY 4.0, Namensnennung „Datenquelle: Stadt Wien – data.wien.gv.at“.
+- **Im Programm:** Datei unter `cache/fmzk/FMZK_WIEN_GP.gpkg` oder in der Umgebungsvariable
+  `OLPREP_FMZK`. Fehlt sie, bleibt alles wie bisher (nur OpenStreetMap).
 
 ### Niederösterreich: kein brauchbarer fertiger Datensatz
 

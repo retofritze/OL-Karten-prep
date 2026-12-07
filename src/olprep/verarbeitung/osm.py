@@ -179,14 +179,16 @@ def features(data: dict, epsg: int) -> list[Feature]:
 # --- into the map ------------------------------------------------------------
 
 def add_to_map(doc, g, data: dict, epsg: int, bounds: tuple[float, float, float, float],
-               rules) -> dict[str, int]:
-    """Assign symbols, clip to bounds and write objects. Returns counts per symbol name."""
+               rules, skip=None) -> dict[str, int]:
+    """Assign symbols, clip to bounds and write objects. Returns counts per symbol name.
+
+    skip(code) -> True drops objects of that symbol (e.g. areas taken from the Vienna FMZK)."""
     clip = box(*bounds)
     counts: dict[str, int] = {}
     min_area = (0.3 * g.scale / 1000) ** 2         # areas below 0.3 x 0.3 mm on paper are dropped
     for f in features(data, epsg):
         code = symbol_for(f.tags, rules)
-        if code is None or code not in doc.symbol_types:
+        if code is None or code not in doc.symbol_types or (skip and skip(code)):
             continue
         geom = f.geom.intersection(clip)
         if geom.is_empty:
