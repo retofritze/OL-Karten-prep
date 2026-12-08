@@ -773,6 +773,9 @@ Benutzer*in abzustimmen):
 
 ### Server-Monitoring (2026-12-08 bis 2027-01-06)
 
+**Online seit 2026-12-08, 14:09 Wiener Zeit** (Version `42832d7`, Zeitplan `olprep-monitoring`
+eingerichtet; Aufrufe ohne gültiges Token werden mit 403 abgelehnt, geprüft).
+
 Zweck: entscheiden, wie die Flächen-Mehrzweckkarte (1,6 GB) und andere Daten in die Cloud
 kommen (Kacheln in Cloud Storage, im Image oder jedes Mal laden) und wie verlässlich die
 fremden Server sind. Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, bis 6. Jänner

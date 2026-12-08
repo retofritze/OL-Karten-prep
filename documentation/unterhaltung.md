@@ -1811,3 +1811,23 @@ Das Monitoring ist gebaut, mit Prüfungen alle 15 Minuten bis 6. Jänner 2027.
   - Je Dienst ein Stundenbalken in Grün, Gelb, Rot oder Grau, dazu die Verfügbarkeit in Prozent, die Antwortzeit und der letzte Fehler.
   - Erreichbar über die Projektübersicht, im Linkbereich bei GitHub. Von der Startseite sind das zwei Klicks.
 - **Tests:** 14 neue Tests, ohne Internet. Alle 133 schnellen Tests bestehen.
+
+## 54 · 2026-12-08 · Monitoring online
+
+### Prompt
+
+> Ja, lade hoch und richte den Zeitplan ein
+
+### Ergebnis
+
+Hochgeladen (Version `42832d7`), und der Zeitplan ist eingerichtet. Das Monitoring läuft seit 14:09 Wiener Zeit.
+
+- **Geprüft:**
+  - Aufrufe des Prüf-Endpunkts ohne Token oder mit falschem Token lehnt die API mit 403 ab.
+  - Die Aufrufe des Cloud Scheduler werden angenommen. Die erste planmäßige Prüfung um 14:15 ist angekommen.
+- **Erste Messung aus der Cloud:**
+  - Ausgefallen: die Flächen-Mehrzweckkarte über den Kartendienst sowie alle drei Overpass-Server. overpass-api.de ist ausgelastet, private.coffee und kumi.systems melden einen Datenbankfehler.
+  - Erreichbar: alle anderen Dienste.
+  - Die Server der Stadt Wien brauchen aus Belgien etwa 5 s, alle anderen unter 0,5 s.
+- **Seite:** <https://ol-karten-prep.web.app/verfuegbarkeit.html>. Neue Werte erscheinen dort mit bis zu 5 Minuten Verzögerung.
+- **Nach dem 6. Jänner:** `deploy\monitoring.ps1 -Loeschen` löscht den Zeitplan.
