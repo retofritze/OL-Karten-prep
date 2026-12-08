@@ -9,12 +9,16 @@ A map takes 30 s to minutes, so the API works with jobs:
 
 OLPREP_BETRIEB=cloud (set in the Cloud Run service) switches from local threads and files
 to Firestore, Cloud Run Jobs and Cloud Storage (api/cloud.py).
+
+Server monitoring until 2027-01-06 (api/monitoring.py): POST /api/v1/intern/pruefen (only for
+Cloud Scheduler) and GET /api/v1/verfuegbarkeit (summary for web/verfuegbarkeit.html).
 """
 
 from __future__ import annotations
 
 import os
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -31,6 +35,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from olprep.auftrag import Auftrag, Eingabefehler  # noqa: E402
 from olprep.ressourcen import SYMBOL_SETS  # noqa: E402
 
+from . import monitoring  # noqa: E402
 from .auftraege import FERTIG, Abgelaufen, Ausgelastet, Auftragsverwaltung, Eintrag  # noqa: E402
 
 PREFIX = "/api/v1"
@@ -109,9 +114,36 @@ def _verwaltung_aus_umgebung():
     return Auftragsverwaltung(ARBEITSORDNER)
 
 
-def create_app(verwaltung=None) -> FastAPI:
-    """verwaltung: Auftragsverwaltung (local) or CloudAuftragsverwaltung; default from environment."""
+def _messspeicher_aus_umgebung():
+    if os.environ.get("OLPREP_BETRIEB") == "cloud":
+        return monitoring.FirestoreMessSpeicher()
+    return monitoring.DateiSpeicher(ARBEITSORDNER / "monitoring")
+
+
+def _scheduler_erlaubt(request: Request) -> bool:
+    """In the cloud only Cloud Scheduler may start the checks: it sends an OIDC token of the
+    service account OLPREP_PRUEF_KONTO with audience monitoring.AUDIENZ. Locally always allowed."""
+    if os.environ.get("OLPREP_BETRIEB") != "cloud":
+        return True
+    auth = request.headers.get("authorization", "")
+    konto = os.environ.get("OLPREP_PRUEF_KONTO")
+    if not auth.startswith("Bearer ") or not konto:
+        return False
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+    try:
+        info = id_token.verify_oauth2_token(auth[7:], google_requests.Request(), audience=monitoring.AUDIENZ)
+    except ValueError:
+        return False
+    return info.get("email") == konto and bool(info.get("email_verified"))
+
+
+def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None) -> FastAPI:
+    """verwaltung: Auftragsverwaltung (local) or CloudAuftragsverwaltung; default from environment.
+    messspeicher, pruefung_erlaubt: storage and access check of the server monitoring."""
     verwaltung = verwaltung or _verwaltung_aus_umgebung()
+    pruefung_erlaubt = pruefung_erlaubt or _scheduler_erlaubt
+    speicher_holen = (lambda: messspeicher) if messspeicher else _einmal(_messspeicher_aus_umgebung)
     app = FastAPI(
         title="OL-Karten-prep",
         default_response_class=UTF8JSONResponse,
@@ -190,6 +222,23 @@ def create_app(verwaltung=None) -> FastAPI:
             return RedirectResponse(ziel, status_code=307)
         return FileResponse(ziel, media_type="application/zip", filename=f"{eintrag.auftrag.name}.zip")
 
+    @app.post(f"{PREFIX}/intern/pruefen", include_in_schema=False)
+    def monitoring_pruefen(request: Request):
+        if not pruefung_erlaubt(request):
+            return _fehler(403, "Nur für den Cloud Scheduler")
+        return monitoring.messen(speicher_holen())
+
+    zwischenspeicher: dict = {}
+
+    @app.get(f"{PREFIX}/verfuegbarkeit", tags=["Monitoring"],
+             summary="Verfügbarkeit der verwendeten Server (Monitoring bis 6. Jänner 2027)")
+    def verfuegbarkeit():
+        # the page may be opened often: summarise at most every 5 minutes (Firestore reads),
+        # and let the Firebase CDN keep the answer for 5 minutes as well
+        if not zwischenspeicher or time.monotonic() - zwischenspeicher["t"] > 300:
+            zwischenspeicher.update(t=time.monotonic(), daten=monitoring.zusammenfassung(speicher_holen()))
+        return UTF8JSONResponse(zwischenspeicher["daten"], headers={"Cache-Control": "public, max-age=300"})
+
     # Locally the API also serves the website (web/), so both share one address as on Firebase,
     # where Hosting serves web/. Mounted last: the API routes above take precedence.
     web = ROOT / "web"
@@ -198,6 +247,17 @@ def create_app(verwaltung=None) -> FastAPI:
         app.mount("/", StaticFiles(directory=web, html=True), name="web")
 
     return app
+
+
+def _einmal(erzeugen):
+    """Create the object on first use (Firestore client only when the monitoring is used)."""
+    ablage = []
+
+    def holen():
+        if not ablage:
+            ablage.append(erzeugen())
+        return ablage[0]
+    return holen
 
 
 app = create_app()

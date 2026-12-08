@@ -148,5 +148,6 @@ def test_openapi_documentation(make_client):
     client, _ = make_client()
     spec = client.get("/api/openapi.json").json()
     assert set(spec["paths"]) == {f"{PREFIX}/symbolsaetze", f"{PREFIX}/auftraege",
-                                  f"{PREFIX}/auftraege/{{auftrag_id}}", f"{PREFIX}/auftraege/{{auftrag_id}}/ergebnis"}
+                                  f"{PREFIX}/auftraege/{{auftrag_id}}", f"{PREFIX}/auftraege/{{auftrag_id}}/ergebnis",
+                                  f"{PREFIX}/verfuegbarkeit"}     # monitoring; intern/pruefen stays hidden
     assert client.get("/api/docs").status_code == 200

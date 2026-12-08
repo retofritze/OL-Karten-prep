@@ -771,6 +771,31 @@ Benutzer*in abzustimmen):
    OCAD-Vorlage; OCADs Symbolsätze dürfen wir ohne Erlaubnis nicht öffentlich ausliefern. Größter
    Aufwand der vier Punkte.
 
+### Server-Monitoring (2026-12-08 bis 2027-01-06)
+
+Zweck: entscheiden, wie die Flächen-Mehrzweckkarte (1,6 GB) und andere Daten in die Cloud
+kommen (Kacheln in Cloud Storage, im Image oder jedes Mal laden) und wie verlässlich die
+fremden Server sind. Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, bis 6. Jänner
+2027, Seite öffentlich, aber von der Startseite nur über zwei Klicks erreichbar (Website →
+Projektübersicht → Link bei GitHub und API).
+
+- `api/monitoring.py`: 13 Dienste (Orthofoto Wien, Höhenlinien und Stadtgrenze Wien,
+  FMZK als WFS und als Download, basemap.at, BEV-DGM, drei Overpass-Server, OSM-API, eigene
+  Website und API). Jede Prüfung ist eine kleine Anfrage wie im Programm; erreichbar heißt:
+  auch der **Inhalt** stimmt (die Wiener WFS-Ebenen und zwei Overpass-Server antworteten am
+  2026-12-08 mit „200 OK“ und einer Fehlermeldung im Inhalt). Langsamer als 10 s = gelb.
+- Cloud Scheduler `olprep-monitoring` (`deploy/monitoring.ps1`) ruft alle 15 Minuten
+  `POST /api/v1/intern/pruefen` auf. Der Endpunkt nimmt nur ein OIDC-Token des Dienstkontos mit
+  der Audienz `ol-karten-prep-monitoring` an; nach dem 6. Jänner prüft er nichts mehr. Nach Ende:
+  `deploy\monitoring.ps1 -Loeschen`.
+- Speicherung: Firestore-Sammlung `monitoring`, ein Dokument pro UTC-Tag mit allen Messungen.
+  `GET /api/v1/verfuegbarkeit` fasst pro Stunde zusammen (höchstens alle 5 Minuten neu
+  gerechnet, Firebase-CDN hält die Antwort 5 Minuten).
+- Seite `web/verfuegbarkeit.html` (eigenständig, ohne fremde Bibliotheken): je Dienst ein
+  Stundenbalken, Verfügbarkeit 24 h und gesamt, Median der Antwortzeit, letzter Fehler.
+- Kosten: erwartet 0 € (Scheduler: 3 Zeitpläne frei; Cloud Run, Firestore im freien
+  Kontingent), schlimmstenfalls etwa 1 € im Monat.
+
 ## Offene Fragen
 
 - Höhenbezug: Fertige Wiener Linien liegen auf ganzen Metern über Wiener Null, selbst

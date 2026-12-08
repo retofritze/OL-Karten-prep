@@ -1766,3 +1766,48 @@ Der Upload ist wieder nicht gestartet, weil die automatische Sicherheitsprüfung
 - Die Datei muss in die Cloud. Online wird die FMZK deshalb noch nicht verwendet.
 - Die Zuordnung ist mit der OL-Community abzustimmen. Die Fragen dazu stehen in der Fragensammlung.
 - Stiegen sollen noch als Treppensymbol erscheinen.
+
+## 52 · 2026-12-08 · Vorschlag Server-Monitoring
+
+### Prompt
+
+> Um das zu entscheiden würde ich gerne ein Server-Monitoring von allen servern, die wir verwenden, bis mindestens Weihnachten machen. Dazu stelle ich mir eine eigene Seite, die auf der Projektübersicht verlinkt ist, mit Verfügbarkeitsdiagrammen für jeden Server vor.Wäre ein intervall von zehn minuten passend? Was schlägst du vor? Fallen dadurch Zusatzkosten an? Schreibe noch keinen Code für die Überprüfungen.
+
+### Ergebnis
+
+Vorschlag ohne Code:
+
+- **Intervall:** 10 Minuten passt. Kurze Ausfälle unter 10 Minuten werden zwar nicht immer erkannt, für die Entscheidung zählen aber längere Ausfälle. Die Last für die fremden Server bleibt gering.
+- **Laufzeit:** bis 6. Jänner 2027, damit die Feiertage dabei sind. Danach stoppt das Monitoring automatisch.
+- **Geprüft werden 14 Server bzw. Dienste**, jeweils mit einer kleinen Anfrage, wie das Programm sie stellt: Orthofoto Wien, basemap.at, die WFS-Ebenen der Stadt Wien (Höhenlinien, Stadtgrenze, FMZK), der FMZK-Download, das BEV-Geländemodell, drei Overpass-Server, die OSM-API, die eigene Website und die eigene API. Der BEV-Kataster kommt dazu, sobald Punkt 3 geklärt ist.
+- **Technik:** Cloud Scheduler ruft alle 10 Minuten die bestehende API auf. Diese prüft alle Server gleichzeitig und speichert das Ergebnis in Firestore. Dadurch wird aus demselben Rechenzentrum geprüft, in dem auch die Karten entstehen.
+- **Seite:** eine eigene Seite „Verfügbarkeit“ in `web/`, verlinkt in der Projektübersicht. Je Server zeigt sie eine Zeitleiste mit grünen, gelben und roten Abschnitten, die Verfügbarkeit in Prozent und die Antwortzeit.
+- **Kosten:** voraussichtlich 0 €, weil alles im kostenlosen Kontingent bleibt. Im ungünstigsten Fall etwa 1 € im Monat.
+
+## 53 · 2026-12-08 · Server-Monitoring umgesetzt
+
+### Prompt
+
+> 1. Ja, Du darfst.
+> 2. 6.Jänner passt
+> 3. Sie darf öffentlich sein, aber von der Sartseite aus erst über zwei klicks erreichbar: erst auf die Projektübersicht und dann bei den Links zu GitHub und der API ein Zweites mal.
+> 4. Mach die Überprüfungen doch nur alle 15 min.
+
+### Ergebnis
+
+Das Monitoring ist gebaut, mit Prüfungen alle 15 Minuten bis 6. Jänner 2027.
+
+- **Prüfungen:** 13 Dienste, jeweils mit einer kleinen Anfrage wie im Programm. Erreichbar heißt, dass auch der Inhalt der Antwort stimmt.
+- **Erste echte Messung:**
+  - Flächen-Mehrzweckkarte über den Kartendienst: ausgefallen, mit einer neuen Fehlermeldung.
+  - overpass-api.de: ausgelastet (HTTP 502).
+  - kumi.systems: Datenbankfehler, obwohl der Server „200 OK“ meldet.
+  - Alles andere ist erreichbar, mit Antwortzeiten unter 3 s.
+- **Ablauf in der Cloud:**
+  - Der Cloud Scheduler ruft alle 15 Minuten einen geschützten Endpunkt der API auf. Nur der Cloud Scheduler darf ihn aufrufen.
+  - Die Ergebnisse landen in Firestore, ein Dokument pro Tag.
+  - Nach dem 6. Jänner prüft der Endpunkt nichts mehr.
+- **Seite „Verfügbarkeit der Server“:**
+  - Je Dienst ein Stundenbalken in Grün, Gelb, Rot oder Grau, dazu die Verfügbarkeit in Prozent, die Antwortzeit und der letzte Fehler.
+  - Erreichbar über die Projektübersicht, im Linkbereich bei GitHub. Von der Startseite sind das zwei Klicks.
+- **Tests:** 14 neue Tests, ohne Internet. Alle 133 schnellen Tests bestehen.

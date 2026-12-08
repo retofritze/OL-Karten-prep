@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Verfügbarkeit der Server</title>
+<style>
+/* Self-contained page like projektuebersicht.html (same colors and fonts, no external requests
+   except the API). Data: GET /api/v1/verfuegbarkeit (api/monitoring.py), hourly summaries. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; }
+:root {
+  --paper: #FBFBF8; --surface: #FFFFFF; --ink: #1C1E1A; --muted: #5B6056; --line: #D9DBD2;
+  --contour: #B0601F; --overprint: #9A2B9A; --water: #1F6FAE;
+  --ok: #2B8A3E; --warn: #C98A00; --bad: #C0392B; --none: #E6E7E0;
+  --f-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --f-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131512; --surface: #1B1E1A; --ink: #E8EAE3; --muted: #A2A79B; --line: #30352E;
+    --contour: #DB8A4C; --overprint: #D57DD8; --water: #6AAEE3;
+    --ok: #5CC46E; --warn: #E3B341; --bad: #EF6B5B; --none: #2A2E28; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #131512; --surface: #1B1E1A; --ink: #E8EAE3; --muted: #A2A79B; --line: #30352E;
+  --contour: #DB8A4C; --overprint: #D57DD8; --water: #6AAEE3;
+  --ok: #5CC46E; --warn: #E3B341; --bad: #EF6B5B; --none: #2A2E28; color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--f-body); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--water); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--overprint); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { font-family: var(--f-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+p { margin: 0; }
+.eyebrow { font: 600 .78rem/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--contour); }
+header { border-bottom: 1px solid var(--line); }
+header .wrap { padding-block: 36px 28px; display: grid; gap: 14px; }
+.lead { max-width: 70ch; color: var(--muted); display: grid; gap: 8px; }
+main .wrap { display: grid; gap: 36px; padding-block: 28px 56px; }
+
+.status { border: 1px solid var(--line); border-left: 6px solid var(--ok); background: var(--surface);
+          border-radius: 10px; padding: 14px 18px; display: grid; gap: 4px; }
+.status.bad { border-left-color: var(--bad); }
+.status strong { font-family: var(--f-display); font-size: 1.05rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: .9rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+
+.group { display: grid; gap: 10px; }
+.row { display: grid; grid-template-columns: minmax(200px, 260px) 1fr; gap: 6px 18px; align-items: start;
+       background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+.name { display: grid; gap: 2px; min-width: 0; }
+.name b { font-family: var(--f-display); font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; background: var(--none); }
+.nums { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { display: grid; gap: 4px; min-width: 0; }
+.bar svg { width: 100%; height: 26px; display: block; border-radius: 4px; background: var(--none); }
+.ticks { position: relative; height: 16px; font-size: .72rem; color: var(--muted); }
+.ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.err { font: .8rem/1.4 var(--f-mono); color: var(--bad); overflow-wrap: anywhere; }
+.hint { color: var(--muted); font-size: .85rem; }
+.loading { color: var(--muted); }
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 20px 28px; color: var(--muted); font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px 24px; }
+
+@media (max-width: 720px) {
+  .row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="eyebrow">Monitoring · 8. Dezember 2026 bis 6. Jänner 2027</span>
+    <h1>Verfügbarkeit der Server</h1>
+    <div class="lead">
+      <p>Alle 15 Minuten prüft der Server von OL-Karten-prep (Google Cloud, Belgien) jede Datenquelle mit einer kleinen Anfrage, so wie sie auch beim Erstellen einer Karte gestellt wird. Ein Dienst gilt nur dann als erreichbar, wenn auch der Inhalt der Antwort stimmt: Manche Server antworten mit „OK“ und schicken trotzdem eine Fehlermeldung.</p>
+      <p>Die Messung hilft bei der Entscheidung, welche Daten das Programm selbst bereithalten muss, statt sie bei jeder Karte neu zu laden.</p>
+    </div>
+    <p><a href="projektuebersicht.html">← Zur Projektübersicht</a></p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div id="status" class="status" aria-live="polite"><span class="loading">Daten werden geladen …</span></div>
+    <div class="legend" aria-label="Legende">
+      <span><i class="sw" style="background:var(--ok)"></i>alle Prüfungen der Stunde erfolgreich</span>
+      <span><i class="sw" style="background:var(--warn)"></i>teilweise ausgefallen oder langsam (über 10 s)</span>
+      <span><i class="sw" style="background:var(--bad)"></i>ausgefallen</span>
+      <span><i class="sw" style="background:var(--none);border:1px solid var(--line)"></i>keine Messung</span>
+    </div>
+    <div id="dienste" style="display:grid;gap:32px"></div>
+    <p class="hint">Je Stunde ein Balkenstück, Zeiten in der Ortszeit dieses Geräts. Mit der Maus über ein Balkenstück fahren (am Handy antippen) zeigt die Einzelheiten. Prozentwerte: Anteil der erfolgreichen Prüfungen. Antwortzeit: Median der erfolgreichen Prüfungen. Die Seite aktualisiert sich alle 5 Minuten.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span id="stand">Stand: –</span>
+    <span>Daten: <a href="api/v1/verfuegbarkeit">api/v1/verfuegbarkeit</a> (JSON)</span>
+    <span>Mithilfe von KI programmiert</span>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const fmtTag = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric" });
+const fmtZeit = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const pct = (v) => v == null ? "–" : v.toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " %";
+const ms = (v) => v == null ? "–" : v < 1000 ? `${v} ms` : `${(v / 1000).toLocaleString("de-AT", { maximumFractionDigits: 1 })} s`;
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function farbe([n, ok, langsam]) {
+  if (!n) return null;
+  if (ok === n && !langsam) return "var(--ok)";
+  if (ok === 0) return "var(--bad)";
+  return "var(--warn)";
+}
+
+function balken(stunden, beginn) {
+  const n = stunden.length;
+  let rects = "";
+  stunden.forEach((h, i) => {
+    const f = farbe(h);
+    if (!f) return;
+    const von = new Date(beginn.getTime() + i * 3600e3);
+    const text = `${fmtZeit.format(von)}: ${h[1]} von ${h[0]} Prüfungen erfolgreich` + (h[2] ? `, ${h[2]} langsam` : "");
+    rects += `<rect x="${i}" y="0" width="1.02" height="1" fill="${f}"><title>${esc(text)}</title></rect>`;
+  });
+  return `<svg viewBox="0 0 ${n} 1" preserveAspectRatio="none" role="img" aria-label="Verfügbarkeit je Stunde">${rects}</svg>`;
+}
+
+function striche(n, beginn) {
+  // a label at each local midnight, thinned out so that labels do not overlap
+  const tage = [];
+  for (let i = 0; i < n; i++) {
+    const t = new Date(beginn.getTime() + i * 3600e3);
+    if (t.getHours() === 0) tage.push([i, t]);
+  }
+  const jeder = Math.max(1, Math.ceil(tage.length / 10));
+  return tage.filter((_, k) => k % jeder === 0)
+    .map(([i, t]) => `<span style="left:${(100 * i / n).toFixed(2)}%">${fmtTag.format(t)}</span>`).join("");
+}
+
+function zeichnen(daten) {
+  const beginn = new Date(daten.beginn);
+  const aus = daten.dienste.filter((d) => d.aktuell && !d.aktuell.ok);
+  const status = document.getElementById("status");
+  if (daten.beendet) {
+    status.className = "status";
+    status.innerHTML = "<strong>Das Monitoring ist beendet.</strong><span>Es wurde am 6. Jänner 2027 abgeschlossen; die Messwerte bleiben sichtbar.</span>";
+  } else if (aus.length) {
+    status.className = "status bad";
+    status.innerHTML = `<strong>Gerade nicht erreichbar: ${aus.length} von ${daten.dienste.length}</strong><span>${aus.map((d) => esc(d.name)).join(" · ")}</span>`;
+  } else if (daten.dienste.some((d) => d.aktuell)) {
+    status.className = "status";
+    status.innerHTML = `<strong>Alle ${daten.dienste.length} Dienste erreichbar</strong><span>bei der letzten Prüfung</span>`;
+  } else {
+    status.className = "status";
+    status.innerHTML = "<strong>Noch keine Messungen</strong><span>Die erste Prüfung folgt in spätestens 15 Minuten.</span>";
+  }
+
+  const gruppen = new Map();
+  for (const d of daten.dienste) {
+    if (!gruppen.has(d.gruppe)) gruppen.set(d.gruppe, []);
+    gruppen.get(d.gruppe).push(d);
+  }
+  const n = daten.dienste[0] ? daten.dienste[0].stunden.length : 0;
+  const ticks = striche(n, beginn);
+  let html = "";
+  for (const [gruppe, dienste] of gruppen) {
+    html += `<section class="group"><h2>${esc(gruppe)}</h2>`;
+    for (const d of dienste) {
+      const a = d.aktuell;
+      const punkt = !a ? "var(--none)" : a.ok ? "var(--ok)" : "var(--bad)";
+      const fehler = d.letzter_fehler
+        ? `<span class="err">Letzter Fehler ${esc(fmtZeit.format(new Date(d.letzter_fehler.zeit)))}: ${esc(d.letzter_fehler.text)}</span>` : "";
+      html += `<div class="row">
+        <div class="name">
+          <b><i class="dot" style="background:${punkt}" title="${a ? (a.ok ? "zuletzt erreichbar" : "zuletzt ausgefallen") : "keine Messung"}"></i>${esc(d.name)}</b>
+          <span class="nums">24 h: ${pct(d.verfuegbar_24h)} · gesamt: ${pct(d.verfuegbar_gesamt)} · ${ms(d.antwortzeit_ms)}</span>
+          ${d.hinweis ? `<span class="hint">${esc(d.hinweis)}</span>` : ""}
+        </div>
+        <div class="bar">${balken(d.stunden, beginn)}<div class="ticks">${ticks}</div>${fehler}</div>
+      </div>`;
+    }
+    html += "</section>";
+  }
+  document.getElementById("dienste").innerHTML = html;
+  document.getElementById("stand").textContent = `Stand: ${fmtZeit.format(new Date(daten.stand))}`;
+}
+
+async function laden() {
+  try {
+    const r = await fetch("api/v1/verfuegbarkeit", { headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    zeichnen(await r.json());
+  } catch (e) {
+    const status = document.getElementById("status");
+    status.className = "status bad";
+    status.innerHTML = `<strong>Die Messwerte lassen sich gerade nicht laden.</strong><span>${esc(e.message)}</span>`;
+  }
+}
+laden();
+setInterval(laden, 5 * 60 * 1000);
+</script>
+</body>
+</html>

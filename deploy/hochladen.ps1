@@ -34,7 +34,7 @@ Write-Host "== Service $SERVICE (API, öffentlich)"
 gcloud run deploy $SERVICE --image $IMAGE --region $REGION --project $PROJEKT `
     --service-account $SA --allow-unauthenticated --memory 1Gi --cpu 1 `
     --min-instances 0 --max-instances 2 `
-    --set-env-vars "OLPREP_BETRIEB=cloud,OLPREP_PROJEKT=$PROJEKT,OLPREP_REGION=$REGION,OLPREP_JOB=$JOB,OLPREP_BUCKET=$BUCKET"
+    --set-env-vars "OLPREP_BETRIEB=cloud,OLPREP_PROJEKT=$PROJEKT,OLPREP_REGION=$REGION,OLPREP_JOB=$JOB,OLPREP_BUCKET=$BUCKET,OLPREP_PRUEF_KONTO=$SA"
 Pruefen "Service"
 
 Write-Host "== Firebase Hosting und Firestore-Regeln"
