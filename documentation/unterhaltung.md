@@ -1962,3 +1962,15 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Ursache:** OOM wurde direkt aus dem ZIP heraus geöffnet, durch Doppelklick im Explorer. Windows legt dann nur die `.omap`-Datei in einen temporären Ordner, ohne den Ordner `daten/`, und OOM findet das Orthofoto nicht.
 - **Abhilfe:** Das ZIP erst entpacken (Rechtsklick → „Alle extrahieren…“) und dann die `.omap`-Datei aus dem entpackten Ordner öffnen. In OOM selbst lässt sich die Vorlage unter „Vorlagen → Vorlagen verwalten“ auf die entpackte Datei umstellen.
 - **Nebenbei:** Die erste Aufbereitung in der Cloud ist am 19.12. um 10:21 erfolgreich fertig geworden, nach 29 Minuten (FMZK-Stand 2026-01-12, 502 Kacheln). Die Karte `66e08046ece2` war damit der erste vollständige Online-Test: ohne Geländemodell, mit 2276 Objekten aus der Flächen-Mehrzweckkarte und 2504 OSM-Objekten aus den eigenen Kacheln (Datenstand 2026-12-18).
+
+## 65 · 2026-12-19 · Hinweis zum Entpacken auf der Website
+
+### Prompt
+
+> Ändere den text zu "Entpacke das ZIP, da OpenOrienteering Mapper die vorlagen sonst nicht findet und öffne die .omap-Datei in OpenOrienteering Mapper. In QUELLEN.txt steht, welche Quellen auf die fertige Karte geschrieben werden müssen." und unterstreiche "Entpacke das ZIP".
+
+### Ergebnis
+
+- Der Hinweis unter dem Download-Knopf hat jetzt den gewünschten Text. „Entpacke das ZIP“ ist unterstrichen.
+- „Vorlagen“ wird großgeschrieben, und vor „und öffne“ steht ein Komma.
+- Noch nicht online. Dafür reicht `firebase deploy --only hosting`, weil sich nur `web/` geändert hat.
