@@ -213,8 +213,9 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         print(f"  OpenStreetMap: {len(data['elements'])} Elemente geladen, {total} Objekte übernommen")
         for symbol, n in sorted(counts.items(), key=lambda kv: -kv[1]):
             print(f"    {n:5d}  {symbol}")
+        stand = f" Datenstand {data['stand']} (Auszug von Geofabrik)." if data.get("stand") else ""
         osm_note = (f"OpenStreetMap: {total} Objekte, zugeordnet mit der Tabelle "
-                    f"{CRT_FILES[a.symbolsatz]} aus OpenOrienteering Mapper. "
+                    f"{CRT_FILES[a.symbolsatz]} aus OpenOrienteering Mapper.{stand} "
                     f"Rohdaten in {DATA_DIR}/osm.json.")
         quellen.add("osm")
     elif a.osm:

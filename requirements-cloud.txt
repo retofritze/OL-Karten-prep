@@ -6,6 +6,7 @@ pygeomag==1.1.0
 rasterio==1.5.2
 requests==2.34.2
 shapely==2.2.0
+osmium==4.4.0   # monthly OSM tiles (api/aufbereitung.py)
 contourpy==1.4.0
 scipy==1.18.1
 numpy==2.5.4

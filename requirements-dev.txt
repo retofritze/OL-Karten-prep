@@ -4,3 +4,4 @@ pytest
 httpx   # test client of FastAPI
 pyflakes
 pypdf   # read IOF specification PDFs (scripts, optional)
+osmium   # build OSM tiles (olprep.aufbereitung, tests/test_kacheln.py)

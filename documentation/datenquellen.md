@@ -6,7 +6,7 @@ Capabilities). Die übrigen stammen von den Webseiten der Anbieter. basemap.at, 
 OpenStreetMap decken **ganz Österreich** ab; die Spalte „übriges Österreich“ gilt für alle
 Bundesländer außer Wien (getestet in Niederösterreich und Tirol).
 
-## Übersicht: welche Quelle wofür (Stand 2026-12-04)
+## Übersicht: welche Quelle wofür (Stand 2026-12-19)
 
 Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html`, `#datenquellen`).
 
@@ -16,8 +16,8 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Geländemodell (DGM) 1 m** | Höhenlinien berechnen, Schummerung (Karte) | BEV ALS-DGM | BEV ALS-DGM | CC BY 4.0 |
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
-| **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12); vorerst nur lokal, nicht in der Cloud | – | CC BY 4.0 |
-| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
+| **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
+| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
 | **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
 | **Koordinatensystem der Karte** | Georeferenzierung | Gauß-Krüger M34 (EPSG:31256) | M28/M31/M34 nach der Kartenmitte (Grenzen 11°50′ und 14°50′ Ost) | – |
@@ -96,6 +96,15 @@ Font License), beide selbst ausgeliefert.
     Die beiden Quellen passen also zusammen.
 - Ganzer Datensatz auch als SHP/GeoPackage auf data.gv.at. Ebenfalls CC BY 4.0, „Datenquelle: Stadt Wien – data.wien.gv.at“.
 
+### Niederösterreich: kein brauchbarer fertiger Datensatz
+
+- **Land NÖ:** Kein freier Download von Höhenlinien oder DGM gefunden. Nur der NÖ Geoshop
+  (<https://geoshop.noel.gv.at/>, Login nötig, Preise unbekannt) und die Anzeige im NÖ Atlas.
+- **BEV Höhenschichtlinien** (<https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/Hoehenschichtlinien.html>):
+  5 m Abstand, aus dem alten photogrammetrischen Geländemodell abgeleitet, seit 2020 nicht mehr aktualisiert,
+  mittlerer Fehler im Wald ±10 m. Nur als Gesamtdatei für Österreich (10 GB). **Für OL-Karten zu ungenau.**
+- → Genau der Fall „schlechte fertige Höhenlinien“: **In NÖ rechnen wir die Linien selbst aus dem BEV ALS-DGM.**
+
 ---
 
 ## Flächen-Mehrzweckkarte Wien (FMZK)
@@ -129,17 +138,12 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 - Ältere Jahrgänge: „Flächen-Mehrzweckkarte Vektordaten 2024/2025 Wien“; außerdem Download für
   quadratische Gebiete im Geodatenviewer (<https://www.wien.gv.at/stadtplanung/geodatenviewer-ogd-daten-herunterladen>).
 - Lizenz CC BY 4.0, Namensnennung „Datenquelle: Stadt Wien – data.wien.gv.at“.
-- **Im Programm:** Datei unter `cache/fmzk/FMZK_WIEN_GP.gpkg` oder in der Umgebungsvariable
-  `OLPREP_FMZK`. Fehlt sie, bleibt alles wie bisher (nur OpenStreetMap).
-
-### Niederösterreich: kein brauchbarer fertiger Datensatz
-
-- **Land NÖ:** Kein freier Download von Höhenlinien oder DGM gefunden. Nur der NÖ Geoshop
-  (<https://geoshop.noel.gv.at/>, Login nötig, Preise unbekannt) und die Anzeige im NÖ Atlas.
-- **BEV Höhenschichtlinien** (<https://www.bev.gv.at/Services/Produkte/Digitales-Gelaendehoehenmodell/Hoehenschichtlinien.html>):
-  5 m Abstand, aus dem alten photogrammetrischen Geländemodell abgeleitet, seit 2020 nicht mehr aktualisiert,
-  mittlerer Fehler im Wald ±10 m. Nur als Gesamtdatei für Österreich (10 GB). **Für OL-Karten zu ungenau.**
-- → Genau der Fall „schlechte fertige Höhenlinien“: **In NÖ rechnen wir die Linien selbst aus dem BEV ALS-DGM.**
+- **Im Programm:** lokal die Datei unter `cache/fmzk/FMZK_WIEN_GP.gpkg` (oder
+  `OLPREP_FMZK`), sonst **eigene Kacheln** (seit 2026-12-19, siehe „Eigene Datenkopien“): 1-km-Kacheln
+  in EPSG:31256 mit den schon umgerechneten Flächen. Lokaler Test: 502 Kacheln, rund 800 MB,
+  in 6 Minuten gebaut. Am Stadion liefern sie dieselben 6868 Flächen wie das GeoPackage
+  (gleiche Geometrie und Klasse), in 0,5 s statt 2,2 s. Gibt es weder Datei noch Kacheln,
+  bleibt es bei OpenStreetMap.
 
 ---
 
@@ -194,6 +198,25 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
 ---
 
 ## OpenStreetMap
+
+- **Eigene Kacheln aus dem Geofabrik-Auszug (seit 2026-12-19, erste Wahl):** Im Monitoring
+  waren die drei Overpass-Server vom 2026-12-08 bis 2026-12-19 nur 3 % (overpass-api.de),
+  10 % (private.coffee) und 12 % (kumi.systems) der Zeit erreichbar. Deshalb:
+  - Quelle: `https://download.geofabrik.de/europe/austria-latest.osm.pbf` (818 MB, täglich neu),
+    Gebiet `https://download.geofabrik.de/europe/austria.poly`. Lizenz ODbL wie OSM.
+  - Am 1. jedes Monats baut der Job `olprep-aufbereitung` daraus Kacheln von 0,1° × 0,05°
+    (etwa 7,4 × 5,6 km) mit allen Objekten, die einen der 15 Hauptschlüssel haben, im
+    Overpass-Format (`out geom`). Sehr große Multipolygone liegen einmal separat.
+  - Lokaler Testlauf (2026-12-19, Auszug vom 2026-12-18): 2,12 Mio. Punkte, 9,14 Mio. Wege,
+    91 148 Multipolygone (3 davon separat), 2856 Kacheln, 1,26 GB, 32 Minuten. Am Stadion
+    stimmen 2327 von 2328 Objekten mit dem gespeicherten Overpass-Download (2026-11-15)
+    überein; das eine fehlende wurde inzwischen gelöscht, die 26 zusätzlichen sind neu
+    eingetragen oder lange Wege, deren Umriss-Rechteck den Bereich berührt. Lesen: 1,5–2 s.
+  - Erste Fassung ließ jeden Punkt durch Python laufen (über 40 Minuten nur für Durchgang 2);
+    jetzt filtert pyosmium in C++ (`KeyFilter`, `IdFilter`), die Koordinaten der Wege kommen
+    über `WKBFactory` und numpy.
+  - Das Datum des Auszugs steht in `QUELLEN.txt` („Datenstand … (Auszug von Geofabrik)“).
+  - Außerhalb des Auszugs (oder ohne Kacheln) fragt das Programm wie bisher Overpass.
 
 - **Overpass**: der vorgesehene Dienst für reine Lesezugriffe. Abfrage aller Knoten, Wege und
   Multipolygone mit einem der 15 Hauptschlüssel aus den OOM-Tabellen (`highway`, `building`,

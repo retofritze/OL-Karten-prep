@@ -1831,3 +1831,80 @@ Hochgeladen (Version `42832d7`), und der Zeitplan ist eingerichtet. Das Monitori
   - Die Server der Stadt Wien brauchen aus Belgien etwa 5 s, alle anderen unter 0,5 s.
 - **Seite:** <https://ol-karten-prep.web.app/verfuegbarkeit.html>. Neue Werte erscheinen dort mit bis zu 5 Minuten Verzögerung.
 - **Nach dem 6. Jänner:** `deploy\monitoring.ps1 -Loeschen` löscht den Zeitplan.
+
+## 55 · 2026-12-19 · Vorschlag: eigener Ersatz für Overpass
+
+### Prompt
+
+> Aus dem Monitoring geht heraus: Der server von der stadt wien und vom BEV hat/hatte vermutlich einen einmaligen Fehler oder wird/wurde gewartet. Das ist okay, die verwenden wir einfach so, wie bis jetzt. Bei Overpass ist das anders, da müssen wir etwes machen, zum Beispiel einen eigenen Server betreiben. Ich habe einen Raspery Pi 4 mit home assistant, villeicht hat der noch platz, allerdings hat er als Festplatte nur einen normalen USB-Stick. Oder wir könnten es auf Firebase machen. Oder wo ganz anders. Was ist dein Vorschlag?
+
+### Ergebnis
+
+**Monitoring nach elf Tagen:** Die drei Overpass-Server waren nur zu 3 bis 12 % der Zeit erreichbar. Die OSM-API, die das Programm als Ersatzweg nutzt, war zu 100 % erreichbar. Deshalb funktionieren die Karten trotzdem. Die OSM-API ist laut ihren Nutzungsregeln aber für das Bearbeiten der Karte gedacht, nicht als Datenquelle für Programme.
+
+**Vorschlag:** keinen eigenen Overpass-Server betreiben. Stattdessen lädt das Programm regelmäßig den fertigen Österreich-Auszug von Geofabrik (818 MB, täglich aktualisiert) herunter. Es behält davon nur, was die Zuordnungstabellen brauchen, und legt das Ergebnis in Kacheln in Cloud Storage ab. Jeder Kartenauftrag liest nur seine Kacheln. Das ist derselbe Weg, der für die Flächen-Mehrzweckkarte vorgeschlagen war; beide Daten bekommen also dieselbe Lösung. Overpass und die OSM-API bleiben als Ersatz.
+
+**Warum nicht die anderen Wege:**
+
+- Raspberry Pi: Ständige Schreibzugriffe nutzen den USB-Stick schnell ab und machen ihn langsam. Dazu kämen eine Öffnung des Heimnetzes nach außen und die Abhängigkeit von Strom und Internet zu Hause.
+- Firebase: Firebase kann keine Datenbankserver betreiben. Möglich wäre nur eine eigene virtuelle Maschine bei Google, für etwa 15 € im Monat, dazu Wartung.
+
+Kosten des Vorschlags: voraussichtlich 0 €.
+
+## 56 · 2026-12-19 · Aktualisierung einmal im Monat?
+
+### Prompt
+
+> reicht nicht einmal pro monat? Es wird sich vermutlich in einem monat auch nicht vieles tun, oder?
+
+### Ergebnis
+
+Ja, einmal im Monat reicht. In einem bestimmten Kartenausschnitt ändert sich in OpenStreetMap in einem Monat meist wenig, und die Karte wird ohnehin vor Ort fertiggezeichnet.
+
+Bei den Kosten macht es keinen Unterschied: Auch wöchentlich wäre es kostenlos.
+
+Einziger Nachteil: Wer gerade selbst in OpenStreetMap etwas eingetragen hat, sieht es erst nach der nächsten Aktualisierung. Das Datum des Auszugs soll deshalb in `QUELLEN.txt` stehen. Später lässt sich eine Option „ganz aktuelle Daten“ ergänzen, die über Overpass bzw. die OSM-API lädt.
+
+Vorschlag: am 1. jedes Monats. Die Flächen-Mehrzweckkarte wird dabei gleich mitgeprüft, ob die Stadt eine neue Version veröffentlicht hat.
+
+## 57 · 2026-12-19 · Eigene Datenkopien: Start
+
+### Prompt
+
+> Ja, das passt.
+
+### Ergebnis
+
+Begonnen: Datenablage, Leser und Aufbereitung für die OSM-Kacheln (Geofabrik-Auszug) und die FMZK-Kacheln, Download des Österreich-Auszugs. Die Runde wurde unabsichtlich unterbrochen.
+
+## 58 · 2026-12-19 · Fortsetzung nach Unterbrechung
+
+### Prompt
+
+> Ich glaube, ich habe dich unabsichtlich abgebrochen. Mach weiter.
+
+### Ergebnis
+
+Download neu gestartet (818 MB in 132 s), erster lokaler Testlauf der Aufbereitung gestartet. Leser in den Ablauf eingebaut: zuerst eigene Kacheln, dann Overpass, dann (nur lokal) die OSM-API.
+
+## 59–61 · 2026-12-19 · Testläufe der Aufbereitung
+
+### Prompt
+
+> Mach weiter.
+
+(dreimal)
+
+### Ergebnis
+
+In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufgaben mit, die nicht zu dem passten, was tatsächlich auf der Festplatte lag (andere Zahlen, eine Uhrzeit in der Zukunft). Sie wurden nicht verwendet. Alle Zahlen unten sind selbst in Ausgabedateien und auf der Festplatte geprüft.
+
+- **Erster Testlauf zu langsam:** Durchgang 2 hatte nach über 40 Minuten noch nicht geendet, weil jeder der rund 80 Millionen Punkte durch Python lief. Abgebrochen.
+- **Umbau:** pyosmium filtert jetzt in C++, und die Koordinaten der Wege kommen über `WKBFactory` und numpy.
+- **Lauf für ganz Österreich (Auszug vom 18.12.):** 2,12 Mio. Punkte, 9,14 Mio. Wege, 91 148 Multipolygone, 2856 Kacheln, 1,26 GB, 32 Minuten.
+- **FMZK-Kacheln:** 502 Kacheln, rund 800 MB, 6 Minuten.
+- **Vergleich am Stadion:**
+  - OSM: 2327 von 2328 Objekten gleich wie im gespeicherten Overpass-Download, gelesen in 1,5–2 s.
+  - FMZK: dieselben 6868 Flächen wie das GeoPackage, in 0,5 s.
+- **Tests:** 8 neue Tests für die Kacheln. In allen Tests ist die lokale Datenablage abgeschaltet, damit sie nicht vom Inhalt von `cache/daten` abhängen. Alle 141 schnellen Tests bestehen.
+- **Referenzkarten-Test:** nicht möglich, weil der BEV-Server seit gestern Abend nicht erreichbar ist. Damit scheitert derzeit auch jede Karte, lokal wie online.

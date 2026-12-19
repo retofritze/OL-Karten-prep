@@ -4,7 +4,11 @@ The city's WFS layers ogdwien:FMZK* return server errors (checked 2026-12-04 and
 the data is read from the GeoPackage download instead (one file for all of Vienna, about
 1.6 GB unpacked, CC BY 4.0, "Datenquelle: Stadt Wien – data.wien.gv.at"):
     https://www.wien.gv.at/ma41datenviewer/downloads/Wien/FMZK/FMZK_WIEN_20260112_GP.zip
-Location: environment variable OLPREP_FMZK, otherwise <cache>/fmzk/FMZK_WIEN_GP.gpkg.
+Location: environment variable OLPREP_FMZK, otherwise <cache>/fmzk/FMZK_WIEN_GP.gpkg. Without
+the file (cloud) the polygons come from our own 1 km tiles in the data storage
+(quellen/datenablage.py), built monthly by olprep.aufbereitung.fmzk_kacheln:
+    fmzk/aktuell.json                         manifest: date, folder, tiles
+    fmzk/<date>/k/<ix>_<iy>.json.gz           [[id, F_KLASSE, KLASSE_SUB, WKB base64], ...]
 See documentation/datenquellen.md.
 
 The GeoPackage is read with sqlite3 and its R-tree index (no GDAL vector driver needed).
@@ -14,6 +18,9 @@ segments deviating at most MAX_DEVIATION_M from the arc.
 
 from __future__ import annotations
 
+import base64
+import gzip
+import json
 import math
 import os
 import sqlite3
@@ -24,6 +31,7 @@ from pathlib import Path
 import shapely
 from shapely.geometry import Polygon
 
+from .datenablage import ablage
 from .netz import CACHE_DIR
 
 URL = "https://www.wien.gv.at/ma41datenviewer/downloads/Wien/FMZK/FMZK_WIEN_20260112_GP.zip"
@@ -34,8 +42,14 @@ def gpkg_path() -> Path:
     return Path(os.environ.get("OLPREP_FMZK", CACHE_DIR / "fmzk" / "FMZK_WIEN_GP.gpkg"))
 
 
+KACHEL_M = 1000
+
+
 def available() -> bool:
-    return gpkg_path().is_file()
+    if gpkg_path().is_file():
+        return True
+    a = ablage()
+    return a is not None and a.lesen("fmzk/aktuell.json") is not None
 
 
 @dataclass
@@ -43,26 +57,61 @@ class Flaeche:
     klasse: int            # F_KLASSE, land use class (see verarbeitung/fmzk.py)
     sub: int | None        # KLASSE_SUB, use of the ground below overlapping areas
     geom: Polygon          # EPSG:31256
+    id: int = 0            # row id in the GeoPackage (a polygon can be in several tiles)
 
 
 def flaechen(bounds: tuple[float, float, float, float], path: Path | None = None) -> list[Flaeche]:
     """All FMZK polygons whose bounding box touches bounds (EPSG:31256)."""
-    con = sqlite3.connect(f"file:{(path or gpkg_path()).as_posix()}?mode=ro", uri=True)
+    path = path or gpkg_path()
+    if path.is_file():
+        return _aus_gpkg(bounds, path)
+    return _aus_kacheln(bounds)
+
+
+def _aus_gpkg(bounds, path: Path) -> list[Flaeche]:
+    con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
     try:
         (table,) = con.execute("select table_name from gpkg_contents where data_type = 'features'").fetchone()
         xmin, ymin, xmax, ymax = bounds
         rows = con.execute(
-            f'select f.F_KLASSE, f.KLASSE_SUB, f.geom from "{table}" f '
+            f'select f.id, f.F_KLASSE, f.KLASSE_SUB, f.geom from "{table}" f '
             f'join "rtree_{table}_geom" r on f.id = r.id '
             "where r.maxx >= ? and r.minx <= ? and r.maxy >= ? and r.miny <= ?",
             (xmin, xmax, ymin, ymax)).fetchall()
     finally:
         con.close()
     out = []
-    for klasse, sub, blob in rows:
+    for fid, klasse, sub, blob in rows:
         geom = gpkg_geometry(blob)
         if geom is not None and not geom.is_empty:
-            out.append(Flaeche(int(klasse), int(sub) if sub else None, geom))
+            out.append(Flaeche(int(klasse), int(sub) if sub else None, geom, int(fid)))
+    return out
+
+
+def kacheln(bounds) -> list[tuple[int, int]]:
+    xmin, ymin, xmax, ymax = bounds
+    return [(x, y) for x in range(math.floor(xmin / KACHEL_M), math.floor(xmax / KACHEL_M) + 1)
+            for y in range(math.floor(ymin / KACHEL_M), math.floor(ymax / KACHEL_M) + 1)]
+
+
+def _aus_kacheln(bounds) -> list[Flaeche]:
+    a = ablage()
+    manifest = json.loads(a.lesen("fmzk/aktuell.json"))
+    vorhanden = set(manifest["kacheln"])
+    xmin, ymin, xmax, ymax = bounds
+    gesehen, out = set(), []
+    for ix, iy in kacheln(bounds):
+        name = f"{ix}_{iy}"
+        if name not in vorhanden:
+            continue
+        for fid, klasse, sub, wkb in json.loads(gzip.decompress(a.lesen(f"{manifest['ordner']}/k/{name}.json.gz"))):
+            if fid in gesehen:
+                continue
+            geom = shapely.from_wkb(base64.b64decode(wkb))
+            bx0, by0, bx1, by1 = geom.bounds
+            if bx1 >= xmin and bx0 <= xmax and by1 >= ymin and by0 <= ymax:
+                gesehen.add(fid)
+                out.append(Flaeche(klasse, sub, geom, fid))
     return out
 
 

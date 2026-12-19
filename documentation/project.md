@@ -799,6 +799,31 @@ Projektübersicht → Link bei GitHub und API).
 - Kosten: erwartet 0 € (Scheduler: 3 Zeitpläne frei; Cloud Run, Firestore im freien
   Kontingent), schlimmstenfalls etwa 1 € im Monat.
 
+### Eigene Datenkopien (2026-12-19)
+
+Entscheidung der*des Benutzer*in nach dem Monitoring: Stadt Wien und BEV wie bisher direkt
+nutzen (ihre Ausfälle waren einmalig bzw. Wartung). Für Overpass, das kaum erreichbar war, und
+für die Flächen-Mehrzweckkarte (1,6 GB) eigene Kopien in Cloud Storage, **monatlich**
+aktualisiert (einmal im Monat reicht, in einem Kartenausschnitt ändert sich wenig). Kein eigener
+Overpass-Server (Raspberry Pi mit USB-Stick: Abnutzung, Heimnetz von außen offen; Firebase kann
+keine Datenbankserver betreiben, eine virtuelle Maschine kostet ab etwa 15 € im Monat).
+
+- `quellen/datenablage.py`: Ordner lokal (`cache/daten`), Bucket `ol-karten-prep-daten` in der
+  Cloud (`OLPREP_DATEN_BUCKET`).
+- OSM: `aufbereitung/osm_kacheln.py` (Bau, pyosmium) und `quellen/osm_kacheln.py` (Lesen);
+  `quellen/osm.py` fragt zuerst die Kacheln, dann Overpass, dann (nur lokal) die OSM-API.
+- FMZK: `aufbereitung/fmzk_kacheln.py` (nur wenn sich die Datei der Stadt geändert hat) und
+  `quellen/wien_fmzk.py` (GeoPackage lokal, sonst Kacheln).
+- Job `olprep-aufbereitung` (`api/aufbereitung.py`, 8 GiB, bis 3 h), Zeitplan
+  `olprep-aufbereitung-monatlich` am 1. um 03:00 (`deploy/daten.ps1`). Alte OSM-Stände
+  löscht eine Regel nach 70 Tagen.
+- Kosten: im kostenlosen Kontingent (ein Lauf von etwa 30–60 Minuten pro Monat), Speicher
+  etwa 2 GB (wenige Cent im Monat).
+- Tests: `tests/test_kacheln.py` (kleine selbst erzeugte OSM-Datei durch die ganze Kette).
+  In allen Tests ist die Datenablage abgeschaltet (`tests/conftest.py`).
+- Befund 2026-12-19: Ist der BEV-Server weg, scheitert jede Karte (Schummerung und Höhenlinien
+  außerhalb Wiens). Ein BEV-Ausfall von über 12 Stunden kam im Monitoring vor.
+
 ## Offene Fragen
 
 - Höhenbezug: Fertige Wiener Linien liegen auf ganzen Metern über Wiener Null, selbst

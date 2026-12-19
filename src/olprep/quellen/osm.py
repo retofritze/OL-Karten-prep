@@ -1,5 +1,8 @@
 """OpenStreetMap data for a map area, in Overpass "out geom" form (elements with geometry).
 
+First choice since 2026-12-19: our own monthly tiles of the Geofabrik extract of Austria
+(quellen/osm_kacheln.py), because the public Overpass servers were mostly unreachable.
+Outside Austria, or without tiles, the online services are used.
 Overpass is the intended service for read-only use. Several public servers are tried in
 order (the main one was down on 2026-11-02 and 2026-11-29). Locally, the OSM editing API is
 a last fallback for the small map areas; on the public website it is not allowed.
@@ -13,6 +16,8 @@ from typing import Callable
 
 import requests
 
+from . import osm_kacheln
+from .datenablage import ablage
 from .netz import USER_AGENT
 
 # Public Overpass servers, tried in this order (checked 2026-11-29, datenquellen.md):
@@ -48,6 +53,16 @@ def download(bbox_wgs84: tuple[float, float, float, float], keys: list[str],
     wanted(tags): whether an object is used at all; only needed by the fallback to
     complete multipolygons that reach outside the area.
     """
+    a = ablage()
+    if a is not None:
+        try:
+            data = osm_kacheln.laden(bbox_wgs84, keys, a)
+        except Exception as err:           # storage trouble must not stop the map: use the services
+            print(f"  Eigene OSM-Kacheln nicht lesbar ({type(err).__name__}: {err}), frage Overpass")
+            data = None
+        if data is not None:
+            print(f"  OpenStreetMap aus eigenen Kacheln geladen (Geofabrik-Auszug, Stand {data['stand']})")
+            return data
     try:
         data = _overpass(bbox_wgs84, keys)
     except (requests.RequestException, ValueError) as err:

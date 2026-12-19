@@ -41,7 +41,7 @@ class FalscheSitzung:
             return Antwort(inhalt=b"\xff\xd8\xff\xe0 JPEG")
         if "daten/geo" in url:
             return Antwort(inhalt=b'{"type":"FeatureCollection","features":[{"type":"Feature"}]}')
-        if url.endswith(".zip"):
+        if url.endswith((".zip", ".pbf")):
             return Antwort(kopf={"content-length": "639985266"})
         if url.endswith(".tif"):
             return Antwort(206, b"II+\x00\x08\x00rest")

@@ -23,8 +23,16 @@ Write-Host "== Job $JOB (baut eine Karte; 4 GB gemessen: Spitze 1,7 GB + Dateien
 gcloud run jobs deploy $JOB --image $IMAGE --region $REGION --project $PROJEKT `
     --service-account $SA --memory 4Gi --cpu 2 --task-timeout 30m --max-retries 0 `
     --command python --args="-m,api.job" `
-    --set-env-vars "OLPREP_BUCKET=$BUCKET"
+    --set-env-vars "OLPREP_BUCKET=$BUCKET,OLPREP_DATEN_BUCKET=$DATEN_BUCKET"
 Pruefen "Job"
+
+Write-Host "== Job $AUFBEREITUNG (monatlich: OSM-Kacheln aus Geofabrik, FMZK-Kacheln)"
+# /tmp is memory on Cloud Run: extract 0.8 GB + node locations + GeoPackage 1.6 GB
+gcloud run jobs deploy $AUFBEREITUNG --image $IMAGE --region $REGION --project $PROJEKT `
+    --service-account $SA --memory 8Gi --cpu 2 --task-timeout 3h --max-retries 1 `
+    --command python --args="-m,api.aufbereitung" `
+    --set-env-vars "OLPREP_DATEN_BUCKET=$DATEN_BUCKET"
+Pruefen "Job Aufbereitung"
 # the API service may start the job with its own AUFTRAG_ID
 gcloud run jobs add-iam-policy-binding $JOB --region $REGION --project $PROJEKT `
     --member="serviceAccount:$SA" --role="roles/run.jobsExecutorWithOverrides" | Out-Null
@@ -34,7 +42,7 @@ Write-Host "== Service $SERVICE (API, öffentlich)"
 gcloud run deploy $SERVICE --image $IMAGE --region $REGION --project $PROJEKT `
     --service-account $SA --allow-unauthenticated --memory 1Gi --cpu 1 `
     --min-instances 0 --max-instances 2 `
-    --set-env-vars "OLPREP_BETRIEB=cloud,OLPREP_PROJEKT=$PROJEKT,OLPREP_REGION=$REGION,OLPREP_JOB=$JOB,OLPREP_BUCKET=$BUCKET,OLPREP_PRUEF_KONTO=$SA"
+    --set-env-vars "OLPREP_BETRIEB=cloud,OLPREP_PROJEKT=$PROJEKT,OLPREP_REGION=$REGION,OLPREP_JOB=$JOB,OLPREP_BUCKET=$BUCKET,OLPREP_PRUEF_KONTO=$SA,OLPREP_DATEN_BUCKET=$DATEN_BUCKET"
 Pruefen "Service"
 
 Write-Host "== Firebase Hosting und Firestore-Regeln"

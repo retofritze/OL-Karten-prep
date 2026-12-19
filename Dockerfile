@@ -1,6 +1,7 @@
 # One image for both Cloud Run parts (see deploy/hochladen.ps1):
 #   service olprep-api      : uvicorn api.main:app        (default command below)
 #   job     olprep-auftrag  : python -m api.job           (command set when deploying the job)
+#   job     olprep-aufbereitung : python -m api.aufbereitung (monthly OSM and FMZK tiles)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -23,7 +24,7 @@ COPY api ./api
 ENV PYTHONPATH=/app/src
 
 # fail the build (not the start in the cloud) if a module cannot be imported
-RUN python -c "import rasterio, pyproj, olprep.auftrag, api.main, api.job, api.cloud; \
+RUN python -c "import rasterio, pyproj, osmium, olprep.auftrag, api.main, api.job, api.cloud, api.aufbereitung; \
 from google.cloud import firestore, storage, run_v2; print('imports ok', rasterio.__gdal_version__)"
 
 CMD exec uvicorn api.main:app --host 0.0.0.0 --port ${PORT:-8080}
