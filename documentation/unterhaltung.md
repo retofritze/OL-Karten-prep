@@ -1908,3 +1908,25 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
   - FMZK: dieselben 6868 Flächen wie das GeoPackage, in 0,5 s.
 - **Tests:** 8 neue Tests für die Kacheln. In allen Tests ist die lokale Datenablage abgeschaltet, damit sie nicht vom Inhalt von `cache/daten` abhängen. Alle 141 schnellen Tests bestehen.
 - **Referenzkarten-Test:** nicht möglich, weil der BEV-Server seit gestern Abend nicht erreichbar ist. Damit scheitert derzeit auch jede Karte, lokal wie online.
+
+## 62 · 2026-12-19 · Vorabprüfung der Server, Karten ohne einzelne Datenquelle, Upload
+
+### Prompt
+
+> Ja, lade hoch und richte die Datenkopien ein. baue außerdem die Möglichkeit ein, dass wenn ein server ausfällt (wie z.b. der von BEV), man die karte ohne die daten von dem server erstellen kann (wie bis jetzt bei OSM). Baue in den Code ein, dass jedesmal vor beginn der erstellung der Karte geprüft wird, ob alle server erreichbar sind, damit man die Meldunn
+>
+> Ja, lade hoch. Baue außerdem die Möglichkeit ein, dass man, wenn ein server ausfällt (wie z.b. der von BEV), die Karte ohne die Daten von dem jeweiligen Server erstellen kann (wie bis jetzt bei OSM). Baue in den Code ein, dass jedesmal vor beginn der Erstellung der Karte geprüft wird, ob alle Server erreichbar sind, damit man die Fehlermeldung früher bekommt und wir unseren Server nicht zu sehr belasten mit dem doppeltem Kartenerstellen.
+
+### Ergebnis
+
+- **Karte ohne einzelne Datenquelle:** Neue Einstellungen `orthofoto` und `gelaende`, wie bisher `osm`.
+  - Ohne Geländemodell gibt es keine Schummerung. Höhenlinien gibt es dann nur in Wien, mit den fertigen Linien der Stadt bei ganzen Metern.
+  - `QUELLEN.txt` vermerkt, was fehlt.
+- **Vorabprüfung:** Vor jedem Auftrag prüft die API nur die Server, die er braucht, gleichzeitig und mit kurzen Zeitlimits.
+  - Fällt einer aus, startet kein Kartenauftrag. Die Website zeigt die Meldung und den Knopf „Ohne … erstellen“.
+  - Fällt ein Server erst während der Erstellung aus, gibt es denselben Knopf.
+- **Am echten BEV-Ausfall geprüft:** Die Meldung kam nach 5 s, der Knopf funktioniert, und die Karte ohne Geländemodell wurde fertig.
+- **Nebenbei behoben:**
+  - Ein Ausfall des Stadt-Wien-Dienstes ließ die Höhenlinien abbrechen, statt auf das Geländemodell auszuweichen.
+  - Ohne Bilder wurde der Kartenordner nicht angelegt.
+- **Tests:** 11 neue Tests, alle 152 schnellen Tests bestehen.

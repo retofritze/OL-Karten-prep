@@ -824,6 +824,32 @@ keine Datenbankserver betreiben, eine virtuelle Maschine kostet ab etwa 15 € i
 - Befund 2026-12-19: Ist der BEV-Server weg, scheitert jede Karte (Schummerung und Höhenlinien
   außerhalb Wiens). Ein BEV-Ausfall von über 12 Stunden kam im Monitoring vor.
 
+### Vorabprüfung und Karten ohne einzelne Datenquelle (2026-12-19)
+
+Vorgabe der*des Benutzer*in: Fällt ein Server aus (z. B. BEV), soll man die Karte ohne seine
+Daten erstellen können, wie bisher bei OpenStreetMap; vor jeder Karte wird geprüft, ob die
+Server erreichbar sind, damit die Meldung früher kommt und kein Auftrag zweimal läuft.
+
+- Neue Auftragsfelder `orthofoto` und `gelaende` (wie `osm`, Standard `true`). Ohne
+  Geländemodell: keine Schummerung, Höhenlinien nur aus den fertigen Linien der Stadt Wien
+  (ganze Meter), sonst keine; `QUELLEN.txt` sagt, was fehlt.
+- `olprep/erreichbarkeit.py`: prüft vor dem Start nur, was der Auftrag braucht, parallel, mit
+  kurzen Zeitlimits: Orthofoto-Kachel in der Bereichsmitte (Wien, sonst basemap.at), die ersten
+  Bytes der BEV-Kacheln, OSM nur wenn die eigenen Kacheln den Bereich nicht abdecken (dann
+  Overpass, lokal auch die OSM-API). Nicht geprüft: Stadt-Wien-WFS (Höhenlinien weichen aufs
+  Geländemodell aus) und die eigene Datenablage.
+- API: `POST /api/v1/auftraege` antwortet 503 mit `fehlercode` `quellen_nicht_erreichbar` und
+  `nicht_erreichbar` = {Quelle: Grund}, ohne einen Job zu starten (gemessen bei BEV-Ausfall:
+  5 s). Fällt ein Server erst während der Erstellung aus: `fehlercode`
+  `<quelle>_nicht_erreichbar` (`orthofoto`, `gelaende`, `osm`).
+- Website: in beiden Fällen der Knopf „Ohne … erstellen“ mit denselben Einstellungen.
+- Nebenbei behoben: Ein Ausfall des Stadt-Wien-WFS bei der Wien-Prüfung ließ die Höhenlinien
+  abbrechen statt auf das Geländemodell auszuweichen; ohne Bilder wurde der Kartenordner nicht
+  angelegt.
+- Tests: `tests/test_erreichbarkeit.py` (11, ohne Internet); in allen anderen Tests gelten die
+  Server als erreichbar (`tests/conftest.py`). Am echten BEV-Ausfall (2026-12-19) lokal geprüft:
+  Meldung nach 5 s, Knopf, Karte ohne Geländemodell fertig.
+
 ## Offene Fragen
 
 - Höhenbezug: Fertige Wiener Linien liegen auf ganzen Metern über Wiener Null, selbst

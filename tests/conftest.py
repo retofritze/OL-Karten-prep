@@ -19,3 +19,11 @@ def keine_eigenen_datenkopien(monkeypatch):
     no data storage unless a test sets its own (tests/test_kacheln.py)."""
     from olprep.quellen import datenablage
     monkeypatch.setattr(datenablage, "_ablage", [None])
+
+
+@pytest.fixture(autouse=True)
+def server_erreichbar(monkeypatch):
+    """The API checks the servers before each job (olprep.erreichbarkeit); in tests they all
+    count as up, unless a test replaces this (tests/test_erreichbarkeit.py)."""
+    from olprep import erreichbarkeit
+    monkeypatch.setattr(erreichbarkeit, "pruefen", lambda auftrag, session=None: {})

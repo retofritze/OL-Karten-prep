@@ -18,7 +18,7 @@ import requests
 
 from . import osm_kacheln
 from .datenablage import ablage
-from .netz import USER_AGENT
+from .netz import USER_AGENT, QuelleNichtErreichbar
 
 # Public Overpass servers, tried in this order (checked 2026-11-29, datenquellen.md):
 # private.coffee: Austrian non-profit, free, no rate limit, use in projects explicitly allowed;
@@ -36,8 +36,11 @@ SERVER_ZEIT_S = 60              # per server (normal answers take 5-30 s); the l
 OSM_API = "https://api.openstreetmap.org/api/0.6"
 
 
-class OsmNichtErreichbar(RuntimeError):
+class OsmNichtErreichbar(QuelleNichtErreichbar):
     """Overpass is down and the OSM API fallback is not allowed (public website)."""
+
+    def __init__(self, text: str | None = None):
+        super().__init__("osm", text)
 
 
 def api_fallback_allowed() -> bool:

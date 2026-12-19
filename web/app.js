@@ -34,7 +34,12 @@ const zustand = {
   bereich: null,                            // [west, south, east, north] in degrees
   werkzeug: "verschieben", hintergrund: "karte", zentrum: null, zoom: null,
   aequidistanz: null, zaehlfaktor: 5, name: "", osm: true,
+  orthofoto: true, gelaende: true,          // set to false only when their server is down
 };
+
+// data sources that can be left out when their server is down (API fields of the same name)
+const QUELLEN_NAMEN = { orthofoto: "Orthofoto", gelaende: "Geländemodell (BEV)", osm: "OpenStreetMap" };
+const aufzaehlung = (namen) => namen.length < 2 ? namen.join("") : namen.slice(0, -1).join(", ") + " und " + namen.at(-1);
 
 const $ = (sel) => document.querySelector(sel);
 const zahl = (n, stellen = 0) => n.toLocaleString("de-AT", { minimumFractionDigits: stellen, maximumFractionDigits: stellen });
@@ -365,6 +370,7 @@ function auftragsDaten() {
     name: zustand.name, bbox: zustand.bereich, massstab: zustand.massstab, symbolsatz: zustand.symbolsatz,
     aequidistanz: zustand.aequidistanz, zaehlkurve: zustand.aequidistanz * zustand.zaehlfaktor,
     osm: zustand.osm && !OHNE_OSM.has(zustand.symbolsatz),
+    orthofoto: zustand.orthofoto, gelaende: zustand.gelaende,
   };
 }
 
@@ -378,6 +384,8 @@ function baueUebersicht() {
     ["Bereich", `${km(w)} × ${km(h)}`],
     ["Höhenlinien", `${meter(d.aequidistanz)}, Zählkurve alle ${meter(d.zaehlkurve)}`],
     ["OpenStreetMap", d.osm ? "ja" : "nein"],
+    ...(d.orthofoto ? [] : [["Orthofoto", "nein (Server nicht erreichbar)"]]),
+    ...(d.gelaende ? [] : [["Geländemodell", "nein (keine Schummerung; Höhenlinien nur in Wien bei ganzen Metern)"]]),
     ["Name", d.name],
   ];
   $("#uebersicht").replaceChildren(...zeilen.flatMap(([k, v]) => {
@@ -396,21 +404,38 @@ async function bestelle(daten) {          // POST a job; returns its id or throw
     throw new Error("Keine Verbindung zum Server. Bitte später noch einmal versuchen.");
   }
   const antwort = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(antwort.fehler || `Der Server hat mit ${r.status} geantwortet.`);
+  if (!r.ok) {
+    const fehler = new Error(antwort.fehler || `Der Server hat mit ${r.status} geantwortet.`);
+    // checked before the start: these servers are down, the map can be built without them
+    if (antwort.fehlercode === "quellen_nicht_erreichbar") fehler.ohne = Object.keys(antwort.nicht_erreichbar || {});
+    throw fehler;
+  }
   speicherAuftrag({ id: antwort.id, name: antwort.name });
   return antwort.id;
 }
 
 async function erstelleAuftrag() {
   const knopf = $("#weiter"), fehler = $("#anlegen-fehler");
-  knopf.disabled = true; fehler.hidden = true;
+  knopf.disabled = true; fehler.hidden = true; $("#anlegen-ohne-reihe").hidden = true;
   try {
     gehe("auftrag-" + await bestelle(auftragsDaten()));
   } catch (e) {
     fehler.textContent = e.message; fehler.hidden = false;
     knopf.disabled = false;
+    if (e.ohne?.length) {
+      anlegenOhne = e.ohne;
+      $("#anlegen-ohne").textContent = `Ohne ${aufzaehlung(e.ohne.map((k) => QUELLEN_NAMEN[k]))} erstellen`;
+      $("#anlegen-ohne-reihe").hidden = false;
+    }
   }
 }
+
+let anlegenOhne = [];                       // sources found down by the check before the start
+$("#anlegen-ohne").addEventListener("click", () => {
+  for (const k of anlegenOhne) zustand[k] = false;
+  baueUebersicht();
+  erstelleAuftrag();
+});
 
 /* ---------------- waiting page and download ---------------- */
 
@@ -436,9 +461,11 @@ function starteWarteseite(id) {
       if (s.status === "fertig") return zeigeFertig(id, s);
       if (s.status === "fehler") {
         zeigeMisserfolg("Das hat leider nicht geklappt", s.fehler, s.fortschritt);
-        // OpenStreetMap was down: offer the same map without OSM, no need to enter everything again
-        if (s.fehlercode === "osm_nicht_erreichbar" && s.einstellungen?.osm) {
-          ohneOsm = { ...s.einstellungen, osm: false };
+        // a data server was down: offer the same map without its data, no need to enter everything again
+        const quelle = /^(osm|gelaende|orthofoto)_nicht_erreichbar$/.exec(s.fehlercode || "")?.[1];
+        if (quelle && s.einstellungen?.[quelle]) {
+          ohneOsm = { ...s.einstellungen, [quelle]: false };
+          $("#ohne-osm").textContent = `Ohne ${QUELLEN_NAMEN[quelle]} erstellen`;
           $("#ohne-osm").hidden = false;
         }
         return;
@@ -466,7 +493,7 @@ function zeigeFertig(id, s) {
   $("#fertig").hidden = false;
 }
 
-let ohneOsm = null;                        // settings for "build it without OpenStreetMap"
+let ohneOsm = null;                        // settings for "build it without <the source that was down>"
 
 $("#ohne-osm").addEventListener("click", async () => {
   const knopf = $("#ohne-osm");
@@ -554,7 +581,8 @@ function gespeicherterAuftrag() { try { return JSON.parse(localStorage.getItem("
 
 function zuruecksetzen() {
   Object.assign(zustand, { symbolsatz: null, massstab: null, bereich: null, aequidistanz: null,
-                           zaehlfaktor: 5, name: "", osm: true, werkzeug: "verschieben" });
+                           zaehlfaktor: 5, name: "", osm: true, orthofoto: true, gelaende: true,
+                           werkzeug: "verschieben" });
 }
 
 async function ladeSymbolsaetze() {

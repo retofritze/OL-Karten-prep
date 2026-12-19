@@ -24,6 +24,7 @@ from .ausgabe.kartenordner import DATA_DIR, sources_text, write_zip
 from .ausgabe.omap import OmapDocument
 from .quellen import osm as osm_quelle
 from .quellen import wien, wien_fmzk
+from .quellen.netz import QuelleNichtErreichbar
 from .quellen.orthofoto import WIEN, orthofoto
 from .ressourcen import CRT_FILES, SYMBOL_SETS, SYMBOLSATZ_TITEL, default_symbol_set, symbol_set_file
 from .verarbeitung import fmzk
@@ -60,6 +61,8 @@ class Auftrag:
     aequidistanz: float | None = None               # contour interval in m; default 2.5 (sprint) or 5
     zaehlkurve: float | None = None                 # index contour interval in m; default 5 × aequidistanz
     osm: bool = True                                # import OpenStreetMap objects
+    orthofoto: bool = True                          # orthophoto template (left out when its server is down)
+    gelaende: bool = True                           # BEV terrain model: hillshade, computed contours
 
     def geprueft(self) -> Auftrag:
         """Checked settings with all defaults filled in. Raises Eingabefehler."""
@@ -103,7 +106,8 @@ class Auftrag:
             raise Eingabefehler(f"Zählkurvenabstand {zaehlkurve:g} m ist kein Vielfaches von {aequidistanz:g} m")
 
         return replace(self, bbox=(west, south, east, north), symbolsatz=symbolsatz,
-                       aequidistanz=aequidistanz, zaehlkurve=zaehlkurve, osm=bool(self.osm))
+                       aequidistanz=aequidistanz, zaehlkurve=zaehlkurve, osm=bool(self.osm),
+                       orthofoto=bool(self.orthofoto), gelaende=bool(self.gelaende))
 
 
 @dataclass
@@ -148,21 +152,32 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
     doc.set_georeferencing(g)
 
     data_dir = out_dir / DATA_DIR
-    melde("Orthofoto laden", 5)
-    ortho = data_dir / "orthofoto.jpg"
-    foto = orthofoto(epsg, area, resolution=a.massstab * PIXEL_MM / 1000)
-    save_jpg(foto.image, foto.transform, epsg, ortho)
-    print(f"  Orthofoto {foto.resolution * 100:.0f} cm/Pixel -> {ortho.name}")
-    doc.add_georeferenced_image(ortho, out_dir)
+    data_dir.mkdir(parents=True, exist_ok=True)     # also without images (sources left out)
+    # data sources used (texts in ausgabe/kartenordner.py)
+    quellen: set[str] = set()
+    foto = None
+    if a.orthofoto:
+        melde("Orthofoto laden", 5)
+        ortho = data_dir / "orthofoto.jpg"
+        try:
+            foto = orthofoto(epsg, area, resolution=a.massstab * PIXEL_MM / 1000)
+        except requests.RequestException as err:
+            raise QuelleNichtErreichbar("orthofoto") from err
+        save_jpg(foto.image, foto.transform, epsg, ortho)
+        print(f"  Orthofoto {foto.resolution * 100:.0f} cm/Pixel -> {ortho.name}")
+        doc.add_georeferenced_image(ortho, out_dir)
+        quellen.add("wien_orthofoto" if foto.source.key == WIEN.key else "basemap")
 
-    melde("Geländemodell laden, Schummerung berechnen", 40)
-    shade = data_dir / "schummerung.jpg"
-    save_jpg(*hillshade(epsg, area), epsg, shade)
-    print(f"  Schummerung 1 m/Pixel -> {shade.name}")
-    doc.add_georeferenced_image(shade, out_dir, visible=False)    # would hide the orthophoto
+    if a.gelaende:
+        melde("Geländemodell laden, Schummerung berechnen", 40)
+        shade = data_dir / "schummerung.jpg"
+        save_jpg(*hillshade(epsg, area), epsg, shade)
+        print(f"  Schummerung 1 m/Pixel -> {shade.name}")
+        doc.add_georeferenced_image(shade, out_dir, visible=foto is None)   # would hide the orthophoto
+        quellen.add("bev")
 
     melde("Höhenlinien berechnen", 55)
-    cont = contours(epsg, area, a.aequidistanz, a.zaehlkurve, a.massstab)
+    cont = contours(epsg, area, a.aequidistanz, a.zaehlkurve, a.massstab, gelaende=a.gelaende)
     for c in cont.contours:
         coords = list(c.line.coords)
         closed = c.line.is_ring
@@ -171,8 +186,6 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         if len(points) >= 2:
             doc.add_line("102" if c.index else "101", points, closed=closed)
 
-    # data sources used (texts in ausgabe/kartenordner.py); the hillshade always comes from BEV
-    quellen = {"wien_orthofoto" if foto.source.key == WIEN.key else "basemap", "bev"}
     if cont.quelle == "wien":
         quellen.add("wien_hoehenlinien")
 
@@ -231,8 +244,10 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         f"Koordinatensystem {gk_name(epsg)}, Deklination {g.declination}° "
         f"(World Magnetic Model, Stichtag ist das Erstellungsdatum)",
         cont.note,
-        "Schummerung (Vorlage, anfangs ausgeblendet): aus dem Geländemodell des Bundesamts für "
-        "Eich- und Vermessungswesen, Licht von Nordwesten.",
+        *([f"Schummerung (Vorlage{', anfangs ausgeblendet' if a.orthofoto else ''}): aus dem "
+           "Geländemodell des Bundesamts für Eich- und Vermessungswesen, Licht von Nordwesten."] if a.gelaende else
+          ["Schummerung: nicht erstellt (Karte ohne Geländemodell)."]),
+        *([] if a.orthofoto else ["Orthofoto: nicht geladen (Karte ohne Orthofoto)."]),
         *([fmzk_note] if fmzk_note else []),
         osm_note,
     ], quellen, hoehenlinien_aus_bev=cont.quelle == "bev")

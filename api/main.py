@@ -58,6 +58,10 @@ class AuftragEingabe(BaseModel):
     zaehlkurve: float | None = Field(None, description="Abstand der Zählkurven in m, Vielfaches der Äquidistanz; "
                                                        "Standard 5 × Äquidistanz")
     osm: bool = Field(True, description="OpenStreetMap-Objekte (Gebäude, Wege, Zäune …) übernehmen")
+    orthofoto: bool = Field(True, description="Orthofoto als Vorlage laden (false, wenn sein Server ausfällt)")
+    gelaende: bool = Field(True, description="Geländemodell des BEV verwenden: Schummerung und berechnete "
+                                             "Höhenlinien (false, wenn sein Server ausfällt; in Wien gibt es "
+                                             "dann trotzdem die fertigen Höhenlinien der Stadt)")
 
 
 class AuftragStatus(BaseModel):
@@ -69,7 +73,8 @@ class AuftragStatus(BaseModel):
     fehler: str | None = Field(None, description="Nur bei status „fehler“: was schiefgegangen ist")
     fehlercode: str | None = Field(
         None, description="Nur bei status „fehler“: Art des Fehlers für Programme, z. B. "
-                          "„osm_nicht_erreichbar“ (dann lässt sich der Auftrag mit osm=false neu anlegen)")
+                          "„osm_nicht_erreichbar“, „gelaende_nicht_erreichbar“, „orthofoto_nicht_erreichbar“ "
+                          "(dann lässt sich der Auftrag mit osm, gelaende bzw. orthofoto = false neu anlegen)")
     einstellungen: AuftragEingabe = Field(description="Die geprüften Einstellungen des Auftrags "
                                                       "(mit eingesetzten Standardwerten)")
     abrufbar_bis: datetime | None = Field(
@@ -87,6 +92,14 @@ class Fehler(BaseModel):
     fehler: str
 
 
+class QuellenFehler(BaseModel):
+    fehler: str
+    fehlercode: Literal["quellen_nicht_erreichbar"] = "quellen_nicht_erreichbar"
+    nicht_erreichbar: dict[str, str] = Field(
+        description="Ausgefallene Datenquellen (orthofoto, gelaende, osm) mit kurzem Grund; der Auftrag lässt "
+                    "sich ohne sie anlegen, indem man die gleichnamigen Felder auf false setzt")
+
+
 class UTF8JSONResponse(JSONResponse):
     """JSON with explicit charset: Windows PowerShell 5.1 otherwise decodes umlauts as Latin-1."""
     media_type = "application/json; charset=utf-8"
@@ -96,7 +109,8 @@ def _status(e: Eintrag, aufbewahrung: timedelta | None) -> AuftragStatus:
     bis = e.fertig_um + aufbewahrung if e.fertig_um and aufbewahrung else None
     a = e.auftrag
     einstellungen = AuftragEingabe(name=a.name, bbox=list(a.bbox), massstab=a.massstab, symbolsatz=a.symbolsatz,
-                                   aequidistanz=a.aequidistanz, zaehlkurve=a.zaehlkurve, osm=a.osm)
+                                   aequidistanz=a.aequidistanz, zaehlkurve=a.zaehlkurve, osm=a.osm,
+                                   orthofoto=a.orthofoto, gelaende=a.gelaende)
     return AuftragStatus(id=e.id, name=a.name, status=e.status, fortschritt=e.fortschritt, schritt=e.schritt,
                          fehler=e.fehler, fehlercode=e.fehlercode, einstellungen=einstellungen, abrufbar_bis=bis)
 
@@ -138,10 +152,16 @@ def _scheduler_erlaubt(request: Request) -> bool:
     return info.get("email") == konto and bool(info.get("email_verified"))
 
 
-def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None) -> FastAPI:
+def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabpruefung=None) -> FastAPI:
     """verwaltung: Auftragsverwaltung (local) or CloudAuftragsverwaltung; default from environment.
-    messspeicher, pruefung_erlaubt: storage and access check of the server monitoring."""
+    messspeicher, pruefung_erlaubt: storage and access check of the server monitoring.
+    vorabpruefung(auftrag) -> {source: reason}: are the servers of a new job up (olprep.erreichbarkeit)."""
     verwaltung = verwaltung or _verwaltung_aus_umgebung()
+    if vorabpruefung is None:
+        from olprep import erreichbarkeit
+
+        def vorabpruefung(a):               # looked up at call time (tests replace it)
+            return erreichbarkeit.pruefen(a)
     pruefung_erlaubt = pruefung_erlaubt or _scheduler_erlaubt
     speicher_holen = (lambda: messspeicher) if messspeicher else _einmal(_messspeicher_aus_umgebung)
     app = FastAPI(
@@ -177,12 +197,22 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None) -> Fas
     @app.post(f"{PREFIX}/auftraege", status_code=202, response_model=AuftragStatus, tags=["Aufträge"],
               summary="Neuen Kartenauftrag anlegen",
               responses={422: {"model": Fehler, "description": "Eingabe ungültig"},
-                         429: {"model": Fehler, "description": "Zu viele Aufträge gleichzeitig"}})
+                         429: {"model": Fehler, "description": "Zu viele Aufträge gleichzeitig"},
+                         503: {"model": QuellenFehler, "description": "Ein benötigter Datendienst antwortet "
+                               "gerade nicht (vor dem Start geprüft); ohne ihn neu anlegen oder später"}})
     def auftrag_anlegen(eingabe: AuftragEingabe):
+        auftrag = Auftrag(eingabe.name, tuple(eingabe.bbox), eingabe.massstab, eingabe.symbolsatz,
+                          eingabe.aequidistanz, eingabe.zaehlkurve, eingabe.osm, eingabe.orthofoto,
+                          eingabe.gelaende)
         try:
-            eintrag = verwaltung.anlegen(Auftrag(eingabe.name, tuple(eingabe.bbox), eingabe.massstab,
-                                                 eingabe.symbolsatz, eingabe.aequidistanz,
-                                                 eingabe.zaehlkurve, eingabe.osm))
+            # check the servers before a job is started: the user learns at once, and no job
+            # runs for minutes only to fail and be started a second time
+            ausgefallen = vorabpruefung(auftrag.geprueft())
+            if ausgefallen:
+                from olprep.erreichbarkeit import meldung
+                return UTF8JSONResponse(status_code=503, content=QuellenFehler(
+                    fehler=meldung(ausgefallen), nicht_erreichbar=ausgefallen).model_dump())
+            eintrag = verwaltung.anlegen(auftrag)
         except Eingabefehler as e:
             return _fehler(422, str(e))
         except Ausgelastet as e:

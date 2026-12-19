@@ -37,7 +37,7 @@ class Contour:
 @dataclass
 class ContourResult:
     contours: list[Contour]
-    quelle: str             # "wien" (ready-made lines) or "bev" (computed from the DTM)
+    quelle: str             # "wien" (ready-made lines), "bev" (computed from the DTM) or "keine"
     note: str               # how the lines were made, for QUELLEN.txt
 
 
@@ -47,13 +47,20 @@ def _is_multiple(value: float, step: float) -> bool:
 
 
 def contours(epsg: int, bounds: tuple[float, float, float, float], interval: float,
-             index_interval: float, scale: int) -> ContourResult:
+             index_interval: float, scale: int, gelaende: bool = True) -> ContourResult:
+    """gelaende=False: the BEV terrain model is left out (server down); then only the city's
+    ready-made lines can be used, otherwise the map has no contours."""
     whole_metres = float(interval).is_integer() and float(index_interval).is_integer()
-    if epsg == 31256 and whole_metres and wien.inside_vienna(bounds):
+    if epsg == 31256 and whole_metres:
         try:
-            return _wien(bounds, interval, index_interval, scale)
-        except (requests.RequestException, RuntimeError) as e:
-            print(f"  Wiener Höhenlinien nicht verfügbar ({e}), rechne selbst")
+            if wien.inside_vienna(bounds):
+                return _wien(bounds, interval, index_interval, scale)
+        except (requests.RequestException, RuntimeError, ValueError) as e:
+            # the city's service is down: compute the lines from the DTM instead of failing
+            print(f"  Wiener Höhenlinien nicht verfügbar ({type(e).__name__}), "
+                  + ("rechne selbst" if gelaende else "keine Höhenlinien"))
+    if not gelaende:
+        return ContourResult([], "keine", "Höhenlinien: nicht erstellt (Karte ohne Geländemodell).")
     return _from_dtm(epsg, bounds, interval, index_interval, scale)
 
 

@@ -55,6 +55,12 @@ def _schneidet(a, b) -> bool:
     return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
 
 
+def abgedeckt(bbox_wgs84: tuple[float, float, float, float], ablage: Ablage) -> bool:
+    """Whether our tiles exist and cover the whole area (then no online service is needed)."""
+    roh = ablage.lesen("osm/aktuell.json")
+    return roh is not None and shape(json.loads(roh)["gebiet"]).contains(box(*bbox_wgs84))
+
+
 def laden(bbox_wgs84: tuple[float, float, float, float], keys: list[str], ablage: Ablage) -> dict | None:
     """Objects with one of the keys in the area, or None if there are no tiles for it (no
     tiles built yet, or the area is not completely inside the extract)."""
