@@ -1930,3 +1930,35 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
   - Ein Ausfall des Stadt-Wien-Dienstes ließ die Höhenlinien abbrechen, statt auf das Geländemodell auszuweichen.
   - Ohne Bilder wurde der Kartenordner nicht angelegt.
 - **Tests:** 11 neue Tests, alle 152 schnellen Tests bestehen.
+
+## 63 · 2026-12-19 · Upload und Datenkopien in der Cloud
+
+### Prompt
+
+> Mach weiter.
+
+### Ergebnis
+
+- **Online (Version `12bb5fd`):** Vorabprüfung der Server und der Knopf „Ohne … erstellen“ für Orthofoto, Geländemodell (BEV) und OpenStreetMap.
+- **Datenkopien eingerichtet:**
+  - Privater Speicherbereich `ol-karten-prep-daten`. Alte OSM-Stände werden nach 70 Tagen gelöscht.
+  - Monatlicher Zeitplan, erster regulärer Lauf am 1. Jänner 2027 um 3:00.
+- **Erste Aufbereitung in der Cloud:** Die OSM-Kacheln sind fertig (Stand 18.12., 2856 Kacheln), die API holt OSM jetzt daraus. Die FMZK-Kacheln wurden noch geschrieben.
+- **Online geprüft:** Die Vorabprüfung meldet nur noch das BEV, das seit dem Vorabend ausgefallen ist.
+- **Offen:** Referenzkarten-Test, sobald das BEV wieder antwortet.
+
+## 64 · 2026-12-19 · Vorlage „Orthofoto“ in OOM nicht gefunden
+
+### Prompt
+
+> Ich weiß nicht, wie ich das verhindern soll. Ignoriere es einfach. Ich habe heute un ca 10:30 die karte "https://ol-karten-prep.web.app/#auftrag-66e08046ece2" mit der Aufragsnummer 66e08046ece2 erzeugt. als ich sie in OOM geöffnet habe, kam diese Fehlerwarnung:
+> "Beim Kartenimport sind Warnmeldungen aufgetreten.
+> Mindestens eine Vorlage nicht gefunden. Klicken Sie die rot markierten Dateinamen unter Vorlagen -> Vorlagen verwalten an, um die Datei(en) zu finden."
+> Es war das Orthofoto.
+
+### Ergebnis
+
+- **Die Karte ist in Ordnung:** Das ZIP enthält `daten/orthofoto.jpg` samt Weltdatei, und die Karte verweist relativ auf `daten/orthofoto.jpg`. Frühere Karten von der Website sind genauso aufgebaut.
+- **Ursache:** OOM wurde direkt aus dem ZIP heraus geöffnet, durch Doppelklick im Explorer. Windows legt dann nur die `.omap`-Datei in einen temporären Ordner, ohne den Ordner `daten/`, und OOM findet das Orthofoto nicht.
+- **Abhilfe:** Das ZIP erst entpacken (Rechtsklick → „Alle extrahieren…“) und dann die `.omap`-Datei aus dem entpackten Ordner öffnen. In OOM selbst lässt sich die Vorlage unter „Vorlagen → Vorlagen verwalten“ auf die entpackte Datei umstellen.
+- **Nebenbei:** Die erste Aufbereitung in der Cloud ist am 19.12. um 10:21 erfolgreich fertig geworden, nach 29 Minuten (FMZK-Stand 2026-01-12, 502 Kacheln). Die Karte `66e08046ece2` war damit der erste vollständige Online-Test: ohne Geländemodell, mit 2276 Objekten aus der Flächen-Mehrzweckkarte und 2504 OSM-Objekten aus den eigenen Kacheln (Datenstand 2026-12-18).
