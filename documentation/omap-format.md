@@ -162,6 +162,11 @@ So schreiben wir ein georeferenziertes Bild (JPG + `.jgw` oder GeoTIFF):
   Wir schreiben die Schummerung mit `visible="false"`, damit sie das Orthofoto nicht verdeckt.
   In OOM schaltet man sie in der Vorlagenliste ein.
 - Unsere Kartenordner legen alle Vorlagen in `daten/` ab (`relpath="daten/orthofoto.jpg"`).
+  In der Cloud steht in `path` ein Pfad des Servers (`/tmp/auftrag-…`). Das schadet nicht, weil
+  OOM über `relpath` sucht.
+- Beobachtung 2026-12-19: Öffnet man die `.omap` per Doppelklick direkt im ZIP, kopiert Windows
+  nur diese Datei in einen temporären Ordner. OOM meldet dann „Mindestens eine Vorlage nicht
+  gefunden“. Abhilfe: das ZIP vorher entpacken (Hinweis auf der Website).
 
 ## Mit OOM ausgelieferte, wiederverwendbare Dateien
 

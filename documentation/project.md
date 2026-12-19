@@ -849,6 +849,19 @@ Server erreichbar sind, damit die Meldung früher kommt und kein Auftrag zweimal
 - Tests: `tests/test_erreichbarkeit.py` (11, ohne Internet); in allen anderen Tests gelten die
   Server als erreichbar (`tests/conftest.py`). Am echten BEV-Ausfall (2026-12-19) lokal geprüft:
   Meldung nach 5 s, Knopf, Karte ohne Geländemodell fertig.
+- Online seit 2026-12-19 (Version `12bb5fd`, API-Revision `olprep-api-00010-btv`). Erste
+  Aufbereitung in der Cloud am selben Tag, erfolgreich in 29 min (OSM-Stand 2026-12-18 mit
+  2856 Kacheln, FMZK-Stand 2026-01-12 mit 502 Kacheln). Erster vollständiger Online-Test war
+  die Karte `66e08046ece2`: ohne Geländemodell (BEV ausgefallen), mit 2276 FMZK-Objekten und
+  2504 OSM-Objekten aus den eigenen Kacheln.
+- Offen: Referenzkarten-Test (`pytest -m netz`) wiederholen, sobald das BEV wieder antwortet.
+
+### Hinweis zum Entpacken (2026-12-19)
+
+Wird die `.omap` per Doppelklick direkt aus dem ZIP geöffnet, legt Windows nur diese eine Datei
+in einen temporären Ordner, ohne `daten/`. OOM meldet dann „Mindestens eine Vorlage nicht
+gefunden“. Die Website sagt deshalb unter dem Download-Knopf mit unterstrichenem „Entpacke das
+ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
 ## Offene Fragen
 

@@ -1974,3 +1974,22 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - Der Hinweis unter dem Download-Knopf hat jetzt den gewünschten Text. „Entpacke das ZIP“ ist unterstrichen.
 - „Vorlagen“ wird großgeschrieben, und vor „und öffne“ steht ein Komma.
 - Noch nicht online. Dafür reicht `firebase deploy --only hosting`, weil sich nur `web/` geändert hat.
+
+## 66 · 2026-12-19 · Website online, Dokumentation
+
+### Prompt
+
+> Lade hoch und aktualisiere die Dokumentationsdateien, ich mache jetzt eine Pause.
+
+### Ergebnis
+
+- **Website online:** Der neue Hinweis zum Entpacken ist auf <https://ol-karten-prep.web.app> zu sehen. Dafür wurde nur `web/` hochgeladen (`firebase deploy --only hosting`).
+- **`project.md`:**
+  - Stand des Online-Betriebs: Version `12bb5fd`, erste Cloud-Aufbereitung, erster vollständiger Online-Test.
+  - Neuer Abschnitt „Hinweis zum Entpacken“.
+- **`omap-format.md`:** Beobachtung zu Vorlagen, wenn die Karte direkt aus dem ZIP geöffnet wird.
+- **`datenquellen.md`:** unverändert, sie ist schon auf dem Stand vom 19.12.
+- **Offen:**
+  - Referenzkarten-Test, sobald das BEV wieder antwortet.
+  - Punkt 3 (BEV-Kataster) und Punkt 4 (`.ocd`-Ausgabe).
+  - Nach dem 6.1.2027 das Monitoring abschalten (`deploy\monitoring.ps1 -Loeschen`).
