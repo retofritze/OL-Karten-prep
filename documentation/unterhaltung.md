@@ -2052,3 +2052,18 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Website:** Die Tabelle der Datenquellen nennt jetzt auch Mehrzweckkarte, Kataster und die eigenen OSM-Daten.
 - **Tests:** 168 schnelle Tests und der Referenzkarten-Test bestehen.
 - **Offen:** Schritt 5 (Upload).
+
+## 71 · 2026-12-25 · Kataster Schritt 5: Ski- und MTB-Karten, Upload
+
+### Prompt
+
+> Du hast geschrieben: "Vorabprüfung: Vor jeder Sprint- und Waldkarte prüft das Programm auch den Kataster-Server." Das sollte auch bei Ski- und MTB-Karten sein. Mach Schritt 5 und lade hoch.
+
+### Ergebnis
+
+- **Online:** Die Version mit dem Kataster ist hochgeladen. Drei Testkarten auf der Website waren nach 31 bis 37 s fertig: Sprint und Ski in Waidhofen (Kataster), MTB in Wien (Mehrzweckkarte).
+- **Ski- und MTB-Karten:** Sie bekommen jetzt auch Gebäude und Flächen, in Wien aus der Mehrzweckkarte, sonst aus dem Kataster. Deshalb prüft das Programm den Kataster-Server auch vor diesen Karten. In Wien hält ein Ausfall des Katasters weiterhin keine Karte auf.
+- **Ohne Mauern und Zäune der Mehrzweckkarte:** Im Test in einem Wiener Wohngebiet (1:10 000) überdeckten fast 6000 Stück die ganze Karte. Auf Ski-Karten bleiben die Mauern und Zäune aus OpenStreetMap.
+- **MTB-Karten enthalten weiterhin keine Wege,** weil es für diesen Symbolsatz keine Zuordnungstabelle für OpenStreetMap gibt.
+- **Fehler behoben:** Der Server der Stadt Wien liefert die Stadtgrenze manchmal nicht. Dann fehlte einer Wiener Karte die Mehrzweckkarte. Die Grenze liegt jetzt dem Programm bei.
+- **Tests:** 174 schnelle Tests und der Referenzkarten-Test bestehen. Ski- und MTB-Testkarten öffnen sich in OOM.
