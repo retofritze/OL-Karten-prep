@@ -165,6 +165,24 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
 ---
 
+## Kataster (BEV), untersucht 2026-12-25, noch nicht eingebaut
+
+- **Vektorkacheln:** `https://kataster.bev.gv.at/tiles/kataster/{z}/{x}/{y}.pbf` (Mapbox Vector
+  Tiles, EPSG:3857, bis Zoomstufe 16). Laut BEV tagesaktuell und auf Stufe 16 zentimetergenau.
+  Lizenz CC BY 4.0. Beschreibung:
+  <https://www.bev.gv.at/dam/jcr:0b1df72b-93a6-46c0-aac2-1662cb33b429/BEV_S_KA_Katastralmappe_VTC.pdf>
+- Ebene `nfl` = Nutzungsflächen, Attribut `ns` = Nutzungsart (z. B. 41 Gebäude, 52 Gärten,
+  56 Wald, 95 Straßen); `gst` = Grundstücke. Keine Flächenwidmung, keine Eigentümer*innen.
+- **Test** Waidhofen an der Ybbs und Innsbruck-Hungerburg, je etwa 2 km²: 20 Kacheln, unter 1 s,
+  0,5–1 MB, Flächen lückenlos (100 % Abdeckung).
+- **Vergleich mit OSM** (gespeicherte Daten vom 2026-11-02): Gebäude in Waidhofen 22,1 ha (OSM
+  23,6 ha, gemeinsam 20,2 ha), mittlerer Versatz unter 5 cm; Hungerburg 3,6 ha (OSM 4,9 ha,
+  gemeinsam 3,1 ha), Versatz etwa 0,4 m. Der Kataster ist also nicht überall vollständiger.
+- **Schwächen:** keine Wege, Mauern, Zäune, Bäume; Fahrbahn und Gehsteig sind eine Fläche;
+  Lichtungen können als Wald geführt sein (Beispiel Hungerburg); Acker und Wiese nicht getrennt.
+- **Stichtagsdaten** (1. April, 1. Oktober): GeoPackage für ganz Österreich 35 GB, Shapefiles je
+  Bundesland. Nur als Reserve, falls die Kacheln wegfallen.
+
 ## Koordinatensystem der Karte
 
 **Befund:** Die Quellen geben das Koordinatensystem nicht vor. BEV-DGM (EPSG:3035) und

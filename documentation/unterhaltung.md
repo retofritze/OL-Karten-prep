@@ -1993,3 +1993,17 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
   - Referenzkarten-Test, sobald das BEV wieder antwortet.
   - Punkt 3 (BEV-Kataster) und Punkt 4 (`.ocd`-Ausgabe).
   - Nach dem 6.1.2027 das Monitoring abschalten (`deploy\monitoring.ps1 -Loeschen`).
+
+## 67 · 2026-12-25 · BEV-Kataster untersucht, Plan in Schritten
+
+### Prompt
+
+> Schau dir den BEV-Kataster genauer an und mach eine Aufteilung in Schritte.
+
+### Ergebnis
+
+- **Befund:** Das BEV bietet den Kataster als Vektorkacheln an: tagesaktuell, zentimetergenau, CC BY 4.0. Eigene Datenkopien sind nicht nötig. Test in Waidhofen an der Ybbs und Innsbruck-Hungerburg: 20 Kacheln in unter 1 s, Flächen lückenlos.
+- **Stärken:** Gebäude, Straßenflächen, Gewässer, Wald und Gärten. **Schwächen:** keine Wege, Mauern und Bäume, kein eigener Gehsteig, Lichtungen teils als Wald geführt. OSM bleibt dafür nötig.
+- **Schritte:** 1. Kacheln lesen, 2. Zuordnung zu den Symbolen, 3. Einbau und zwei Testkarten, 4. Verhalten bei Serverausfall und Monitoring, 5. Abschlusstest, Doku und Upload.
+- **Zu entscheiden:** Gärten als Sperrgebiet (520)? Lichtungen aus OSM vor Wald aus dem Kataster?
+- Plan und Zuordnungstabelle stehen in `project.md`, der Befund in `datenquellen.md`. Noch kein Code.

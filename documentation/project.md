@@ -863,6 +863,39 @@ in einen temporären Ordner, ohne `daten/`. OOM meldet dann „Mindestens eine V
 gefunden“. Die Website sagt deshalb unter dem Download-Knopf mit unterstrichenem „Entpacke das
 ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
+### Kataster (BEV) außerhalb Wiens: Untersuchung und Plan (2026-12-25)
+
+Befund (Einzelheiten in `datenquellen.md` → „Kataster“): Das BEV stellt den Kataster als
+Vektorkacheln bereit (tagesaktuell, zentimetergenau, CC BY 4.0). Eine Karte braucht nur die
+Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Noch nichts eingebaut.**
+
+1. **Kacheln lesen:** `quellen/kataster.py` lädt die Kacheln der Zoomstufe 16, entschlüsselt das
+   Format (Mapbox Vector Tiles) und fügt an Kachelgrenzen zerschnittene Flächen zusammen. Tests
+   ohne Internet mit einer gespeicherten Kachel.
+2. **Zuordnung:** Tabelle Nutzungsart → Symbol für ISSprOM und ISOM (Vorschlag unten). Das
+   Zeichnen aus `verarbeitung/fmzk.py` für beide Quellen gemeinsam verwenden.
+3. **Einbau in die Karte:** Kataster überall dort, wo die FMZK nicht verwendet wird; OSM liefert
+   weiterhin Wege, Punkte und Details. `QUELLEN.txt` ergänzen. Zwei Testkarten (Ort und Wald)
+   zur Prüfung in OOM.
+4. **Ausfall des Servers:** Vorabprüfung, Knopf „Ohne Kataster erstellen“ (dann alles aus OSM wie
+   bisher), Kataster ins Monitoring aufnehmen.
+5. **Abschluss:** Referenzkarten-Test, Doku, Projektübersicht, Upload nach Freigabe.
+
+| Nutzungsart (`ns`) | ISSprOM 2019 | ISOM 2017-2 |
+|---|---|---|
+| Gebäude 41 | 521 | 521 |
+| Straßen 95, Parkplatz 42 | 501 | nur Parkplatz 501, Straßen als Linien aus OSM |
+| Forststraßen 58 | Wege aus OSM | Wege aus OSM |
+| Gewässer 59, 60 | 301 | 301 |
+| Wald 56 | 405 | 405 |
+| Äcker/Wiesen/Weiden 48, Alpen 54 | 401 (Acker oder Wiese aus OSM) | wie links |
+| Weingärten 53 | 414 | 414 |
+| Gärten 52, Gebäudenebenflächen 83, Schienen 92, Betriebsflächen 63, Friedhöfe 72 | 520 | 520 |
+| Freizeit 96, Randflächen 64/65, Verbuscht 57, Fels 87 und übrige | vorerst nicht, OSM bleibt | wie links |
+
+Zu entscheiden: Gärten als Sperrgebiet 520 (auch Parks und Höfe können „Gärten“ sein) und Vorrang
+von OSM-Lichtungen im Wald (der Kataster führt sie als Wald).
+
 ## Offene Fragen
 
 - Höhenbezug: Fertige Wiener Linien liegen auf ganzen Metern über Wiener Null, selbst
