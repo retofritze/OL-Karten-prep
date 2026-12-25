@@ -34,8 +34,13 @@ _GEMEINSAM = {
 ZUORDNUNG: dict[str, dict[int, str]] = {
     "ISSprOM 2019": {**_GEMEINSAM, 95: "501", 42: "501"},   # roads with pavements, car parks
     "ISOM 2017-2": {**_GEMEINSAM, 42: "501"},               # roads stay OSM lines
+    "ISSkiOM 2019": {**_GEMEINSAM, 59: "301.2", 60: "301.2", 42: "501"},
+    # other numbers than ISOM: 526 building, 527 settlement (houses and gardens, not out of
+    # bounds). No OSM import for this set; cemeteries, railway and roads stay empty
+    "ISMTBOM": {41: "526", 59: "301.2", 60: "301.2", 56: "405", 40: "401", 48: "401", 54: "401",
+                53: "413", 52: "527", 83: "527", 63: "527", 42: "529.2"},
 }
-VEGETATION = {"401", "405", "414"}      # give way to OSM vegetation
+VEGETATION = {"401", "405", "413", "414"}      # give way to OSM vegetation
 IMMER_ERSETZT = {"405", "520"}          # OSM symbols the cadastre always replaces (not 520.2: military)
 WO_VORHANDEN = {"301", "501", "521"}    # ... only where it has the same symbol
 PRIVAT = {"private", "no", "customers", "permit"}       # OSM access values of closed gardens
@@ -90,7 +95,7 @@ class Kataster:
             return True
         if haupt not in WO_VORHANDEN and haupt not in IMMER_ERSETZT:
             return False
-        eigene = self.symbole.get(haupt, Polygon())
+        eigene = next((g for c, g in self.symbole.items() if _haupt(c) == haupt), Polygon())
         if not eigene.intersects(geom):
             return False
         geom = make_valid(geom)

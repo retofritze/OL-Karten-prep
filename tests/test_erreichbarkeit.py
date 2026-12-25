@@ -75,10 +75,12 @@ def test_cadastre_down_outside_vienna():
     assert echt_pruefen(Auftrag("t", MELK, 4000).geprueft(), s) == {"kataster": "ConnectionError"}
     s = Sitzung(**{"kataster_bev_gv_at": Antwort(inhalt=b"<html>Wartung</html>")})
     assert echt_pruefen(Auftrag("t", MELK, 4000).geprueft(), s) == {"kataster": "Antwort unlesbar"}
-    # not needed: left out, or a kind of map without cadastre symbols
+    # all kinds of maps use it (user, 2026-12-25), unless it is left out
+    s = Sitzung(**{"kataster_bev_gv_at": requests.ConnectionError()})
+    for massstab, satz in ((5000, "ISMTBOM"), (5000, "ISSkiOM 2019"), (10000, "ISOM 2017-2")):
+        assert echt_pruefen(Auftrag("t", MELK, massstab, satz).geprueft(), s) == {"kataster": "ConnectionError"}
     s = Sitzung(**{"kataster_bev_gv_at": requests.ConnectionError()})
     assert echt_pruefen(Auftrag("t", MELK, 4000, kataster=False).geprueft(), s) == {}
-    assert echt_pruefen(Auftrag("t", MELK, 5000, "ISMTBOM").geprueft(), s) == {}
 
 
 def test_cadastre_down_does_not_matter_inside_vienna(monkeypatch):

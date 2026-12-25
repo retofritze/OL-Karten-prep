@@ -150,7 +150,7 @@ def pruefen(auftrag, session=requests) -> dict[str, str]:
     auftrag must be checked (Auftrag.geprueft())."""
     from .ressourcen import CRT_FILES
     # OSM is only imported where a .crt table exists (not for ISMTBOM)
-    # and the cadastre where its land use is assigned to symbols (sprint and forest maps)
+    # and the cadastre where its land use is assigned to symbols (all four sets)
     nur_fuer = {"osm": CRT_FILES, "kataster": kataster_zuordnung.ZUORDNUNG}
     noetig = [k for k in PRUEFUNGEN if getattr(auftrag, k)
               and (k not in nur_fuer or auftrag.symbolsatz in nur_fuer[k])]

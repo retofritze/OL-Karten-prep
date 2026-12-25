@@ -55,12 +55,34 @@ ZUORDNUNG: dict[str, dict[int, str | tuple[str, str]]] = {
         71: (LINIE, "515"), 73: (LINIE, "518"),
         81: "521",
     },
+    # like forest maps; the ski set has no canopy, cultivated land or sand symbol. No walls and
+    # fences: at 1:10 000 thousands of garden walls cover the whole map (tried 2026-12-25)
+    "ISSkiOM 2019": {
+        **dict.fromkeys((11, 14, 16, 19, 81, 82, 83, 84, 86, 92), "521"),
+        **dict.fromkeys((24, 25, 26, 51, 59, 74), "501"),
+        29: "520",
+        **dict.fromkeys((41, 42, 43, 44, 49, 93), "301.2"),
+        52: "405", 53: "403", 54: "401", 55: "414",
+        **dict.fromkeys((57, 60, 62, 63), "520"),
+        **dict.fromkeys((58, 61, 69), "401"),
+    },
+    # other numbers than ISOM: 526 building. No walls as on ski maps. No out-of-bounds areas
+    # (cemeteries, building sites, railway stay empty); roads are drawn by hand as lines
+    "ISMTBOM": {
+        **dict.fromkeys((11, 14, 16, 19, 81, 82, 83, 84, 86, 92), "526"),
+        **dict.fromkeys((24, 25, 26, 51, 59, 74), "529.2"),
+        **dict.fromkeys((41, 42, 43, 44, 49, 93), "301.2"),
+        52: "405", 53: "403", 54: "401", 55: "413",
+        **dict.fromkeys((58, 61, 69), "401"),
+        64: "211",
+    },
 }
 
 # OSM symbols the FMZK replaces (main symbol number, e.g. "501" also covers 501.8)
 OSM_ERSETZT = {
     "ISSprOM 2019": {"213", "301", "302", "401", "403", "405", "412", "414", "501", "515", "520", "521", "522"},
     "ISOM 2017-2": {"213", "301", "302", "401", "403", "405", "412", "414", "501", "515", "520", "521", "522"},
+    "ISSkiOM 2019": {"301", "302", "401", "403", "405", "414", "501", "520", "521"},     # ISMTBOM: no OSM
 }
 
 

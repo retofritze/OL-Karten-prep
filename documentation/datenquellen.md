@@ -15,9 +15,9 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Orthofoto** | Vorlage zum Abzeichnen (Karte) | Stadt Wien WMTS `lb` (Orthofoto 2025), höchstens 10 cm | basemap.at WMTS `bmaporthofoto30cm`, meist 20 cm | CC BY 4.0 |
 | **Geländemodell (DGM) 1 m** | Höhenlinien berechnen, Schummerung (Karte) | BEV ALS-DGM | BEV ALS-DGM | CC BY 4.0 |
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
-| **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
-| **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
-| **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, Sprint und Wald) | – (nur ohne FMZK) | BEV, Vektorkacheln; Ersatz: OpenStreetMap | CC BY 4.0 |
+| **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD`, als Datei beigelegt (Stand 2026-12-25) | – | CC BY 4.0 |
+| **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen (Karte, alle Symbolsätze), Mauern (nur Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
+| **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, alle Symbolsätze) | – (nur ohne FMZK) | BEV, Vektorkacheln; Ersatz: OpenStreetMap | CC BY 4.0 |
 | **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
 | **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
@@ -91,7 +91,7 @@ Font License), beide selbst ausgeliefert.
   - Mit 1 m Abstand lassen sich 1-, 2- und 5-m-Linien direkt auswählen. **2,5 m geht nicht**, dafür muss aus dem DGM gerechnet werden.
   - Kein Mengenlimit erkennbar: 10 × 10 km = 23 008 Linien (geprüft). Das Programm vergleicht
     trotzdem `totalFeatures` mit der Anzahl gelieferter Linien.
-  - Stadtgrenze als Polygon: Layer `ogdwien:LANDESGRENZEOGD`. Damit prüft das Programm, ob der Bereich ganz in Wien liegt.
+  - Stadtgrenze als Polygon: Layer `ogdwien:LANDESGRENZEOGD`. Damit prüft das Programm, ob der Bereich ganz in Wien liegt. Seit 2026-12-25 liegt sie als `src/olprep/quellen/stadtgrenze_wien.json.gz` bei, weil der Server oft mit HTTP 500 antwortet.
   - **Höhenvergleich mit dem BEV-DGM (geprüft, 3852 Punkte am Stadion):** Das BEV liegt im Median
     0,53 m tiefer als `HOEHE_ADRIA` (Höhensystem EVRF2000 statt Adria), die Streuung beträgt ±0,46 m.
     Die beiden Quellen passen also zusammen.

@@ -62,8 +62,8 @@ class AuftragEingabe(BaseModel):
     gelaende: bool = Field(True, description="Geländemodell des BEV verwenden: Schummerung und berechnete "
                                              "Höhenlinien (false, wenn sein Server ausfällt; in Wien gibt es "
                                              "dann trotzdem die fertigen Höhenlinien der Stadt)")
-    kataster: bool = Field(True, description="Flächen aus dem Kataster des BEV übernehmen (Sprint- und Waldkarten "
-                                             "außerhalb Wiens; false, wenn sein Server ausfällt: dann kommen "
+    kataster: bool = Field(True, description="Flächen aus dem Kataster des BEV übernehmen (außerhalb "
+                                             "Wiens; false, wenn sein Server ausfällt: dann kommen "
                                              "die Flächen aus OpenStreetMap)")
 
 

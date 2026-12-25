@@ -1,4 +1,5 @@
-"""Open data of the City of Vienna (WFS): city boundary and ready-made 1 m contour lines.
+"""Open data of the City of Vienna (WFS): ready-made 1 m contour lines, and the city
+boundary (kept as a file).
 
 See documentation/datenquellen.md.
 """
@@ -6,7 +7,10 @@ See documentation/datenquellen.md.
 from __future__ import annotations
 
 import functools
+import gzip
+import json
 import time
+from pathlib import Path
 
 import requests
 from shapely.geometry import box, shape
@@ -16,6 +20,9 @@ from .netz import USER_AGENT
 WFS = "https://data.wien.gv.at/daten/geo"
 VERSUCHE = 3            # the server answers some requests with HTTP 500 and the next one correctly
 PAUSE_S = 1.0
+# LANDESGRENZEOGD in EPSG:31256, saved 2026-12-25: the server often fails, and without the boundary
+# a map silently lost the FMZK. The boundary practically never changes.
+GRENZE = Path(__file__).with_name("stadtgrenze_wien.json.gz")
 
 
 def _wfs(type_name: str, bbox: tuple[float, float, float, float] | None = None) -> dict:
@@ -36,9 +43,9 @@ def _wfs(type_name: str, bbox: tuple[float, float, float, float] | None = None) 
     return data
 
 
-@functools.lru_cache(maxsize=1)                 # asked several times per map; errors are not kept
+@functools.lru_cache(maxsize=1)                 # asked several times per map
 def _stadtgrenze():
-    return shape(_wfs("ogdwien:LANDESGRENZEOGD")["features"][0]["geometry"])
+    return shape(json.loads(gzip.decompress(GRENZE.read_bytes())))
 
 
 def inside_vienna(bounds: tuple[float, float, float, float]) -> bool:

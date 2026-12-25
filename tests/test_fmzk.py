@@ -59,7 +59,9 @@ def test_osm_symbols_replaced_only_where_fmzk_has_them():
     assert fmzk.osm_ersetzt("ISSprOM 2019", "521")
     assert not fmzk.osm_ersetzt("ISSprOM 2019", "505.1")     # footpaths stay from OSM
     assert not fmzk.osm_ersetzt("ISSprOM 2019", "417")       # trees stay from OSM
-    assert not fmzk.osm_ersetzt("ISMTBOM", "521")             # no FMZK assignment for this set
+    assert fmzk.osm_ersetzt("ISSkiOM 2019", "301.2")
+    assert not fmzk.osm_ersetzt("ISSkiOM 2019", "515")        # no FMZK walls there, those of OSM stay
+    assert not fmzk.osm_ersetzt("ISMTBOM", "521")             # no OSM import for this set
 
 
 def test_centre_line_of_straight_wall():

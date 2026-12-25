@@ -197,12 +197,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
     fmzk_note = None
     skip = None
     if epsg == 31256 and a.symbolsatz in fmzk.ZUORDNUNG and wien_fmzk.available():
-        try:
-            in_wien = wien.inside_vienna(area)
-        except (requests.RequestException, RuntimeError, ValueError) as e:
-            print(f"  Flächen-Mehrzweckkarte: Stadtgrenze nicht abrufbar ({e}), übersprungen")
-            in_wien = False
-        if in_wien:
+        if wien.inside_vienna(area):
             melde("Flächen-Mehrzweckkarte Wien laden", 65)
             fl = wien_fmzk.flaechen(area)
             fcounts = fmzk.add_to_map(doc, g, fl, area, a.symbolsatz)
@@ -210,8 +205,11 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
             print(f"  Flächen-Mehrzweckkarte: {len(fl)} Flächen gelesen, {n} Objekte übernommen")
             for symbol, k in sorted(fcounts.items(), key=lambda kv: -kv[1]):
                 print(f"    {k:5d}  {symbol}")
+            mauern = ", Mauern" if 71 in fmzk.ZUORDNUNG[a.symbolsatz] else ""
             fmzk_note = (f"Flächen-Mehrzweckkarte Wien: {n} Objekte (Gebäude, Verkehrs-, Grün- und "
-                         "Wasserflächen, Mauern); diese Arten wurden nicht aus OpenStreetMap übernommen.")
+                         f"Wasserflächen{mauern})."
+                         + (" Diese Arten wurden nicht aus OpenStreetMap übernommen."
+                            if a.osm and a.symbolsatz in CRT_FILES else ""))
             quellen.add("wien_fmzk")
             skip = lambda code, geom: fmzk.osm_ersetzt(a.symbolsatz, code)    # noqa: E731
 
@@ -249,7 +247,8 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
             print(f"    {k:5d}  {symbol}")
         kataster_note = (f"Kataster des Bundesamts für Eich- und Vermessungswesen, Stand "
                          f"{date.today().isoformat()}: {n} Flächen (Gebäude, Straßen, Gewässer, Wald, "
-                         "Gärten); aus OpenStreetMap kommen Wege und alles, was im Kataster fehlt.")
+                         "Gärten)" + ("; aus OpenStreetMap kommen Wege und alles, was im Kataster fehlt."
+                                      if data is not None else "."))
         quellen.add("kataster")
         skip = kat.ersetzt
 

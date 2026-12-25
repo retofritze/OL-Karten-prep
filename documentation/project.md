@@ -436,7 +436,7 @@ src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17)
   ressourcen.py     OOM-Symbolsätze und .crt-Tabellen (Ort, Maßstäbe), von allen Schichten genutzt
   oom_symbolsaetze/ mitgelieferte Kopien aus OOM 0.9.6 (GPL-3.0): Symbolsätze je Maßstab, OSM-*.crt
   quellen/          Daten beschaffen: orthofoto.py (Kacheldienste), gelaende.py (BEV-DGM),
-                    wien.py (WFS: Stadtgrenze, Höhenlinien), osm.py (Overpass / OSM-API),
+                    wien.py (WFS: Höhenlinien; Stadtgrenze als Datei), osm.py (Overpass / OSM-API),
                     netz.py (User-Agent, Zwischenspeicher)
   verarbeitung/     georef.py (Georeferenzierung, GK-Streifen), hoehenlinien.py (Wien oder
                     selbst berechnet), schummerung.py, osm.py (Regeln, OSM → OL-Symbole)
@@ -867,8 +867,8 @@ ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
 Befund (Einzelheiten in `datenquellen.md` → „Kataster“): Das BEV stellt den Kataster als
 Vektorkacheln bereit (tagesaktuell, zentimetergenau, CC BY 4.0). Eine Karte braucht nur die
-Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Schritte 1 bis 4
-umgesetzt am 2026-12-25 (nur lokal), 5 (Upload) offen.**
+Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Alle fünf
+Schritte umgesetzt am 2026-12-25.**
 
 1. **Kacheln lesen:** `quellen/kataster.py` lädt die Kacheln der Zoomstufe 16, entschlüsselt das
    Format (Mapbox Vector Tiles) und fügt an Kachelgrenzen zerschnittene Flächen zusammen. Tests
@@ -894,6 +894,15 @@ umgesetzt am 2026-12-25 (nur lokal), 5 (Upload) offen.**
 | Gärten 52, Gebäudenebenflächen 83, Schienen 92, Betriebsflächen 63, Friedhöfe 72 | 520 | 520 |
 | Freizeit 96, Randflächen 64/65, Verbuscht 57, Fels 87 und übrige | vorerst nicht, OSM bleibt | wie links |
 
+**Ski- und MTB-Karten** (Vorgabe 2026-12-25: auch dort Flächen und Vorabprüfung):
+- ISSkiOM wie ISOM, aber Wasser 301.2.
+- ISMTBOM hat andere Nummern: Gebäude 526, Wasser 301.2, Wald 405, offen 401, Weingarten 413,
+  Gärten und Betriebsflächen 527 (Siedlung), Parkplatz 529.2. Friedhöfe, Schienen und Straßen
+  bleiben leer. Ohne OSM-Import (keine `.crt`-Tabelle) fehlen auf MTB-Karten weiterhin die Wege.
+- In Wien kommen die Flächen auch hier aus der FMZK, aber ohne deren Mauern und Zäune: In einem
+  Wohngebiet (1:10 000) waren es 3880 Mauern und 2003 Zäune, die die ganze Karte schwarz
+  überdeckten. Mauern und Zäune aus OSM bleiben auf der Ski-Karte.
+
 Entscheidungen (2026-12-25): Gärten werden Sperrgebiet 520; offene Flächen aus OSM haben Vorrang
 vor dem Wald des Katasters.
 
@@ -901,7 +910,7 @@ Umsetzung:
 - `quellen/kataster.py` (Kacheln laden, lesen, zusammenfügen), `verarbeitung/kataster.py`
   (Zuordnung, Zusammenspiel mit OSM), `verarbeitung/flaechen.py` (Zeichnen, auch für die FMZK).
 - In Wien bleibt die FMZK (Vergleich in `datenquellen.md`). Der Kataster gilt außerhalb, am
-  Stadtrand (Bereich nicht ganz in Wien) und wenn die FMZK oder die Stadtgrenze fehlt.
+  Stadtrand (Bereich nicht ganz in Wien) und wenn die FMZK fehlt.
 - OSM-Vegetation (401–414 außer 405) wird aus Wald, Wiesen und Weingärten des Katasters
   ausgeschnitten, OSM-Parks auch aus den Gärten.
 - Flächen ohne sichere Zuordnung bleiben leer (Entscheidung 2026-12-25: lieber eine Lücke als
@@ -917,7 +926,8 @@ Umsetzung:
   Kataster kommen die Flächen aus OSM. Liegt der Bereich ganz in Wien, zählt der Ausfall nicht (FMZK).
 - Monitoring: Dienst `bev_kataster` (lädt eine Kachel und liest sie), wirkt ab dem Upload.
 - Stadt-Wien-WFS: antwortet zeitweise mit HTTP 500 und gleich danach richtig. Das Programm fragt
-  bei 5xx bis zu dreimal und merkt sich die Stadtgrenze je Lauf, sonst fehlte die FMZK zufällig.
+  bei 5xx bis zu dreimal. Das reichte nicht immer, und einer Wiener Karte fehlte dann die FMZK.
+  Die Stadtgrenze liegt deshalb als Datei bei (`quellen/stadtgrenze_wien.json.gz`).
 - Testkarten: `output/kataster_waidhofen` (Sprint 1:4 000) und `output/kataster_hungerburg` (Wald
   1:10 000), je unter 1 min, öffnen sich in OOM. Tests: `tests/test_kataster.py`.
 

@@ -1,12 +1,12 @@
-"""Vienna WFS: short server errors are asked again, the city boundary is kept (no internet)."""
+"""Vienna WFS: short server errors are asked again; city boundary from the file (no internet)."""
 
 import pytest
 import requests
 
 from olprep.quellen import wien
 
-GRENZE = {"features": [{"geometry": {"type": "Polygon",
-                                     "coordinates": [[[0, 0], [100, 0], [100, 100], [0, 100], [0, 0]]]}}]}
+LINIE = {"features": [{"properties": {"HOEHE_WIEN": 7},
+                       "geometry": {"type": "LineString", "coordinates": [[0, 0], [100, 0]]}}]}
 
 
 class Antwort:
@@ -18,13 +18,12 @@ class Antwort:
             raise requests.HTTPError(str(self.status_code))
 
     def json(self):
-        return GRENZE
+        return LINIE
 
 
 @pytest.fixture
 def server(monkeypatch):
     """server([500, 200]) sets the answers; returns the list of requests made."""
-    wien._stadtgrenze.cache_clear()
     monkeypatch.setattr(wien, "PAUSE_S", 0)
     anfragen = []
 
@@ -36,20 +35,26 @@ def server(monkeypatch):
             return Antwort(next(folge))
         monkeypatch.setattr(wien.requests, "get", get)
         return anfragen
-    yield setze
-    wien._stadtgrenze.cache_clear()
+    return setze
 
 
-def test_short_error_is_asked_again_and_boundary_kept(server):
+def test_short_error_is_asked_again(server):
     anfragen = server([500, 200])
-    assert wien.inside_vienna((10, 10, 20, 20))
-    assert not wien.inside_vienna((90, 90, 120, 120))
+    [(hoehe, _)] = wien.contour_lines((0, 0, 100, 100))
+    assert hoehe == 7
     assert len(anfragen) == 2
 
 
-def test_lasting_error_is_raised_and_not_kept(server):
+def test_lasting_error_is_raised(server):
     anfragen = server([500, 500, 500, 200])
     with pytest.raises(requests.HTTPError):
-        wien.inside_vienna((10, 10, 20, 20))
+        wien.contour_lines((0, 0, 100, 100))
     assert len(anfragen) == wien.VERSUCHE
-    assert wien.inside_vienna((10, 10, 20, 20))
+
+
+def test_city_boundary_needs_no_server(server):
+    anfragen = server([])
+    assert wien.inside_vienna((0, 340000, 1000, 341000))            # EPSG:31256, near the centre
+    assert not wien.inside_vienna((-60000, 340000, -59000, 341000))
+    assert not wien.inside_vienna((0, 340000, 60000, 341000))       # crosses the boundary
+    assert anfragen == []

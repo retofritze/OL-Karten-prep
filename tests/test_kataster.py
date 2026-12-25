@@ -86,6 +86,14 @@ def test_osm_dropped_only_where_the_cadastre_has_the_same():
     assert not k.ersetzt("505.1", LineString([(0, 25), (90, 25)]))      # paths stay
 
 
+def test_symbols_with_other_numbers():
+    ski = kataster.Kataster({60: box(0, 0, 10, 10)}, "ISSkiOM 2019")
+    assert ski.ersetzt("301.2", box(0, 0, 10, 10)) and not ski.ersetzt("301.2", box(50, 0, 60, 10))
+    mtb = kataster.Kataster({41: box(0, 0, 10, 10), 52: box(20, 0, 30, 10)}, "ISMTBOM")
+    assert set(mtb.symbole) == {"526", "527"}               # 521 would be a stone wall
+    assert set(kataster.ZUORDNUNG) == set(SYMBOL_SETS)
+
+
 def test_osm_clearing_and_park_win(monkeypatch):
     class F:
         def __init__(self, geom, tags):
