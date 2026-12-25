@@ -904,6 +904,10 @@ Umsetzung:
   Stadtrand (Bereich nicht ganz in Wien) und wenn die FMZK oder die Stadtgrenze fehlt.
 - OSM-Vegetation (401–414 außer 405) wird aus Wald, Wiesen und Weingärten des Katasters
   ausgeschnitten, OSM-Parks auch aus den Gärten.
+- Flächen ohne sichere Zuordnung bleiben leer (Entscheidung 2026-12-25: lieber eine Lücke als
+  etwas Falsches). Das gilt auch für Gärten, die in OSM als `leisure=garden` ohne Hinweis auf
+  „privat“ stehen: Sie könnten öffentlich sein (Beispiel Gartenstreifen am Weg Fuchslueg in
+  Waidhofen). Dort wird kein Sperrgebiet gezeichnet.
 - OSM-Gebäude, -Gewässer und befestigte Flächen (521, 301, 501) entfallen nur, wenn mindestens
   30 % davon im Kataster gleich sind. Sonst fehlten echte Häuser (Hungerburg: 123 behalten).
 - Ist der Server aus, entsteht die Karte wie bisher aus OSM, `QUELLEN.txt` vermerkt es. Feld

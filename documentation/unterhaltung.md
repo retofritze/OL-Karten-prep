@@ -2022,3 +2022,17 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Testkarten:** `output/kataster_waidhofen` (Sprint) und `output/kataster_hungerburg` (Wald). Beide öffnen sich in OOM.
 - **Tests:** 162 schnelle Tests bestehen, der Referenzkarten-Test auch.
 - **Offen:** Prüfung der Testkarten, dann Schritt 4 (Serverausfall, Monitoring) und Schritt 5 (Upload).
+
+## 69 · 2026-12-25 · Lücken bleiben, unklare Gärten sind kein Sperrgebiet
+
+### Prompt
+
+> Lass die Lücken so, wenn wir etwas einzeichnen würden, könnte es sein, dass wir etwar komplett falsches einzeichnen, das wäre nicht gut. Das Sperrgebiet passt auch halbwegs, aber an der Ybbs in Waidhofen auf der Höhe, wo auf beiden seiten mauern sind, ist auf der süd-östlichen seite ein längliches stück Wald und dahinter ein längliches Stück Sperrgebiet. Ich glaube, dass ist ein öffentlicher Park.
+
+### Ergebnis
+
+- **Lücken bleiben:** Flächen ohne sichere Zuordnung werden nicht gezeichnet.
+- **Stelle an der Ybbs:** Vermutlich der Streifen am Weg Fuchslueg. Der Kataster sagt „Garten“, OSM ebenfalls Garten, ohne Angabe zum Zugang. Ob er öffentlich ist, ließ sich nicht belegen.
+- **Neue Regel:** Gärten, die in OSM stehen und nicht als privat markiert sind, werden kein Sperrgebiet mehr, sondern bleiben leer. In Waidhofen betrifft das acht Gärten, auch den öffentlichen Bürgergarten.
+- **Neue Testkarte:** `output/kataster_waidhofen_2`. Die alte bleibt, weil sie in OOM geöffnet war.
+- **Tests:** Alle 162 schnellen Tests bestehen.

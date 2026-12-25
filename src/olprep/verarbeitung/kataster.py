@@ -4,6 +4,9 @@ Data comes from quellen.kataster: {ns: geometry}. The cadastre has no paths, wal
 and not every building; OpenStreetMap stays the source for these:
 - Forest and open land of the cadastre give way to more specific OSM vegetation (user,
   2026-12-25): the cadastre counts clearings as forest and does not separate fields and meadows.
+- Gardens are out of bounds (520), except public parks in OSM and gardens that OSM maps without
+  saying they are private: these could be public and stay empty, so that nothing wrong is
+  drawn (user, 2026-12-25).
 - An OSM building, water or paved area is dropped only where the cadastre shows the same.
 """
 
@@ -35,7 +38,16 @@ ZUORDNUNG: dict[str, dict[int, str]] = {
 VEGETATION = {"401", "405", "414"}      # give way to OSM vegetation
 IMMER_ERSETZT = {"405", "520"}          # OSM symbols the cadastre always replaces (not 520.2: military)
 WO_VORHANDEN = {"301", "501", "521"}    # ... only where it has the same symbol
+PRIVAT = {"private", "no", "customers", "permit"}       # OSM access values of closed gardens
 UEBERLAPPUNG = 0.3                      # share of the OSM object that counts as "the same"
+
+
+def _vielleicht_oeffentlich(tags: dict[str, str]) -> bool:
+    """OSM park, or a garden not marked as private."""
+    if tags.get("leisure") == "park":
+        return True
+    return (tags.get("leisure") == "garden" and tags.get("access") not in PRIVAT
+            and tags.get("garden:type") not in ("residential", "private"))
 
 
 def _haupt(code: str) -> str:
@@ -55,8 +67,8 @@ class Kataster:
                 code = osm_zuordnung.symbol_for(f.tags, rules)
                 if code and code.startswith("4") and _haupt(code) != "405":
                     vegetation.append(make_valid(f.geom))
-                    if f.tags.get("leisure") == "park":
-                        parks.append(make_valid(f.geom))
+                if _vielleicht_oeffentlich(f.tags):
+                    parks.append(make_valid(f.geom))
         offen, park = union_all(vegetation), union_all(parks)
         for ns, geom in flaechen.items():
             code = ZUORDNUNG[symbolsatz].get(ns)
@@ -64,7 +76,7 @@ class Kataster:
                 continue
             if code in VEGETATION:
                 geom = nur_flaechen(geom.difference(offen))
-            elif ns == 52:                                  # public parks are "gardens", too
+            elif ns == 52:                                  # public parks and gardens are "gardens", too
                 geom = nur_flaechen(geom.difference(park))
             gruppen.setdefault(code, []).append(geom)
         self.symbole = {c: nur_flaechen(union_all(g)) for c, g in gruppen.items()}

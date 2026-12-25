@@ -90,11 +90,13 @@ def test_osm_clearing_and_park_win(monkeypatch):
             self.geom, self.tags = geom, tags
     monkeypatch.setattr(kataster.osm_zuordnung, "features", lambda data, epsg: [
         F(box(0, 0, 10, 10), {"landuse": "meadow"}), F(box(200, 0, 210, 10), {"leisure": "park"}),
-        F(box(220, 0, 230, 10), {"landuse": "grass"}), F(box(20, 0, 30, 10), {"landuse": "forest"})])
+        F(box(220, 0, 230, 10), {"landuse": "grass"}), F(box(240, 0, 250, 10), {"leisure": "garden"}),
+        F(box(260, 0, 270, 10), {"leisure": "garden", "access": "private"}), F(box(20, 0, 30, 10), {"landuse": "forest"})])
     rules = kataster.osm_zuordnung.load_rules("ISOM 2017-2")
     k = kataster.Kataster({56: box(0, 0, 100, 10), 52: box(200, 0, 300, 10)}, "ISOM 2017-2", {"x": 1}, EPSG, rules)
     assert k.symbole["405"].area == pytest.approx(900)      # clearing cut out, OSM forest not
-    assert k.symbole["520"].area == pytest.approx(900)      # park cut out, lawn in gardens not
+    # park and garden without access tag cut out; lawn and private garden not
+    assert k.symbole["520"].area == pytest.approx(800)
 
 
 def _karte(tmp_path, monkeypatch, flaechen):
