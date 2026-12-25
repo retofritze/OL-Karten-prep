@@ -34,11 +34,11 @@ const zustand = {
   bereich: null,                            // [west, south, east, north] in degrees
   werkzeug: "verschieben", hintergrund: "karte", zentrum: null, zoom: null,
   aequidistanz: null, zaehlfaktor: 5, name: "", osm: true,
-  orthofoto: true, gelaende: true,          // set to false only when their server is down
+  orthofoto: true, gelaende: true, kataster: true,   // set to false only when their server is down
 };
 
 // data sources that can be left out when their server is down (API fields of the same name)
-const QUELLEN_NAMEN = { orthofoto: "Orthofoto", gelaende: "Geländemodell (BEV)", osm: "OpenStreetMap" };
+const QUELLEN_NAMEN = { orthofoto: "Orthofoto", gelaende: "Geländemodell (BEV)", kataster: "Kataster (BEV)", osm: "OpenStreetMap" };
 const aufzaehlung = (namen) => namen.length < 2 ? namen.join("") : namen.slice(0, -1).join(", ") + " und " + namen.at(-1);
 
 const $ = (sel) => document.querySelector(sel);
@@ -370,7 +370,7 @@ function auftragsDaten() {
     name: zustand.name, bbox: zustand.bereich, massstab: zustand.massstab, symbolsatz: zustand.symbolsatz,
     aequidistanz: zustand.aequidistanz, zaehlkurve: zustand.aequidistanz * zustand.zaehlfaktor,
     osm: zustand.osm && !OHNE_OSM.has(zustand.symbolsatz),
-    orthofoto: zustand.orthofoto, gelaende: zustand.gelaende,
+    orthofoto: zustand.orthofoto, gelaende: zustand.gelaende, kataster: zustand.kataster,
   };
 }
 
@@ -386,6 +386,7 @@ function baueUebersicht() {
     ["OpenStreetMap", d.osm ? "ja" : "nein"],
     ...(d.orthofoto ? [] : [["Orthofoto", "nein (Server nicht erreichbar)"]]),
     ...(d.gelaende ? [] : [["Geländemodell", "nein (keine Schummerung; Höhenlinien nur in Wien bei ganzen Metern)"]]),
+    ...(d.kataster ? [] : [["Kataster", "nein (Server nicht erreichbar)"]]),
     ["Name", d.name],
   ];
   $("#uebersicht").replaceChildren(...zeilen.flatMap(([k, v]) => {
@@ -462,7 +463,7 @@ function starteWarteseite(id) {
       if (s.status === "fehler") {
         zeigeMisserfolg("Das hat leider nicht geklappt", s.fehler, s.fortschritt);
         // a data server was down: offer the same map without its data, no need to enter everything again
-        const quelle = /^(osm|gelaende|orthofoto)_nicht_erreichbar$/.exec(s.fehlercode || "")?.[1];
+        const quelle = /^(osm|gelaende|orthofoto|kataster)_nicht_erreichbar$/.exec(s.fehlercode || "")?.[1];
         if (quelle && s.einstellungen?.[quelle]) {
           ohneOsm = { ...s.einstellungen, [quelle]: false };
           $("#ohne-osm").textContent = `Ohne ${QUELLEN_NAMEN[quelle]} erstellen`;
@@ -581,7 +582,7 @@ function gespeicherterAuftrag() { try { return JSON.parse(localStorage.getItem("
 
 function zuruecksetzen() {
   Object.assign(zustand, { symbolsatz: null, massstab: null, bereich: null, aequidistanz: null,
-                           zaehlfaktor: 5, name: "", osm: true, orthofoto: true, gelaende: true,
+                           zaehlfaktor: 5, name: "", osm: true, orthofoto: true, gelaende: true, kataster: true,
                            werkzeug: "verschieben" });
 }
 

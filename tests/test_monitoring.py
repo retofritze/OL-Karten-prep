@@ -1,8 +1,10 @@
 """Server monitoring (api/monitoring.py): checks by answer content, storage, hourly summary
 and the two endpoints. Answers are faked, no internet needed."""
 
+import gzip
 import json
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pytest
 import requests
@@ -11,6 +13,8 @@ from fastapi.testclient import TestClient
 from api import monitoring
 from api.main import create_app
 
+KATASTER_KACHEL = gzip.decompress(
+    (Path(__file__).parent / "daten" / "kataster_16_35456_22791.pbf.gz").read_bytes())
 ZEIT = datetime(2026, 12, 9, 10, 0, tzinfo=timezone.utc)
 
 
@@ -41,6 +45,8 @@ class FalscheSitzung:
             return Antwort(inhalt=b"\xff\xd8\xff\xe0 JPEG")
         if "daten/geo" in url:
             return Antwort(inhalt=b'{"type":"FeatureCollection","features":[{"type":"Feature"}]}')
+        if "kataster.bev" in url:
+            return Antwort(inhalt=KATASTER_KACHEL)
         if url.endswith((".zip", ".pbf")):
             return Antwort(kopf={"content-length": "639985266"})
         if url.endswith(".tif"):
@@ -156,3 +162,10 @@ def test_only_the_scheduler_may_check_in_the_cloud(monkeypatch, kopf, token_info
     monkeypatch.setattr(id_token, "verify_oauth2_token", pruefen)     # no download of Google's keys
     from api.main import _scheduler_erlaubt
     assert _scheduler_erlaubt(Anfrage(kopf)) is erlaubt
+
+
+def test_cadastre_tile_without_land_use_is_a_failure():
+    e = monitoring.pruefe_alle(session=FalscheSitzung({"kataster.bev": Antwort(inhalt=b"")}))
+    assert not e["bev_kataster"]["ok"] and "Nutzungsflächen" in e["bev_kataster"]["f"]
+    e = monitoring.pruefe_alle(session=FalscheSitzung({"kataster.bev": Antwort(inhalt=b"<html>Wartung")}))
+    assert not e["bev_kataster"]["ok"]

@@ -11,7 +11,8 @@ CACHE_DIR = Path(os.environ.get("OLPREP_CACHE", Path(__file__).resolve().parents
 
 
 # Data sources the user can leave out when their server is down (Auftrag fields of the same name)
-QUELLEN_NAMEN = {"orthofoto": "Orthofoto", "gelaende": "Geländemodell (BEV)", "osm": "OpenStreetMap"}
+QUELLEN_NAMEN = {"orthofoto": "Orthofoto", "gelaende": "Geländemodell (BEV)",
+                 "kataster": "Kataster (BEV)", "osm": "OpenStreetMap"}
 
 
 class QuelleNichtErreichbar(RuntimeError):

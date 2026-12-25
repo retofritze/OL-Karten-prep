@@ -34,6 +34,7 @@ class Sitzung:
         self.regeln = {k.replace("_", "."): v for k, v in regeln.items()}
         for k, v in {"mapsneu.wien.gv.at/wmts": Antwort(inhalt=b"\xff\xd8 jpeg"),
                      "basemap": Antwort(inhalt=b"\xff\xd8 jpeg"),
+                     "kataster.bev.gv.at": Antwort(inhalt=b""),
                      "data.bev.gv.at": Antwort(206, b"II+\x00 tiff"),
                      "interpreter": Antwort(text='{"elements": []}'),
                      "capabilities": Antwort(text='<status api="online"/>')}.items():
@@ -67,6 +68,32 @@ def test_all_up():
 def test_bev_down():
     s = Sitzung(**{"data_bev_gv_at": requests.ConnectionError()})
     assert echt_pruefen(auftrag(), s) == {"gelaende": "ConnectionError"}
+
+
+def test_cadastre_down_outside_vienna():
+    s = Sitzung(**{"kataster_bev_gv_at": requests.ConnectionError()})
+    assert echt_pruefen(Auftrag("t", MELK, 4000).geprueft(), s) == {"kataster": "ConnectionError"}
+    s = Sitzung(**{"kataster_bev_gv_at": Antwort(inhalt=b"<html>Wartung</html>")})
+    assert echt_pruefen(Auftrag("t", MELK, 4000).geprueft(), s) == {"kataster": "Antwort unlesbar"}
+    # not needed: left out, or a kind of map without cadastre symbols
+    s = Sitzung(**{"kataster_bev_gv_at": requests.ConnectionError()})
+    assert echt_pruefen(Auftrag("t", MELK, 4000, kataster=False).geprueft(), s) == {}
+    assert echt_pruefen(Auftrag("t", MELK, 5000, "ISMTBOM").geprueft(), s) == {}
+
+
+def test_cadastre_down_does_not_matter_inside_vienna(monkeypatch):
+    def pruefe():
+        return echt_pruefen(auftrag(), Sitzung(**{"kataster_bev_gv_at": requests.ConnectionError()}))
+    monkeypatch.setattr(erreichbarkeit.wien_fmzk, "available", lambda: True)
+    monkeypatch.setattr(erreichbarkeit.wien, "inside_vienna", lambda bounds: True)
+    assert pruefe() == {}
+    monkeypatch.setattr(erreichbarkeit.wien, "inside_vienna", lambda bounds: False)     # city limits
+    assert pruefe() == {"kataster": "ConnectionError"}
+
+    def weg(bounds):
+        raise requests.ConnectionError()
+    monkeypatch.setattr(erreichbarkeit.wien, "inside_vienna", weg)      # job would need the cadastre
+    assert pruefe() == {"kataster": "ConnectionError"}
 
 
 def test_vienna_orthophoto_missing_falls_back_to_basemap():
@@ -140,7 +167,8 @@ def test_map_without_orthophoto_and_terrain_model(tmp_path, monkeypatch):
         raise requests.ConnectionError("weg")
     monkeypatch.setattr(wien, "inside_vienna", weg)                 # city WFS down as well
     monkeypatch.setattr("olprep.quellen.wien_fmzk.available", lambda: False)
-    erg = ausfuehren(Auftrag("ohne", STADION, 4000, osm=False, orthofoto=False, gelaende=False),
+    erg = ausfuehren(Auftrag("ohne", STADION, 4000, osm=False, orthofoto=False, gelaende=False,
+                             kataster=False),
                      tmp_path, mit_zip=False)
     text = (erg.ordner / "QUELLEN.txt").read_text(encoding="utf-8")
     assert "Höhenlinien: nicht erstellt" in text and "Schummerung: nicht erstellt" in text

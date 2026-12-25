@@ -4,7 +4,7 @@ A job takes minutes and runs in a Cloud Run job; when a server is down it would 
 then, after downloading everything else, and the user would start it again. So the API asks
 every needed server once with a small request first (in parallel, at most about 15 s) and
 refuses the job with the list of sources that are down; the website then offers to build the
-map without them (Auftrag fields orthofoto, gelaende, osm).
+map without them (Auftrag fields orthofoto, gelaende, kataster, osm).
 
 Not checked: the Vienna WFS (contours fall back to the terrain model, the FMZK comes from our
 own tiles) and our own data storage (failures fall back to the online services).
@@ -20,11 +20,14 @@ import pyproj
 import requests
 
 from .quellen import osm as osm_quelle
-from .quellen import osm_kacheln
+from .quellen import osm_kacheln, wien, wien_fmzk
+from .quellen import kataster as kataster_quelle
 from .quellen.datenablage import ablage
 from .quellen.gelaende import bev_urls
 from .quellen.netz import QUELLEN_NAMEN, USER_AGENT
 from .quellen.orthofoto import SOURCES
+from .verarbeitung import fmzk
+from .verarbeitung import kataster as kataster_zuordnung
 from .verarbeitung.georef import gk_epsg
 
 TIMEOUT = (5, 10)           # connect, read (s)
@@ -71,6 +74,43 @@ def _gelaende(a, session) -> str | None:
     return None
 
 
+def _kataster(a, session) -> str | None:
+    """The cadastre tile in the middle of the area. If it is down but the area gets the Vienna
+    FMZK instead (completely inside the city), the cadastre is not needed."""
+    w, s, e, n = a.bbox
+    x, y = kataster_quelle.kacheln(((w + e) / 2, (s + n) / 2) * 2)[0]
+    try:
+        r = session.get(kataster_quelle.URL.format(z=kataster_quelle.ZOOM, x=x, y=y),
+                        headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
+        if r.status_code in (204, 404):                 # no data here (outside Austria)
+            return None
+        grund = f"HTTP {r.status_code}"
+        if r.status_code == 200:
+            kataster_quelle.nutzungsflaechen(r.content)
+            return None
+    except requests.RequestException as err:
+        grund = type(err).__name__
+    except ValueError:
+        grund = "Antwort unlesbar"
+    return None if _fmzk_statt_kataster(a) else grund
+
+
+def _fmzk_statt_kataster(a) -> bool:
+    """As in auftrag.ausfuehren: the FMZK is used if the area with its margin lies in Vienna."""
+    from .auftrag import MARGIN_M
+    w, s, e, n = a.bbox
+    epsg = gk_epsg((w + e) / 2)
+    if epsg != 31256 or a.symbolsatz not in fmzk.ZUORDNUNG:
+        return False
+    x0, y0, x1, y1 = pyproj.Transformer.from_crs(4326, epsg, always_xy=True).transform_bounds(
+        w, s, e, n, densify_pts=21)
+    try:
+        return wien_fmzk.available() and wien.inside_vienna(
+            (x0 - MARGIN_M, y0 - MARGIN_M, x1 + MARGIN_M, y1 + MARGIN_M))
+    except Exception:                                   # city server or storage down: FMZK not usable
+        return False
+
+
 def _osm(a, session) -> str | None:
     """Our own tiles cover the area: nothing to check. Otherwise one Overpass server must give
     data (or, where allowed, the OSM API answer)."""
@@ -101,7 +141,8 @@ def _osm(a, session) -> str | None:
     return letzter
 
 
-PRUEFUNGEN: dict[str, Callable] = {"orthofoto": _orthofoto, "gelaende": _gelaende, "osm": _osm}
+PRUEFUNGEN: dict[str, Callable] = {"orthofoto": _orthofoto, "gelaende": _gelaende, "kataster": _kataster,
+                                  "osm": _osm}
 
 
 def pruefen(auftrag, session=requests) -> dict[str, str]:
@@ -109,7 +150,10 @@ def pruefen(auftrag, session=requests) -> dict[str, str]:
     auftrag must be checked (Auftrag.geprueft())."""
     from .ressourcen import CRT_FILES
     # OSM is only imported where a .crt table exists (not for ISMTBOM)
-    noetig = [k for k in PRUEFUNGEN if getattr(auftrag, k) and (k != "osm" or auftrag.symbolsatz in CRT_FILES)]
+    # and the cadastre where its land use is assigned to symbols (sprint and forest maps)
+    nur_fuer = {"osm": CRT_FILES, "kataster": kataster_zuordnung.ZUORDNUNG}
+    noetig = [k for k in PRUEFUNGEN if getattr(auftrag, k)
+              and (k not in nur_fuer or auftrag.symbolsatz in nur_fuer[k])]
     with ThreadPoolExecutor(max_workers=len(noetig) or 1) as pool:
         ergebnisse = list(pool.map(lambda k: PRUEFUNGEN[k](auftrag, session), noetig))
     return {k: grund for k, grund in zip(noetig, ergebnisse) if grund}

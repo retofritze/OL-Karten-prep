@@ -5,12 +5,17 @@ See documentation/datenquellen.md.
 
 from __future__ import annotations
 
+import functools
+import time
+
 import requests
 from shapely.geometry import box, shape
 
 from .netz import USER_AGENT
 
 WFS = "https://data.wien.gv.at/daten/geo"
+VERSUCHE = 3            # the server answers some requests with HTTP 500 and the next one correctly
+PAUSE_S = 1.0
 
 
 def _wfs(type_name: str, bbox: tuple[float, float, float, float] | None = None) -> dict:
@@ -18,7 +23,11 @@ def _wfs(type_name: str, bbox: tuple[float, float, float, float] | None = None) 
               "typeName": type_name, "srsName": "EPSG:31256", "outputFormat": "json"}
     if bbox:
         params["bbox"] = ",".join(f"{v:.1f}" for v in bbox) + ",EPSG:31256"
-    r = requests.get(WFS, params=params, headers={"User-Agent": USER_AGENT}, timeout=120)
+    for versuch in range(1, VERSUCHE + 1):
+        r = requests.get(WFS, params=params, headers={"User-Agent": USER_AGENT}, timeout=120)
+        if r.status_code < 500 or versuch == VERSUCHE:
+            break
+        time.sleep(PAUSE_S)
     r.raise_for_status()
     data = r.json()
     total = data.get("totalFeatures")
@@ -27,10 +36,14 @@ def _wfs(type_name: str, bbox: tuple[float, float, float, float] | None = None) 
     return data
 
 
+@functools.lru_cache(maxsize=1)                 # asked several times per map; errors are not kept
+def _stadtgrenze():
+    return shape(_wfs("ogdwien:LANDESGRENZEOGD")["features"][0]["geometry"])
+
+
 def inside_vienna(bounds: tuple[float, float, float, float]) -> bool:
     """True if the area (EPSG:31256) lies completely inside the city boundary."""
-    city = shape(_wfs("ogdwien:LANDESGRENZEOGD")["features"][0]["geometry"])
-    return city.contains(box(*bounds))
+    return _stadtgrenze().contains(box(*bounds))
 
 
 def contour_lines(bounds: tuple[float, float, float, float]) -> list[tuple[int, object]]:

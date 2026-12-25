@@ -867,8 +867,8 @@ ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
 Befund (Einzelheiten in `datenquellen.md` → „Kataster“): Das BEV stellt den Kataster als
 Vektorkacheln bereit (tagesaktuell, zentimetergenau, CC BY 4.0). Eine Karte braucht nur die
-Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Schritte 1 bis 3
-umgesetzt am 2026-12-25 (nur lokal), 4 und 5 offen.**
+Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Schritte 1 bis 4
+umgesetzt am 2026-12-25 (nur lokal), 5 (Upload) offen.**
 
 1. **Kacheln lesen:** `quellen/kataster.py` lädt die Kacheln der Zoomstufe 16, entschlüsselt das
    Format (Mapbox Vector Tiles) und fügt an Kachelgrenzen zerschnittene Flächen zusammen. Tests
@@ -910,8 +910,14 @@ Umsetzung:
   Waidhofen). Dort wird kein Sperrgebiet gezeichnet.
 - OSM-Gebäude, -Gewässer und befestigte Flächen (521, 301, 501) entfallen nur, wenn mindestens
   30 % davon im Kataster gleich sind. Sonst fehlten echte Häuser (Hungerburg: 123 behalten).
-- Ist der Server aus, entsteht die Karte wie bisher aus OSM, `QUELLEN.txt` vermerkt es. Feld
-  `Auftrag.kataster` und `make_map.py --kein-kataster` gibt es; API und Website folgen in Schritt 4.
+- Serverausfall (Schritt 4): Feld `kataster` in Auftrag und API (Standard `true`),
+  `make_map.py --kein-kataster`. Die Vorabprüfung lädt eine Kachel der Bereichsmitte. Fehlt der
+  Server, kommt 503 mit `nicht_erreichbar.kataster` und der Knopf „Ohne Kataster (BEV) erstellen“;
+  fällt er während der Erstellung aus, `kataster_nicht_erreichbar` mit demselben Knopf. Ohne
+  Kataster kommen die Flächen aus OSM. Liegt der Bereich ganz in Wien, zählt der Ausfall nicht (FMZK).
+- Monitoring: Dienst `bev_kataster` (lädt eine Kachel und liest sie), wirkt ab dem Upload.
+- Stadt-Wien-WFS: antwortet zeitweise mit HTTP 500 und gleich danach richtig. Das Programm fragt
+  bei 5xx bis zu dreimal und merkt sich die Stadtgrenze je Lauf, sonst fehlte die FMZK zufällig.
 - Testkarten: `output/kataster_waidhofen` (Sprint 1:4 000) und `output/kataster_hungerburg` (Wald
   1:10 000), je unter 1 min, öffnen sich in OOM. Tests: `tests/test_kataster.py`.
 

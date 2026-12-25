@@ -218,13 +218,15 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
     # everywhere else: land use areas of the BEV cadastre (drawn below, OSM refines them)
     kataster_note = None
     nutzung = None
-    if a.kataster and "wien_fmzk" not in quellen and a.symbolsatz in kataster_zuordnung.ZUORDNUNG:
-        melde("Kataster laden", 67)
-        try:
-            nutzung = kataster_quelle.flaechen(area, epsg)
-        except (requests.RequestException, ValueError) as e:
-            print(f"  Kataster nicht abrufbar ({e}), Flächen nur aus OpenStreetMap")
-            kataster_note = "Kataster: nicht verwendet (Server nicht erreichbar)."
+    if "wien_fmzk" not in quellen and a.symbolsatz in kataster_zuordnung.ZUORDNUNG:
+        if a.kataster:
+            melde("Kataster laden", 67)
+            try:
+                nutzung = kataster_quelle.flaechen(area, epsg)
+            except (requests.RequestException, ValueError) as err:
+                raise QuelleNichtErreichbar("kataster") from err
+        else:
+            kataster_note = "Kataster: nicht verwendet (Karte ohne Kataster)."
 
     osm_note = "OpenStreetMap: nicht importiert."
     data = rules = None

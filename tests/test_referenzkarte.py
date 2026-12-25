@@ -103,7 +103,8 @@ def build_reference_map(out_root: Path, monkeypatch, melde):
     # the reference covers the run without the Vienna FMZK (a local 1.6 GB file, not on every
     # computer) and without the cadastre, which changes daily; their tests: test_fmzk.py, test_kataster.py
     monkeypatch.setattr("olprep.quellen.wien_fmzk.available", lambda: False)
-    return ausfuehren(Auftrag(NAME, BBOX, SCALE, kataster=False), out_root, melde=melde)
+    monkeypatch.setattr("olprep.verarbeitung.kataster.ZUORDNUNG", {})
+    return ausfuehren(Auftrag(NAME, BBOX, SCALE), out_root, melde=melde)
 
 
 def test_reference_map_unchanged(tmp_path, monkeypatch):

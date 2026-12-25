@@ -11,10 +11,12 @@ import shapely
 from pyproj import Transformer
 from shapely.geometry import LineString, box
 
+from api.auftraege import fehlercode
 from olprep import auftrag as auftrag_modul
 from olprep.auftrag import Auftrag, ausfuehren
 from olprep.ausgabe.omap import OmapDocument
 from olprep.quellen import kataster as quelle
+from olprep.quellen.netz import QuelleNichtErreichbar
 from olprep.ressourcen import SYMBOL_SETS, symbol_set_file
 from olprep.verarbeitung import kataster
 
@@ -99,9 +101,9 @@ def test_osm_clearing_and_park_win(monkeypatch):
     assert k.symbole["520"].area == pytest.approx(800)
 
 
-def _karte(tmp_path, monkeypatch, flaechen):
+def _karte(tmp_path, monkeypatch, flaechen, **kw):
     monkeypatch.setattr(auftrag_modul.kataster_quelle, "flaechen", flaechen)
-    a = Auftrag("k", (14.768, 47.957, 14.774, 47.961), 4000, osm=False, orthofoto=False, gelaende=False)
+    a = Auftrag("k", (14.768, 47.957, 14.774, 47.961), 4000, osm=False, orthofoto=False, gelaende=False, **kw)
     return (ausfuehren(a, tmp_path, mit_zip=False).ordner / "QUELLEN.txt").read_text(encoding="utf-8")
 
 
@@ -111,8 +113,16 @@ def test_map_with_cadastre(tmp_path, monkeypatch):
     assert "Datenquelle: bev.gv.at/public.html" in text
 
 
-def test_map_without_cadastre_when_server_is_down(tmp_path, monkeypatch):
-    def aus(bounds, epsg):
-        raise requests.ConnectionError("aus")
-    text = _karte(tmp_path, monkeypatch, aus)
+def _aus(bounds, epsg):
+    raise requests.ConnectionError("aus")
+
+
+def test_job_fails_with_a_clear_code_when_the_server_goes_down(tmp_path, monkeypatch):
+    with pytest.raises(QuelleNichtErreichbar, match="ohne Kataster") as e:
+        _karte(tmp_path, monkeypatch, _aus)
+    assert fehlercode(e.value) == "kataster_nicht_erreichbar"
+
+
+def test_map_without_cadastre(tmp_path, monkeypatch):
+    text = _karte(tmp_path, monkeypatch, _aus, kataster=False)      # the server is not asked
     assert "Kataster: nicht verwendet" in text and "bev.gv.at" not in text

@@ -23,6 +23,7 @@ from typing import Callable, Protocol
 
 import requests
 
+from olprep.quellen import kataster
 from olprep.quellen.netz import USER_AGENT
 
 BEGINN = datetime(2026, 12, 8, tzinfo=timezone.utc)
@@ -69,6 +70,11 @@ def _grosse_datei(r: requests.Response) -> None:
 def _tiff(r: requests.Response) -> None:
     if r.status_code != 206 or r.content[:4] not in (b"II*\x00", b"II+\x00", b"MM\x00*", b"MM\x00+"):
         raise ValueError(f"kein Teil-Download einer TIFF-Datei (HTTP {r.status_code})")
+
+
+def _kataster(r: requests.Response) -> None:
+    if not kataster.nutzungsflaechen(r.content):        # raises ValueError if damaged
+        raise ValueError("keine Nutzungsflächen in der Kachel")
 
 
 def _overpass(r: requests.Response) -> None:
@@ -149,6 +155,9 @@ DIENSTE: list[Dienst] = [
     Dienst("bev_dgm", "BEV Geländemodell (Teil-Download)", "Österreich",
            "https://data.bev.gv.at/download/ALS/DTM/20250915/ALS_DTM_CRS3035RES50000mN2800000E4750000.tif",
            _tiff, kopf={"Range": "bytes=0-16383"}),
+    Dienst("bev_kataster", "BEV Kataster (Kachel)", "Österreich",
+           kataster.URL.format(z=kataster.ZOOM, x=35456, y=22791), _kataster,
+           hinweis="Geprüft seit dem Einbau des Katasters (Dezember 2026)."),
     Dienst("overpass_coffee", "Overpass private.coffee", "OpenStreetMap",
            "https://overpass.private.coffee/api/interpreter", _overpass, methode="POST",
            daten={"data": OVERPASS_ABFRAGE}, hinweis="Winzige echte Abfrage (ein Punkt)."),

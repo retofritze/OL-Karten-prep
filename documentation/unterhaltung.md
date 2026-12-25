@@ -2036,3 +2036,19 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Neue Regel:** Gärten, die in OSM stehen und nicht als privat markiert sind, werden kein Sperrgebiet mehr, sondern bleiben leer. In Waidhofen betrifft das acht Gärten, auch den öffentlichen Bürgergarten.
 - **Neue Testkarte:** `output/kataster_waidhofen_2`. Die alte bleibt, weil sie in OOM geöffnet war.
 - **Tests:** Alle 162 schnellen Tests bestehen.
+
+## 70 · 2026-12-25 · Kataster Schritt 4: Serverausfall und Monitoring
+
+### Prompt
+
+> Ja, mach mit Schritt 4 weiter.
+
+### Ergebnis
+
+- **Vorabprüfung:** Vor jeder Sprint- und Waldkarte wird auch der Kataster geprüft. In Wien hält ein Ausfall keine Karte auf, weil dort die Mehrzweckkarte verwendet wird.
+- **Knopf „Ohne Kataster (BEV) erstellen“:** erscheint vor dem Start und auch dann, wenn der Server erst während der Erstellung ausfällt. Die Flächen kommen dann aus OpenStreetMap. Mit einem nachgestellten Ausfall im Browser geprüft.
+- **Monitoring:** Der Kataster ist als 15. Dienst eingetragen und wird ab dem Upload mitgeprüft.
+- **Nebenbei behoben:** Der Server der Stadt Wien meldet manchmal kurz einen Fehler. Das Programm fragt jetzt noch einmal nach, sonst hätte einer Wiener Karte zufällig die Mehrzweckkarte gefehlt.
+- **Website:** Die Tabelle der Datenquellen nennt jetzt auch Mehrzweckkarte, Kataster und die eigenen OSM-Daten.
+- **Tests:** 168 schnelle Tests und der Referenzkarten-Test bestehen.
+- **Offen:** Schritt 5 (Upload).

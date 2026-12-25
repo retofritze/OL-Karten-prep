@@ -62,6 +62,9 @@ class AuftragEingabe(BaseModel):
     gelaende: bool = Field(True, description="Geländemodell des BEV verwenden: Schummerung und berechnete "
                                              "Höhenlinien (false, wenn sein Server ausfällt; in Wien gibt es "
                                              "dann trotzdem die fertigen Höhenlinien der Stadt)")
+    kataster: bool = Field(True, description="Flächen aus dem Kataster des BEV übernehmen (Sprint- und Waldkarten "
+                                             "außerhalb Wiens; false, wenn sein Server ausfällt: dann kommen "
+                                             "die Flächen aus OpenStreetMap)")
 
 
 class AuftragStatus(BaseModel):
@@ -73,8 +76,9 @@ class AuftragStatus(BaseModel):
     fehler: str | None = Field(None, description="Nur bei status „fehler“: was schiefgegangen ist")
     fehlercode: str | None = Field(
         None, description="Nur bei status „fehler“: Art des Fehlers für Programme, z. B. "
-                          "„osm_nicht_erreichbar“, „gelaende_nicht_erreichbar“, „orthofoto_nicht_erreichbar“ "
-                          "(dann lässt sich der Auftrag mit osm, gelaende bzw. orthofoto = false neu anlegen)")
+                          "„osm_nicht_erreichbar“, „gelaende_nicht_erreichbar“, „orthofoto_nicht_erreichbar“, "
+                          "„kataster_nicht_erreichbar“ (dann lässt sich der Auftrag mit osm, gelaende, "
+                          "orthofoto bzw. kataster = false neu anlegen)")
     einstellungen: AuftragEingabe = Field(description="Die geprüften Einstellungen des Auftrags "
                                                       "(mit eingesetzten Standardwerten)")
     abrufbar_bis: datetime | None = Field(
@@ -96,7 +100,7 @@ class QuellenFehler(BaseModel):
     fehler: str
     fehlercode: Literal["quellen_nicht_erreichbar"] = "quellen_nicht_erreichbar"
     nicht_erreichbar: dict[str, str] = Field(
-        description="Ausgefallene Datenquellen (orthofoto, gelaende, osm) mit kurzem Grund; der Auftrag lässt "
+        description="Ausgefallene Datenquellen (orthofoto, gelaende, kataster, osm) mit kurzem Grund; der Auftrag lässt "
                     "sich ohne sie anlegen, indem man die gleichnamigen Felder auf false setzt")
 
 
@@ -110,7 +114,7 @@ def _status(e: Eintrag, aufbewahrung: timedelta | None) -> AuftragStatus:
     a = e.auftrag
     einstellungen = AuftragEingabe(name=a.name, bbox=list(a.bbox), massstab=a.massstab, symbolsatz=a.symbolsatz,
                                    aequidistanz=a.aequidistanz, zaehlkurve=a.zaehlkurve, osm=a.osm,
-                                   orthofoto=a.orthofoto, gelaende=a.gelaende)
+                                   orthofoto=a.orthofoto, gelaende=a.gelaende, kataster=a.kataster)
     return AuftragStatus(id=e.id, name=a.name, status=e.status, fortschritt=e.fortschritt, schritt=e.schritt,
                          fehler=e.fehler, fehlercode=e.fehlercode, einstellungen=einstellungen, abrufbar_bis=bis)
 
@@ -203,7 +207,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
     def auftrag_anlegen(eingabe: AuftragEingabe):
         auftrag = Auftrag(eingabe.name, tuple(eingabe.bbox), eingabe.massstab, eingabe.symbolsatz,
                           eingabe.aequidistanz, eingabe.zaehlkurve, eingabe.osm, eingabe.orthofoto,
-                          eingabe.gelaende)
+                          eingabe.gelaende, eingabe.kataster)
         try:
             # check the servers before a job is started: the user learns at once, and no job
             # runs for minutes only to fail and be started a second time

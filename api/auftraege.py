@@ -40,7 +40,7 @@ OSM_NICHT_ERREICHBAR = "osm_nicht_erreichbar"
 def fehlercode(e: Exception) -> str | None:
     """Machine-readable kind of failure, so that the website can offer a way out: build the
     same map without the source that was down. "<source>_nicht_erreichbar", source one of
-    orthofoto, gelaende, osm (fields of the job of the same name)."""
+    orthofoto, gelaende, kataster, osm (fields of the job of the same name)."""
     from olprep.quellen.netz import QuelleNichtErreichbar
     return f"{e.quelle}_nicht_erreichbar" if isinstance(e, QuelleNichtErreichbar) else None
 
