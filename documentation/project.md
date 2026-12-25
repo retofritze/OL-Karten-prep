@@ -9,10 +9,10 @@ Open-Orienteering-Mapper-Datei (`*.omap`) aus:
 
 1. Luftbild (Orthofoto) importieren
 2. Höhenschichtenmodell / Höhenlinien importieren
-3. OpenStreetMap-Daten importieren
+3. Gebäude und Flächen (Mehrzweckkarte Wien bzw. Kataster) und OpenStreetMap-Daten importieren
 4. Karte von geografisch Nord nach magnetisch Nord drehen (Deklination)
 
-Ergebnis: eine `.omap`, in der der Kartenzeichner direkt mit dem eigentlichen
+Ergebnis: eine `.omap`, in der der*die Kartenzeichner*in direkt mit dem eigentlichen
 Zeichnen bzw. der Feldbegehung anfangen kann.
 
 ---
@@ -24,7 +24,7 @@ Zeichnen bzw. der Feldbegehung anfangen kann.
 (Analyse auf Basis des automatisch erzeugten deutschen YouTube-Transkripts;
 Bildschirminhalte waren nicht verfügbar.)
 
-Kontext: Fortbildung für Lehrer/Trainer, die eine kleine **Schulkarte**
+Kontext: Fortbildung für Lehrer*innen und Trainer*innen, die eine kleine **Schulkarte**
 (Sprint, 1:4000) erstellen wollen. Der Fokus liegt auf Österreich.
 
 ### Gezeigter manueller Workflow (mit Zeitmarken)
@@ -58,36 +58,31 @@ Kontext: Fortbildung für Lehrer/Trainer, die eine kleine **Schulkarte**
 - Deklinations-Vorzeichen ist fehleranfällig (selbst im Video passiert).
 - Fertige Höhenlinien gibt es nicht überall, oft ohne Zählkurven und mit fester Äquidistanz.
 - OSM-Import erzeugt "Müll"-Objekte, die manuell gelöscht werden.
-- Alles zusammen kostet Einsteiger viel Zeit, bevor überhaupt gezeichnet wird.
+- Alles zusammen kostet Einsteiger*innen viel Zeit, bevor überhaupt gezeichnet wird.
 
 ---
 
-## Ziel-Pipeline (Entwurf)
+## Ablauf des Programms (Stand 2026-12-25)
 
 ```
-[1] Bereich wählen (Rechteck/Polygon auf Webkarte)  + Maßstab + Symbolsatz
+[1] Eingabe: Bereich (Rechteck) + Maßstab + Symbolsatz + Höhenlinien + OSM ja/nein
         │
-[2] Projektion bestimmen (z. B. UTM 33N / MGI GK M28|M31|M34 / Lambert)
+[2] Vorabprüfung: Antworten alle Server, die diese Karte braucht?
         │
-        ├─[3a] Orthofoto laden (WMTS/WMS, z. B. basemap.at) → zuschneiden → GeoTIFF
-        ├─[3b] DGM laden (ALS 1 m Land / 10 m AT) → Höhenlinien rechnen
-        │        (Äquidistanz wählbar, Zählkurven, Glättung, Mindestlänge)
-        ├─[3c] OSM via Overpass laden → OL-Symbole zuordnen → Unbekanntes verwerfen
-        └─[3d] Deklination berechnen (WMM, Datum) → Grivation
+[3] Koordinatensystem (GK-Streifen M28|M31|M34 der Kartenmitte), Deklination (WMM) → Grivation
         │
-[4] .omap (XML) schreiben:
-      - Georeferenzierung (CRS, Referenzpunkt, Deklination/Grivation, Maßstab)
-      - Symbolsatz (ISSprOM 2019-2 / ISOM 2017-2)
-      - Objekte: Höhenlinien, Zählkurven, OSM-Objekte
-      - Vorlagen: Orthofoto (+ ggf. Schummerung/Hangneigung aus DGM)
+        ├─[4a] Orthofoto laden (WMTS Stadt Wien bzw. basemap.at) → JPG + .jgw
+        ├─[4b] Geländemodell laden (BEV ALS-DGM 1 m) → Schummerung
+        ├─[4c] Höhenlinien und Zählkurven: fertig (Stadt Wien) oder aus dem DGM gerechnet
+        ├─[4d] Gebäude und Flächen: Flächen-Mehrzweckkarte (Wien) bzw. Kataster (BEV)
+        └─[4e] OSM (eigene Kacheln, Ersatz Overpass) → OL-Symbole; ergänzt Wege, Punkte und Fehlendes
         │
-[5] Ausgabeordner: karte.omap + QUELLEN.txt + daten/  (in OOM und Purple Pen öffnbar)
+[5] .omap (XML) schreiben: Georeferenzierung, Symbolsatz, Objekte, Vorlagen (Orthofoto, Schummerung)
+        │
+[6] Kartenordner: <name>.omap + QUELLEN.txt + daten/, dazu <name>.zip (in OOM und Purple Pen öffenbar)
 ```
 
-*(Entwurf vom 2026-10-28. Umgesetzt sind [1]–[5] ohne Webkarte. Das Orthofoto wird als
-JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Kartenmitte.)*
-
-### Technische Notizen (vorläufig)
+### Technische Notizen
 
 - **.omap** ist XML und wird von uns erfolgreich geschrieben (verifiziert
   per Round-Trip-Test, siehe [omap-format.md](omap-format.md)). Drehung nach
@@ -98,19 +93,23 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
   lxml (XML), pyproj (Koordinaten), pygeomag (Deklination, WMM offline), rasterio (Raster
   lesen/umprojizieren, auch Teil-Downloads aus Cloud Optimized GeoTIFF), requests (Downloads),
   shapely (Geometrie), contourpy (Höhenlinien), scipy (Glättung), FastAPI + uvicorn (API),
-  siehe `requirements.txt`; zum Entwickeln pytest, httpx, pyflakes (`requirements-dev.txt`).
-  Geplant: Bereichsauswahl über eine kleine Leaflet-Weboberfläche; Betrieb auf Firebase/Cloud Run.
-- **Datenquellen** (recherchiert und geprüft 2026-11-02, siehe [datenquellen.md](datenquellen.md)):
+  siehe `requirements.txt`; zum Entwickeln pytest, httpx, pyflakes, osmium (`requirements-dev.txt`);
+  in der Cloud zusätzlich die Google-Pakete und osmium (`requirements-cloud.txt`). Website mit
+  Leaflet, ohne Framework; Betrieb auf Firebase und Cloud Run.
+- **Datenquellen** (siehe [datenquellen.md](datenquellen.md)):
   Orthofoto Stadt Wien (WMTS) bzw. basemap.at (WMTS) für den Rest Österreichs, Höhenlinien
-  Stadt Wien (WFS), BEV ALS-DGM 1 m für ganz Österreich, OpenStreetMap (Overpass / OSM-API).
-- Lizenzen/Attribution der Datenquellen beachten (OSM: ODbL, basemap.at: CC BY).
+  Stadt Wien (WFS), BEV ALS-DGM 1 m für ganz Österreich, Flächen-Mehrzweckkarte (Wien),
+  Kataster des BEV (übriges Österreich), OpenStreetMap (eigene Kacheln; Ersatz: Overpass).
+- Lizenzen und Namensnennung beachten (OSM: ODbL, alle anderen: CC BY 4.0).
 
 ---
 
 ## Planung (Phasen)
 
-*Dateinamen in den Phasen 1–4 beziehen sich auf den Stand vor dem Umbau vom 2026-11-15
-(z. B. `osm.py` liegt heute unter `verarbeitung/`), siehe „Projektstruktur“.*
+*Verlauf der ersten Phasen, Stand jeweils zum genannten Datum. Dateinamen in den Phasen 1–4
+beziehen sich auf die Zeit vor dem Umbau vom 2026-11-15 (z. B. `osm.py` liegt heute unter
+`verarbeitung/`), siehe „Projektstruktur“. Was seither dazukam (eigene OSM-Kacheln,
+Mehrzweckkarte, Kataster), steht unter „Stand und nächste Schritte“.*
 
 1. **Recherche & Spike**
    - ✅ `.omap`-Format analysiert und Schreiben verifiziert (2026-10-29):
@@ -169,9 +168,9 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
    „Stand und nächste Schritte“.
 6. ✅ **Betrieb in der Cloud (Firebase / Cloud Run)** (2026-11-15): online unter
    <https://ol-karten-prep.web.app>, siehe „Betrieb in der Cloud“ unter Wiedereinstieg.
-7. ✅ **Weboberfläche** (2026-11-26, lokal fertig und getestet): Startseite → Kartenart →
+7. ✅ **Weboberfläche** (2026-11-26, online seit 2026-11-29): Startseite → Kartenart →
    Maßstab → Bereich auf der Webkarte (A3-/A4-Rahmen) → Höhenlinien → Name/OSM → Übersicht →
-   Erstellen und Download → Abschluss. Siehe „Website“ unter Wiedereinstieg und Entscheidung 25.
+   Erstellen und Download → Abschluss. Siehe Entscheidungen 25 bis 27.
 8. **Erweiterungen**: Hangneigung als zusätzliche Vorlage, bessere Landesdaten weiterer
    Bundesländer, Vegetation aus LiDAR (vgl. Karttapullautin), weitere Länder, Einpassen
    alter Karten.
@@ -192,8 +191,8 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
 2. **Kartentyp**: Maßstab wird in der Oberfläche gewählt; der Workflow ist für
    alle Maßstäbe gleich (Sprint/ISSprOM und Wald/ISOM nur unterschiedlicher Symbolsatz).
 3. **Bedienung**: Ziel ist eine Weboberfläche; begonnen wird als
-   Python-Bibliothek/Kommandozeilentool, die Weboberfläche folgt später.
-4. **Technik**: Python + Geodaten-Bibliotheken, wird im Laufe der Planung überprüft.
+   Python-Bibliothek/Kommandozeilentool. *(Website online seit 2026-11-29.)*
+4. **Technik**: Python + Geodaten-Bibliotheken.
 5. **Ergebnis ist ein Ordner**, nicht nur eine `.omap`: alle erzeugten und
    heruntergeladenen Dateien (Orthofoto, DGM-Ableitungen, OSM-Rohdaten …)
    liegen darin und werden von der `.omap` so referenziert, dass OOM sie
@@ -223,7 +222,8 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     (0,000 m Unterschied). Die Wiener Orthofoto-Kacheln passen damit ohne Versatz auf das
     Original in EPSG:31256, viele OSM-Daten sind von diesen Luftbildern abgezeichnet. Die
     genauere Variante (8) würde OSM und Orthofoto gegeneinander verschieben.
-12. **Wald aus OSM weiß** (405) statt hellgrün (406), siehe Phase 4.
+12. **Wald aus OSM weiß** (405) statt hellgrün (406), siehe Phase 4. *(Seit 2026-12 kommt der Wald
+    meist aus Mehrzweckkarte bzw. Kataster, ebenfalls als 405.)*
 13. **Ein Datenordner**: Alle Dateien einer Karte liegen in `daten/` (Orthofoto,
     Schummerung, OSM-Rohdaten), daneben nur `.omap` und `QUELLEN.txt`.
 14. **Keine automatischen Nordlinien**: OOM hat dafür das Flächensymbol „Nordlinien-Raster“
@@ -250,7 +250,7 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     siehe datenquellen.md; ohne Orthofoto erzeugt `make_testfile.py` die Karte ohne Vorlage)
     und Office-Dateien wie die Vorlage der Infografik (`*.pptx`, `*.docx`: Metadaten enthalten
     den Namen des Autors).
-    Struktur (umgesetzt 2026-11-15, nur `web/` fehlt noch; Details unter „Projektstruktur“):
+    Struktur (umgesetzt 2026-11-15, `web/` seit 2026-11-26; Details unter „Projektstruktur“):
     ```
     src/olprep/
       quellen/        Daten beschaffen: Orthofoto, Geländemodell, OSM, Wien-Daten (+ Zwischenspeicher)
@@ -267,13 +267,12 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
 18. **Ziel-Plattform Firebase (öffentlich):** Firebase Hosting (Website), Cloud Run
     (Python-Container mit API und Logik; empfohlen statt Cloud Functions wegen GDAL,
     Speicher und Laufzeit), Firestore (Auftragsstatus), Cloud Storage (ZIPs), optional
-    Firebase Authentication. Erfordert den Tarif „Blaze“, Budget-Warnung einrichten.
-    Grenzen von Cloud Run / Functions vor der Festlegung in der aktuellen Doku prüfen.
-    Folgen für den Code:
+    Firebase Authentication (nicht verwendet). Erfordert den Tarif „Blaze“ mit Budget-Warnung
+    (eingerichtet 2026-11-15). Folgen für den Code:
     - **OOM-Symbolsätze und `.crt`-Tabellen mitliefern** (in der Cloud gibt es keine
-      OOM-Installation). Sie stehen unter der GPL, deshalb Projektlizenz voraussichtlich GPL-3.0.
-    - **OSM für eine öffentliche Website:** Die OSM-API ist als Ersatz nicht erlaubt. Overpass
-      oder ein eigener Datenauszug, dazu eine Begrenzung der Kartengröße.
+      OOM-Installation). Sie stehen unter der GPL, deshalb Projektlizenz GPL-3.0.
+    - **OSM für eine öffentliche Website:** Die OSM-API ist als Ersatz nicht erlaubt. Seit
+      2026-12-19 eigener Datenauszug, Overpass nur noch als Ersatz; Kartengröße höchstens A3.
 
 ## Entscheidungen (2026-11-15): Kartengröße, Orthofoto, Betrieb
 
@@ -293,11 +292,10 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     ohne OSM): 4920 Kacheln, 164 s, Spitze 1,7 GB, ZIP 49 MB. Ein Aufteilen des Orthofotos ist
     nicht nötig. **Cloud Run: 4 GB** (Dateien liegen dort ebenfalls im Arbeitsspeicher).
 22. **Öffentlicher Zugang** zur Website, ohne Anmeldung (erwartet: eine Handvoll Nutzer*innen).
-    Schutz über die A3-Grenze und die Warteschlange (Aufträge nacheinander).
+    Schutz über die A3-Grenze und höchstens drei Aufträge gleichzeitig (lokal nacheinander).
 23. **Rechenzentrum `europe-west1`** (Belgien), obwohl die Nutzer*innen in Österreich sind:
     Laufzeit eines Auftrags (Minuten) überwiegt die Netzlaufzeit bei Weitem, günstigere
-    Preisstufe als Frankfurt/Zürich, Weiterleitung von Firebase Hosting möglich (beim
-    Einrichten in der aktuellen Doku prüfen).
+    Preisstufe als Frankfurt/Zürich, Weiterleitung von Firebase Hosting möglich.
 24. **Quellen- und Lizenztext** (2026-11-16, Vorlage der*des Benutzer*in): `QUELLEN.txt` und
     Kartennotizen beginnen mit den Angaben zur Karte (alle Abkürzungen ausgeschrieben, z. B.
     „World Geodetic System 1984“, „Gauß-Krüger Österreich Ost … European Petroleum Survey Group“,
@@ -309,8 +307,8 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     Höhenlinien „Stadt Wien“ als Quelle ergänzt, Orthofoto der Stadt Wien ergänzt, Klammer beim
     Geländemodell je nach Herkunft der Höhenlinien. Details: datenquellen.md („Namensnennung“).
 
-25. **Website** (Vorgabe 2026-11-26): Startseite mit kurzer Erklärung (Platzhalter) → Auswahl
-    in Schritten, jederzeit zurück → Download-Seite → Abschlussseite (Platzhalter) → wieder zur
+25. **Website** (Vorgabe 2026-11-26): Startseite mit kurzer Erklärung → Auswahl
+    in Schritten, jederzeit zurück → Download-Seite → Abschlussseite → wieder zur
     Startseite. Reihenfolge: Kartenart (= Symbolsatz) vor Maßstab, damit nur passende Maßstäbe
     erscheinen; Maßstab vor Bereich, weil der Rahmen davon abhängt. Bereich (seit 2026-11-29):
     mit der Maus markieren wie mit dem Snipping Tool (Werkzeug „Bereich markieren“; mit „Karte
@@ -334,7 +332,9 @@ JPG + `.jgw` gespeichert, als Koordinatensystem dient der GK-Streifen der Karten
     letzte Auftrag dieses Browsers aus `localStorage`). Die API meldet `abrufbar_bis`
     (fertig + 1 Tag) und antwortet nach dem Löschen des ZIPs mit 410 statt eines toten Links.
     Alle Texte gegendert (Genderstern).
-26. **Overpass-Ersatzserver und „Ohne OpenStreetMap erstellen“** (2026-11-29): Das Programm
+26. **Overpass-Ersatzserver und „Ohne OpenStreetMap erstellen“** (2026-11-29; seit 2026-12-19 nur
+    noch Ersatz für die eigenen OSM-Kacheln, und jede Datenquelle lässt sich weglassen, siehe
+    „Vorabprüfung“): Das Programm
     fragt der Reihe nach overpass.private.coffee (österreichischer gemeinnütziger Verein, auf
     Wunsch der*des Benutzer*in an erster Stelle), overpass-api.de und overpass.kumi.systems ab;
     je Server 60 s, zusammen 180 s (Details in datenquellen.md). Sind alle gestört, meldet der
@@ -360,19 +360,20 @@ Die*der Benutzer*in stellt möglichst viel selbst ein, damit das Programm für v
 verschiedene Karten taugt. Aus den Einstellungen entscheidet das Programm selbst,
 welche Daten es verwendet (z. B. fertige Höhenlinien oder selbst gerechnete).
 
-| Schritt | Eingabe | Kommandozeile (heute / geplant) |
+| Schritt | Eingabe | Kommandozeile |
 |---|---|---|
 | 1 | Bereich auswählen | `--bbox W S O N` ✅ |
 | 2 | Symbolsatz (wie beim Anlegen einer neuen Karte in OOM) | `--symbolsatz` ✅ |
 | 3 | Maßstab | `--scale` ✅ |
 | 4 | Äquidistanz (Abstand der Höhenlinien) | `--aequidistanz` ✅ |
 | 5 | Zählkurvenabstand | `--zaehlkurve` ✅ |
-| 6 | weitere Einstellungen, die sich später ergeben: OSM ja/nein | `--kein-osm` ✅ |
+| 6 | OSM ja/nein | `--kein-osm` ✅ |
+| – | ohne Kataster (Website: nur wenn sein Server ausfällt) | `--kein-kataster` ✅ |
 | – | Download des fertigen Kartenordners (ZIP) | `output/<name>.zip` ✅, API `…/ergebnis` ✅ |
 
 **Größe des Bereichs (seit 2026-11-15, Entscheidung 19):** höchstens A3 beim gewählten
-Maßstab. Die Website soll deshalb beim Aufziehen des Bereichs einen A3-Rahmen für den
-gewählten Maßstab anzeigen (hoch oder quer).
+Maßstab. Beim Markieren auf der Website hält der Rahmen an dieser Grenze an (Entscheidung 25).
+Die Reihenfolge der Schritte ist dort: Kartenart (Symbolsatz), Maßstab, Bereich, Höhenlinien, Name und OSM.
 
 **Symbolsatz und Maßstab hängen zusammen:** OOM liefert jeden Symbolsatz nur für
 bestimmte Maßstäbe mit (Stand OOM 0.9.6):
@@ -388,7 +389,7 @@ bestimmte Maßstäbe mit (Stand OOM 0.9.6):
 Symbolsatzes nur die passenden Maßstäbe an.
 
 **Für Schritt 6 entschieden (2026-11-02):** Die Schummerung kommt immer mit, ohne
-Einstellung. Nordlinien gibt es nicht (Entscheidung 14). Kein Orthofoto-Jahrgang zum
+Einstellung (seit 2026-12-19 fehlt sie nur, wenn der BEV-Server ausfällt und man ohne ihn erstellt). Nordlinien gibt es nicht (Entscheidung 14). Kein Orthofoto-Jahrgang zum
 Auswählen, es wird immer der neueste genommen. OSM-Einzelbäume bleiben drin (lassen sich
 in OOM gesammelt löschen).
 
@@ -405,12 +406,12 @@ beschreiben den Karteninhalt, nicht das Dateiformat. Für die Automatisierung re
 - Karte nach **magnetisch Nord** ausgerichtet; Nordlinien (Symbol 601) im
   Abstand von 30 mm auf Papier (Sprint = 120 m). Zeichnet die*der Benutzer*in selbst mit dem
   Nordlinien-Raster von OOM (Entscheidung 14).
-- Mindestgrößen und Generalisierungsregeln (Best Practices) → später für das
-  Aufbereiten der OSM-Daten nützlich.
+- Mindestgrößen und Generalisierungsregeln (Best Practices): noch nicht umgesetzt, wären für das
+  Aufbereiten von OSM, Mehrzweckkarte und Kataster nützlich.
 - ISOM wird gerade überarbeitet (Entwurf Herbst 2026), ISSprOM 2031 folgt. Die
   Symbolsätze sollten deshalb austauschbar bleiben.
 
-## Projektstruktur (Stand 2026-11-15)
+## Projektstruktur (Stand 2026-12-25)
 
 ```
 CLAUDE.md           Arbeitsregeln für Claude (Sprache, Lab Notebook, OOM-Dateien)
@@ -423,6 +424,7 @@ web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
   projektuebersicht.html          Projektseite (Infografik, Links, Checkliste; bis 2026-11-26
                                   unter documentation/; nicht auf claude.ai veröffentlichen)
+  verfuegbarkeit.html             Server-Monitoring (bis 6. Jänner 2027)
   vendor/leaflet/   Leaflet 1.9.4 (BSD-2-Clause), selbst ausgeliefert
   fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
   bilder/           Titelbild hoehenlinien.svg: eigene Höhenlinien aus dem BEV-Geländemodell (CC BY 4.0)
@@ -434,49 +436,53 @@ data/               Eingangs- und Referenzdaten (nicht vom Programm erzeugt)
   test_stadion_roundtrip.omap  unsere Testdatei, in OOM gespeichert
 src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17):
   ressourcen.py     OOM-Symbolsätze und .crt-Tabellen (Ort, Maßstäbe), von allen Schichten genutzt
-  oom_symbolsaetze/ mitgelieferte Kopien aus OOM 0.9.6 (GPL-3.0): Symbolsätze je Maßstab, OSM-*.crt
+  oom_symbolsaetze/ mitgelieferte Kopien aus OOM 0.9.6 (GPL-3.0): Symbolsätze je Maßstab, OSM-*.crt;
+                    ISOM und ISSprOM auf IOF-Revision 6 gebracht (LIESMICH.md)
   quellen/          Daten beschaffen: orthofoto.py (Kacheldienste), gelaende.py (BEV-DGM),
-                    wien.py (WFS: Höhenlinien; Stadtgrenze als Datei), osm.py (Overpass / OSM-API),
-                    netz.py (User-Agent, Zwischenspeicher)
+                    wien.py (WFS: Höhenlinien; Stadtgrenze als Datei stadtgrenze_wien.json.gz),
+                    wien_fmzk.py (Flächen-Mehrzweckkarte), kataster.py (Vektorkacheln des BEV),
+                    osm.py (Overpass / OSM-API), osm_kacheln.py (eigene OSM-Kacheln),
+                    datenablage.py (Ort der eigenen Kacheln: lokal oder Cloud Storage),
+                    netz.py (User-Agent, Zwischenspeicher, Fehler „Quelle nicht erreichbar“)
   verarbeitung/     georef.py (Georeferenzierung, GK-Streifen), hoehenlinien.py (Wien oder
-                    selbst berechnet), schummerung.py, osm.py (Regeln, OSM → OL-Symbole)
+                    selbst berechnet), schummerung.py, osm.py (Regeln, OSM → OL-Symbole),
+                    fmzk.py und kataster.py (Nutzungsart → OL-Symbole), flaechen.py (Flächen zeichnen)
   ausgabe/          omap.py (.omap schreiben), bilder.py (JPG + .jgw),
                     kartenordner.py (Text für QUELLEN.txt, ZIP)
+  aufbereitung/     osm_kacheln.py, fmzk_kacheln.py: eigene Kacheln bauen (monatlich in der Cloud)
+  erreichbarkeit.py Vorabprüfung der Server vor jedem Auftrag
   auftrag.py        Auftrag (Einstellungen + Prüfung) und ausfuehren() mit Fortschritt
                     Abhängigkeiten nur auftrag → verarbeitung/ausgabe → quellen;
                     tests/test_schichten.py prüft das.
 api/                HTTP-API (FastAPI): main.py (Adressen, Datenmodelle = OpenAPI-Doku),
                     auftraege.py (lokal: Warteschlange, Status, Ergebnis), cloud.py (Cloud:
-                    Firestore, Cloud Run Jobs, Cloud Storage), job.py (Einstieg des Cloud Run Jobs);
-                    nutzt olprep.auftrag
-deploy/             einstellungen.ps1, einrichten.ps1 (einmalig), hochladen.ps1 (je Version)
+                    Firestore, Cloud Run Jobs, Cloud Storage), job.py (Einstieg des Cloud Run Jobs),
+                    aufbereitung.py (monatlicher Job), monitoring.py; nutzt olprep.auftrag
+deploy/             einstellungen.ps1, einrichten.ps1 (einmalig), hochladen.ps1 (je Version),
+                    daten.ps1 (einmalig: Bucket und Zeitplan der eigenen Kacheln), monitoring.ps1
 Dockerfile, requirements-cloud.txt, .gcloudignore   Container für Cloud Run (feste Versionen)
 firebase.json, .firebaserc, firestore.rules          Firebase Hosting und Firestore-Regeln
-scripts/            make_map.py (Kommandozeilenprogramm), make_testfile.py (Formattest)
+scripts/            make_map.py (Kommandozeilenprogramm), make_testfile.py (Formattest),
+                    symbole_vergleichen.py, symbolsaetze_rev6.py, symbolmuster.py (Symbolsätze)
 tests/              pytest-Tests; referenz/stadion.json = Zusammenfassung der Referenzkarte,
-                    referenz/stadion_osm.json.gz = gespeicherter OSM-Download dafür
+                    referenz/stadion_osm.json.gz = gespeicherter OSM-Download dafür,
+                    daten/ = gespeicherte Kataster-Kacheln
 pytest.ini, requirements-dev.txt   Testeinstellungen; Pakete zum Entwickeln (pytest, pyflakes)
 output/             erzeugte Ergebnisordner, je Karte: <name>.omap, QUELLEN.txt und
                     daten/ mit orthofoto.jpg + .jgw, schummerung.jpg + .jgw, osm.json;
                     daneben <name>.zip mit dem ganzen Ordner (seit 2026-11-15)
                     (nur output/test_stadion/ hat noch die alte Form mit templates/)
-cache/              heruntergeladene Kacheln (wird wiederverwendet, darf gelöscht werden)
+cache/              heruntergeladene Kacheln (wird wiederverwendet, darf gelöscht werden); dazu
+                    fmzk/ (GeoPackage der Mehrzweckkarte, 1,6 GB) und daten/ (eigene Kacheln):
+                    ohne beide verwendet das Programm lokal Kataster und Overpass
 ```
-
-Die Ordner sind normal verschachtelt (z. B. `output` → `test_stadion` → `templates`).
-VS Code zeigt Ordner mit nur einem Unterordner zusammengefasst als
-`output\test_stadion` an (Einstellung `explorer.compactFolders`).
 
 ## Wiedereinstieg
 
-**Speicherorte:**
-- bis 2026-10-31: auf dem alten Laptop
-- 2026-11-01 bis 2026-11-10: im OneDrive-Ordner der Schule
-- ab 2026-11-10: `C:\Users\<Benutzer>\Documents\OL-Karten-prep` (**außerhalb von OneDrive**, weil
-  sich Git und OneDrive schlecht vertragen; der Ordner „Dokumente“ wird auf diesem Laptop
-  nicht von OneDrive synchronisiert, geprüft 2026-11-10).
+**Speicherort** seit 2026-11-10: `C:\Users\<Benutzer>\Documents\OL-Karten-prep` (**außerhalb von
+OneDrive**, weil sich Git und OneDrive schlecht vertragen).
 
-**Nach dem Umzug:**
+**Nach einem Umzug in einen anderen Ordner:**
 1. `.venv` neu anlegen (siehe „Neu aufsetzen“ unten). Eine verschobene `.venv` funktioniert
    oft nur halb, weil manche Startdateien den alten Pfad enthalten.
 2. Claude Code im neuen Ordner starten. Die Arbeitsregeln für Claude stehen in `CLAUDE.md`
@@ -486,7 +492,8 @@ VS Code zeigt Ordner mit nur einem Unterordner zusammengefasst als
 
 ```powershell
 # Karte erzeugen: Name, Bereich West Süd Ost Nord (Grad, WGS84), Maßstab,
-# optional --symbolsatz, --aequidistanz, --zaehlkurve, --kein-osm (Hilfe: --help)
+# optional --symbolsatz, --aequidistanz, --zaehlkurve, --kein-osm, --kein-kataster (Hilfe: --help)
+# Karten desselben Gebiets nacheinander erzeugen, nicht gleichzeitig (gemeinsamer Zwischenspeicher).
 # Vorher prüfen, dass die Karte nicht in OOM offen ist (der Ordner wird überschrieben).
 .\.venv\Scripts\python.exe scripts\make_map.py stadion --bbox 16.415 48.203 16.427 48.211 --scale 4000
 .\.venv\Scripts\python.exe scripts\make_map.py stadion_2m --bbox 16.415 48.203 16.427 48.211 --scale 4000 --aequidistanz 2 --zaehlkurve 10
@@ -551,44 +558,45 @@ gcloud auth login
   - *Job `olprep-auftrag`* (4 GB, 2 CPU, höchstens 30 min, keine Wiederholung): baut die Karte
     in `/tmp`, meldet den Fortschritt an Firestore, lädt das ZIP nach
     `gs://ol-karten-prep-ergebnisse/<id>/<name>.zip`.
-  - *Cloud Storage* `ol-karten-prep-ergebnisse`: privat, ZIPs werden nach 1 Tag gelöscht.
+  - *Job `olprep-aufbereitung`* (8 GB, 2 CPU, höchstens 3 h): baut am 1. jedes Monats um 03:00 die
+    eigenen OSM- und FMZK-Kacheln (Zeitplan `olprep-aufbereitung-monatlich`).
+  - *Cloud Storage*, beide privat: `ol-karten-prep-ergebnisse` (ZIPs, nach 1 Tag gelöscht) und
+    `ol-karten-prep-daten` (eigene Kacheln).
+  - *Cloud Scheduler* `olprep-monitoring`: Server-Monitoring alle 15 Minuten, bis 6. Jänner 2027.
   - *Firestore* (Native, `europe-west1`): nur der Server greift zu, Zugriff aus dem Browser
     ist per Regeln gesperrt (`firestore.rules`).
   - Dienstkonto `olprep-runner` für Service und Job, mit nur den nötigen Rechten
     (Firestore-Benutzer, Objekt-Admin am Bucket, Job starten, eigene Signatur für die Links).
-- **Unterschiede zu lokal:** OSM nur über Overpass (`OLPREP_OSM_API_ERSATZ=0`; drei Server der
-  Reihe nach, siehe datenquellen.md), Kachel-Cache in
+- **Unterschiede zu lokal:** OSM aus den eigenen Kacheln, als Ersatz nur Overpass und nie die
+  OSM-API (`OLPREP_OSM_API_ERSATZ=0`), Mehrzweckkarte aus eigenen Kacheln, Kachel-Cache in
   `/tmp`, Fehlermeldungen ohne interne Details. Container mit fest eingestellten Versionen
   (`requirements-cloud.txt`), OOM-Symbolsätze aus `src/olprep/oom_symbolsaetze/`.
 - **Einmal eingerichtet** mit `deploy\einrichten.ps1` (Dienste, Firestore, Bucket, Image-Ablage,
-  Dienstkonto). **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
+  Dienstkonto), `deploy\daten.ps1` (eigene Kacheln) und `deploy\monitoring.ps1`. **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
   Commit-Kennung):
 
   ```powershell
   powershell -ExecutionPolicy Bypass -File deploy\hochladen.ps1
   ```
 
-- **Getestet 2026-11-15** über die öffentliche Adresse: Stadion 1:4 000 in 72 s, ZIP mit
-  derselben Orthofoto-Datei wie lokal; ungültige Eingabe → 422; `*.md` und `*.pptx` nicht
-  abrufbar. **2026-11-29:** Website durchgeklickt (Bereich markieren, Abholen per Nummer),
-  Stadion mit OSM in 161 s (Ersatzserver griff), ohne OSM in 78 s.
-  **2026-12-04:** Version `eacccc9` online durchgeklickt (Texte, Abschlussseite mit Video,
-  Datenquellen, `#start`, Handy-Ansichten), keine JavaScript-Fehler.
+- **Zuletzt online getestet am 2026-12-25** (Version `287558f`): Waidhofen Sprint 1:4 000 und Ski
+  1:10 000 mit Kataster in je 31 s, Wien MTB 1:10 000 mit Mehrzweckkarte in 37 s.
 - Steht hinter der Image-Kennung `-lokal`, gab es beim Bauen nicht committete Änderungen an
   versionierten Dateien (nicht versionierte Dateien zählen seit 2026-11-29 nicht mehr).
 - **Logs:** Google Cloud Console → Cloud Run → `olprep-api` bzw. `olprep-auftrag` → Logs.
 
-**Tests** (pytest, Einstellungen in `pytest.ini`, Stand 2026-11-15: pytest 9.2.0):
+**Tests** (pytest, Einstellungen in `pytest.ini`, Stand 2026-12-25: 174 schnelle Tests):
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest            # 107 schnelle Tests ohne Internet, ca. 10 s
-.\.venv\Scripts\python.exe -m pytest -m netz    # Referenzkarte, mit Internet, 15 s bis 1 min
+.\.venv\Scripts\python.exe -m pytest            # schnelle Tests ohne Internet, 15 bis 30 s
+.\.venv\Scripts\python.exe -m pytest -m netz    # Referenzkarte, mit Internet, 20 s bis 1 min
 .\.venv\Scripts\python.exe -m pyflakes src scripts tests   # ungenutzte Importe u. Ä.
 ```
 
 - Schnelle Tests: GK-Streifen, Gitterkorrektur und Deklination gegen die von OOM gespeicherten
   Dateien in `data/`, `.omap` schreiben und zurücklesen, OSM-Regeln und Symbolzuordnung,
-  Prüfung der Eingaben. Tests, die die OOM-Symbolsätze brauchen, werden ohne OOM übersprungen.
+  Mehrzweckkarte, Kataster, eigene Kacheln, Prüfung der Eingaben, API und Cloud-Teil (mit
+  Ersatz-Diensten), Vorabprüfung, Monitoring. Tests, die die OOM-Symbolsätze brauchen, werden ohne OOM übersprungen.
 - Referenzkarte (`tests/test_referenzkarte.py`): erzeugt `stadion` (1:4000) in einem
   temporären Ordner mit festem Datum 2026-11-15 (die Deklination dreht sonst alle
   Papierkoordinaten) und vergleicht mit `tests/referenz/stadion.json` (Dateien,
@@ -596,14 +604,14 @@ gcloud auth login
   OSM kommt dabei aus einem gespeicherten Overpass-Download (`tests/referenz/stadion_osm.json.gz`,
   2026-11-15), weil sich OSM laufend ändert und der Ersatzweg über die OSM-API dieselben
   Objekte in anderer Form liefert. Orthofoto, Geländemodell und Wiener Höhenlinien werden
-  geladen (Kacheln aus `cache/`, dann ca. 15 s). Die Referenz stammt vom Code vor dem
-  Umbau 5b; der umgebaute Code ergibt exakt dieselbe Karte.
+  geladen (Kacheln aus `cache/`, dann ca. 20 s). Mehrzweckkarte und Kataster sind in diesem Test
+  abgeschaltet; ihre Zuordnung prüfen `test_fmzk.py` und `test_kataster.py`.
   Nur nach größeren Umbauschritten laufen lassen. Neue Referenz nur bei gewollter Änderung:
   `$env:OLPREP_REFERENZ_NEU = "1"` setzen, Test laufen lassen, Variable wieder löschen.
 
-Stand 2026-11-02: Python 3.12.10, lxml 6.1.3, pyproj 3.8.0 (PROJ 9.8.1), pygeomag 1.1.0,
-rasterio 1.5.2 (GDAL 3.12.2), requests 2.34.2, shapely 2.2.0, contourpy 1.4.0, scipy 1.18.1
-(für den OSM-Import kamen keine neuen Pakete dazu).
+Paketversionen (die der Cloud stehen in `requirements-cloud.txt`): Python 3.12.10, lxml 6.1.3, pyproj 3.8.0 (PROJ 9.8.1), pygeomag 1.1.0,
+rasterio 1.5.2 (GDAL 3.12.2), requests 2.34.2, shapely 2.2.0, contourpy 1.4.0, scipy 1.18.1,
+osmium 4.4.0 (nur für den Bau der OSM-Kacheln).
 OOM 0.9.6 liegt unter `C:\Program Files\OpenOrienteering Mapper 0.9.6` (sonst
 Umgebungsvariable `OOM_SYMBOL_SETS` setzen).
 
@@ -612,158 +620,82 @@ Erwartete Ausgabe: Grid-Faktor 1.000005; Deklination/Grivation hängen vom Tag a
 am 2026-10-29 5.38°/5.32°, ab 2026-11-01 5.39°/5.33°. Die Datei öffnet in OOM 0.9.6
 ohne Warnung, der Kreis liegt mittig ums Stadion (bestätigt 2026-10-29).
 
-## Stand und nächste Schritte (2026-11-29)
+## Stand und nächste Schritte (2026-12-25)
 
-**Fertig und in OOM bestätigt:** Phasen 1–4. Das Kommandozeilenprogramm erzeugt für einen
-Bereich in ganz Österreich (höchstens A3 beim gewählten Maßstab) einen Kartenordner mit
-Georeferenzierung und Deklination, Orthofoto (Auflösung nach Maßstab, Entscheidung 20),
-Höhenlinien und Zählkurven (Wien fertig, sonst aus dem BEV-DGM), Schummerung, OSM-Objekten
-mit Symbolzuordnung und Tags sowie Quellen- und Lizenzhinweisen (Kartennotizen und
-`QUELLEN.txt`), dazu ein ZIP des Ordners.
+**Fertig und online** unter <https://ol-karten-prep.web.app>: Für einen Bereich in ganz Österreich
+(höchstens A3 beim gewählten Maßstab) entsteht in etwa 30 s bis wenigen Minuten ein Kartenordner als
+ZIP, in allen vier Symbolsätzen:
+- Georeferenzierung und Deklination, Orthofoto (Auflösung nach Maßstab), Schummerung,
+- Höhenlinien und Zählkurven (Stadt Wien fertig, sonst aus dem BEV-Geländemodell),
+- Gebäude und Flächen aus der Flächen-Mehrzweckkarte (Wien) bzw. dem Kataster (übriges Österreich),
+- Wege, Punkte und Details aus OpenStreetMap (nicht bei ISMTBOM, dafür fehlt die Zuordnungstabelle),
+- Quellen- und Lizenzhinweise (`QUELLEN.txt`, Kartennotizen).
 
-**Fertig seit 2026-11-15 (Phase 5):** Code in Schichten mit 88 schnellen Tests und einem
-Referenzkarten-Test, Auftrag mit Prüfung und Fortschritt, lokale API, öffentliches
-GitHub-Repository. Orthofoto-Auflösung nach Maßstab von der*dem Benutzer*in bestätigt („passt so“).
+Vor jedem Auftrag prüft das Programm die nötigen Server; fällt einer aus, lässt sich die Karte ohne
+seine Daten erstellen.
 
-**Online seit 2026-11-15/29:** Programm auf Firebase / Cloud Run, Website unter
-<https://ol-karten-prep.web.app> mit Auswahl in Schritten, Bereich mit der Maus markieren,
-Auftragsnummer zum Abholen, Overpass-Ersatzservern und „Ohne OpenStreetMap erstellen“
-(Entscheidungen 25 und 26). Zuletzt online getestet am 2026-11-29: Stadion 1:4 000 mit OSM in
-161 s (private.coffee hing, overpass-api.de lieferte). 107 schnelle Tests.
+**Verlauf:**
 
-**Ganz Österreich (getestet 2026-11-02):** Orthofoto (basemap.at), Geländemodell (BEV) und
-OSM decken ganz Österreich ab, die Wahl des GK-Streifens ebenso. Testkarte
-`innsbruck_hungerburg` (Tirol, 1:10000): Streifen M28 (EPSG:31254) automatisch gewählt,
-Höhenlinien 602–1362 m passen zur Nordkette, 970 OSM-Objekte. Wien-spezifisch sind nur die
-Extras (10-cm-Orthofoto, fertige Höhenlinien).
-
-**Testkarten** in `output/`: `stadion` (Wien, 1:4000), `stadion_2m` (Wien, fertige
-Höhenlinien 2 m), `waidhofen_ybbs` (NÖ West, M31, 1:10000), `innsbruck_hungerburg` (Tirol,
-M28, 1:10000), `test_stadion` (Formattest von Phase 1). Seit 2026-11-15 zusätzlich
-`wald_a3_10000` (Waidhofen, volles A3 bei 1:10 000, 25 cm), `mtbo_a3_20000` (volles A3 bei
-1:20 000, 50 cm, ohne OSM), `vergleich_wien_10cm` / `vergleich_wien_25cm` (Schwarzenbergpark,
-1 × 1 km, Vergleich der Auflösungen) und `api/` (Ergebnisse der lokalen API). Die älteren
-Testkarten stammen noch aus der Zeit vor der Auflösung nach Maßstab.
-
-**Schritte (Stand 2026-11-29):**
-1. ✅ Projektordner aus OneDrive verschoben, `.venv` neu angelegt, Testlauf ok (2026-11-10).
-2. ✅ Git 2.56.0 und GitHub-CLI 2.103.3 installiert (`winget install --id Git.Git`,
-   `winget install --id GitHub.cli`, 2026-11-10), Anmeldung als `retofritze` (2026-11-14).
-3. ✅ Anonyme GitHub-Adresse für die Commits, Lizenz GPL-3.0 (2026-11-14).
-4. ✅ `.gitignore` erweitert, `.gitattributes` (LF), erster Commit, Push nach GitHub (2026-11-14).
-5. Code in die Schichten aus Entscheidung 17 umbauen (Verhalten unverändert, mit Tests absichern).
-   ✅ 5a Tests (2026-11-15), siehe „Tests“ unter Wiedereinstieg. ✅ 5b Module in
-   `quellen/`, `verarbeitung/`, `ausgabe/` aufgeteilt (2026-11-15, Ergebnis unverändert).
-   ✅ 5c `auftrag.py` (2026-11-15): `Auftrag` mit den Feldern des API-Entwurfs und
-   `geprueft()` (Name, Bereich in Österreich, Fläche, Symbolsatz/Maßstab, Äquidistanz,
-   Zählkurve; Standardwerte werden eingesetzt), `ausfuehren()` meldet Schritt + Prozent und
-   schreibt zusätzlich `<name>.zip`. Ersetzt `build.py`; Karte unverändert (Referenztest).
-6. ✅ **API lokal** (2026-11-15, FastAPI 0.163, uvicorn 0.54), wie im Entwurf der
-   Projektübersicht: `GET /api/v1/symbolsaetze`, `POST /api/v1/auftraege` (202),
-   `GET /api/v1/auftraege/{id}`, `GET /api/v1/auftraege/{id}/ergebnis` (ZIP; 409 solange nicht
-   fertig). Fehler immer als `{"fehler": "…"}` (404, 409, 422), JSON mit `charset=utf-8`
-   (sonst falsche Umlaute in Windows PowerShell 5.1). Aufträge laufen **nacheinander** in
-   einem Hintergrund-Thread (wartende zeigen „wartend“); Status im Arbeitsspeicher (geht beim
-   Neustart verloren), Ergebnisse in `output/api/<id>/`. 13 API-Tests mit Ersatz-Ablauf ohne
-   Download; ein echter Auftrag über den Server getestet (Stadion, 62 s, davon 48 s Overpass).
-   Seit 2026-11-15 außerdem A3-Grenze und Orthofoto-Auflösung nach Maßstab (Entscheidungen 19–21).
-7. ✅ **Firebase / Cloud Run** (2026-11-15; von der*dem Benutzer*in vor die Website gezogen): online unter
-   <https://ol-karten-prep.web.app>, Aufbau unter „Betrieb in der Cloud“. Geprüft in der
-   aktuellen Doku: Firebase Hosting bricht weitergeleitete Anfragen nach 60 s ab (`europe-west1`
-   ist eine empfohlene Region), Cloud Run Jobs laufen bis 168 h und lassen sich mit eigenen
-   Umgebungsvariablen starten (Recht `run.jobs.runWithOverrides`). Zwei Fehler beim ersten
-   Hochladen behoben: fehlende Systembibliothek `libexpat` für rasterio (der Build prüft jetzt
-   die Importe) und das Lesen der Job-Beschreibung (`run.jobs.get`) ohne Berechtigung.
-8. ✅ **Website** (2026-11-26) in `web/`, Entscheidung 25. Lokal durchgeklickt bis zum Download
-   (Stadion, A3 quer 1:4 000, ZIP 41 MB), keine JavaScript-Fehler, auch am Handy ohne
-   waagrechtes Scrollen. Online seit 2026-11-29 unter <https://ol-karten-prep.web.app>
-   (Freigabe durch die*den Benutzer*in). Offen: Texte für Start- und Abschlussseite
-   (Platzhalter, schreibt die*der Benutzer*in). Lizenzhinweis: Die Downloadseite verweist auf
-   `QUELLEN.txt`.
-9. **Service-Log** (Vorgabe 2026-11-15): bei jedem Aufruf die Caller-ID (z. B. IP-Adresse), den
-   Maßstab und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später.
-   Datenschutz beachten: Eine IP-Adresse ist nach DSGVO ein personenbezogenes Datum. Vorher
-   festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage, danach löschen oder IP kürzen) und ein
-   Hinweis auf der Website (Datenschutzerklärung).
-10. ✅ **Lizenztext geändert** (2026-11-16): Text in `QUELLEN.txt` und in den Kartennotizen
-    nach der Vorlage der*des Benutzer*in, siehe Entscheidung 24 und datenquellen.md
-    („Namensnennung“).
-11. ✅ **Website erweitert und online** (2026-11-29): Titelbild mit Höhenlinien, Bereich mit
-    der Maus markieren, Auftragsnummer und „Auftrag abholen“, Knopf von der Startseite zur
-    Erklärung, Overpass-Ersatzserver, „Ohne OpenStreetMap erstellen“, gegenderte Texte
-    (Entscheidungen 25, 26).
+| Datum | Schritt |
+|---|---|
+| 2026-11-02 | Phasen 1–4: Kommandozeilenprogramm, in OOM bestätigt (Wien, Waidhofen, Innsbruck) |
+| 2026-11-10/14 | Umzug aus OneDrive, Git, GitHub, Lizenz GPL-3.0 |
+| 2026-11-15 | Tests, Umbau in Schichten, `auftrag.py`, API, A3-Grenze, Betrieb in der Cloud, Repository öffentlich |
+| 2026-11-16 | Lizenztext in `QUELLEN.txt` (Entscheidung 24) |
+| 2026-11-26/29 | Website lokal, dann online (Entscheidungen 25, 26) |
+| 2026-12-04 | Texte, Abschlussseite, Datenquellen (Entscheidung 27); erstes Feedback aus der OL-Community |
+| 2026-12-05 | Symbolsätze ISOM und ISSprOM auf IOF-Revision 6 |
+| 2026-12-07 | Flächen-Mehrzweckkarte Wien (online seit 2026-12-19) |
+| 2026-12-08 | Server-Monitoring |
+| 2026-12-19 | Eigene OSM- und FMZK-Kacheln, Vorabprüfung, Karten ohne einzelne Quellen |
+| 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
 
 **Als Nächstes offen:**
-- Service-Log (Schritt 9), vorher Datenschutz klären.
-- Feedback aus der OL-Community einholen, dokumentieren und ggf. einarbeiten (Checkliste der
-  Projektübersicht). Erstes Feedback am 2026-12-04, siehe unten.
+- Feedback Punkt 4: `.ocd` statt `.omap` (siehe unten).
+- Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
+  Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
+  Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
+  auf den Ski- und MTB-Karten, wo sie deshalb weggelassen werden.
+- Symbolsätze: noch nicht umgesetzte Teile der Revision 6 (`src/olprep/oom_symbolsaetze/LIESMICH.md`).
+- Service-Log (Vorgabe 2026-11-15): bei jedem Aufruf die Caller-ID (z. B. IP-Adresse), den Maßstab
+  und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später. Eine IP-Adresse ist nach
+  DSGVO ein personenbezogenes Datum. Vorher festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage,
+  danach löschen oder IP kürzen) und ein Hinweis auf der Website (Datenschutzerklärung).
+- Nach dem 6. Jänner 2027: Zeitplan des Monitorings löschen (`deploy\monitoring.ps1 -Loeschen`).
+
+**Testkarten** in `output/` (nur lokal): `stadion`, `stadion_2m`, `waidhofen_ybbs`,
+`innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und
+`mtbo_a3_20000` (volles A3), `vergleich_wien_10cm` / `_25cm` (Auflösungen), `stadion_fmzk` und
+`stadion_kacheln` (Mehrzweckkarte), `kataster_waidhofen`, `kataster_waidhofen_2` und
+`kataster_hungerburg` (Kataster), `symbolmuster` und `symbolvergleich` (Symbolsätze), `api/`
+(Ergebnisse der lokalen API).
 
 ### Feedback aus der OL-Community (2026-12-04)
 
-Vier Punkte, Einschätzung und Vorschlag (noch nicht umgesetzt, Reihenfolge mit der*dem
-Benutzer*in abzustimmen):
+Vier Punkte, die ersten drei sind umgesetzt:
 
-1. **Farben/Symbole „nicht richtig definiert“.** *Stand 2026-12-05:* Vergleich mit
-   `scripts/symbole_vergleichen.py` (Bericht in `output/symbolvergleich/`, nur lokal). Ergebnis:
-   (a) OCAD vergleicht Farben nach Position in der Liste, daher scheinbar fast alle Farben
-   „bearbeitet“; (b) viele Unterschiede sind andere Nummerierung der Untersymbole oder Symbole
-   nur in einem Satz; (c) **die OOM-0.9.6-Sätze sind älter als die IOF-Revision 6 (Jänner
-   2024)**, die OCAD-Referenz folgt ihr – Maß- und Farbänderungen der Revision 6 mit
-   `scripts/symbolsaetze_rev6.py` eingetragen (Liste in `src/olprep/oom_symbolsaetze/LIESMICH.md`);
-   (d) die Referenz verwendet eine andere Farbpalette als die IOF-Norm (z. B. Braun 25/75/100/0
-   statt 0/56/100/18, Grün 80/0/100/0 statt 76/0/91/0; laut BOF „OCAD base colours“), die
-   OOM-Werte entsprechen der Norm. **Entscheidung 2026-12-05: bei den IOF-Normwerten bleiben.**
-   *Stand 2026-12-05 (Nachmittag):* Neue und umnummerierte Symbole der Revision 6 ergänzt (ISOM
-   105.1/105.2, 203.1/203.2, 715; ISSprOM 105.1/105.2, 533, 715) und geprüft – Maße aus den
-   Normzeichnungen im IOF-Wiki, abgeglichen mit den OCAD-Tabellen: keine sichtbaren Unterschiede
-   mehr. Bei der Prüfung zeigte sich, dass auch ältere IOF-Korrekturen (2020–2022) fehlten; die
-   einfachen sind mit umgesetzt (u. a. ISOM 513.1/513.2, 415, 601, 709, Gebäude 50 %; ISSprOM
-   505, 521, 709). Fehler der ersten Runde behoben: Die Grauwerte (214 Fels) hängen in diesen
-   Sätzen am Rasteranteil der Schmuckfarbe, nicht am CMYK-Wert. Liste und noch offene größere
-   Umbauten (ISSprOM 410/411, 512; ISOM 416; ISMTBOM, ISSkiOM) in
-   `src/olprep/oom_symbolsaetze/LIESMICH.md`; Musterkarten zum Prüfen in OOM:
-   `scripts/symbolmuster.py`. Test: Jeder Code der `.crt`-Tabellen muss im Symbolsatz vorkommen.
-   *Nachtrag:* Der Stand von Commit `001342e` ließ OOM beim Öffnen abstürzen (eingefügte Symbole
-   hatten IDs am Ende statt in Dateireihenfolge, siehe `omap-format.md`). Behoben, mit Test; alle
-   Sätze und Musterkarten in OOM geöffnet und per Screenshot geprüft.
-   Fragen an die Person mit dem Feedback werden lokal in `data/ocad_vergleich/` gesammelt (nicht
-   im Repository). Aktuelle Sätze im OOM-Format gibt es von British Orienteering (v6.3, ohne
-   Lizenzangabe, mit britischen Zusätzen) – nicht verwendet.
-   Ursprüngliche Einschätzung: Grundlage: OCAD-Vergleiche einer nach OCD
-   umgewandelten Karte des Programms mit einer OCAD-Referenzkarte (Wald 1:10 000 und Sprint)
-   und die OCAD-Symboldefinitionen als Tabellen, abgelegt in `data/ocad_vergleich/` (nicht im
-   Repository: fremde Definitionen, Pfade mit Benutzernamen). Über 300 Unterschiede je Vergleich.
-   Ein Teil sind Folgen der Umwandlung `.omap` → `.ocd` (z. B. Strichlänge 6 mm bei
-   durchgezogenen Linien, andere Reihenfolge der Farben, „Registration black“ als Füllfarbe bei
-   Mustern), ein Teil Unterschiede zwischen den OOM- und den OCAD-Symbolsätzen, manche könnten
-   echte Fehler sein (z. B. 104 Böschung: Strichbreite 0,27 statt 0,38 mm). Vorschlag: ein
-   Vergleichsskript OOM-Symbolsatz ↔ OCAD-Tabelle, Einordnung jedes Unterschieds (sichtbar /
-   nur Umwandlung / andere Version), sichtbare Unterschiede gegen die IOF-Norm (`data/spec`)
-   prüfen und in den mitgelieferten Symbolsätzen (`src/olprep/oom_symbolsaetze/`, GPL)
-   korrigieren. Aufwand mittel.
-2. **Mehrzweckkarte Wien statt OSM** (vor allem für Sprint). *Stand 2026-12-07: erste Version
-   lokal fertig.* Der Kartendienst der Stadt ist weiter kaputt, daher GeoPackage-Download (ganz
-   Wien, 1,6 GB, siehe `datenquellen.md`). Neu: `quellen/wien_fmzk.py` (Lesen mit sqlite3,
-   Kreisbögen umrechnen), `verarbeitung/fmzk.py` (Zuordnung `F_KLASSE` → ISSprOM/ISOM, gleiche
-   Flächen zusammengefasst, Mauern als Mittellinie), in `auftrag.py`, wenn der Bereich ganz in
-   Wien liegt und die Datei vorhanden ist; OSM liefert dann nur noch Wege, Punkte und Details
-   (`fmzk.OSM_ERSETZT`). Stadion 1:4 000: 1284 FMZK-Objekte, Karte in 47 s. Offen: Datei in die
-   Cloud bringen; Zuordnung mit der OL-Community abstimmen (Mauern passierbar/unpassierbar,
-   Höfe, Baustellen, Gleiskörper); Stiegen als Treppensymbol. Ursprünglicher Text: Die Flächen-Mehrzweckkarte (FMZK)
-   ist über dieselbe WFS-Schnittstelle wie die Wiener Höhenlinien abrufbar: Ebenen
-   `FMZKGEBOGD` (Gebäude), `FMZKBKMOGD` (Bauwerke), `FMZKMAUOGD` (Mauern), `FMZKVERKEHR1/2OGD`,
-   `FMZKGRUEN1/2OGD`, `FMZKGEWOGD`; Attribute siehe
-   <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>. Am 2026-12-04 lieferten
-   alle FMZK-Ebenen einen Fehler am Server der Stadt (ORA-04063, Datenbankansicht defekt).
-   Vorschlag: neue Quelle für Wien mit Zuordnung der FMZK-Klassen zu ISSprOM/ISOM, OSM nur noch
-   für das, was in der FMZK fehlt. Aufwand mittel bis groß. Lizenz CC BY 4.0 (Stadt Wien).
-3. **Kataster (BEV) außerhalb Wiens.** Laut BEV CC BY 4.0. Downloads je Bundesland
-   (GeoPackage/Shapefile, groß), dazu ein INSPIRE-WFS-Downloaddienst des BEV. Zu prüfen: ob der
-   WFS Gebäude und Nutzungen für einen Bereich liefert. Wenn ja, Einbau ähnlich wie bei Wien;
-   wenn nur ganze Bundesländer, Aufbereitung in eigenen Speicher nötig (größerer Aufwand).
-   Hinweis: Der Kataster enthält Benützungsarten (Gebäude, Wald, Acker …), keine
-   Flächenwidmungen; diese sind Daten der Länder.
-4. **`.ocd` statt `.omap`.** Ohne OCAD möglich: Das Format ist in OpenOrienteering Mapper (GPL)
+1. ✅ **Farben/Symbole „nicht richtig definiert“** (2026-12-05). Vergleich mit OCAD-Symboltabellen
+   (`scripts/symbole_vergleichen.py`; Tabellen in `data/ocad_vergleich/` und Bericht in
+   `output/symbolvergleich/`, nur lokal: fremde Definitionen, Pfade mit Benutzernamen). Ergebnis:
+   - Die OOM-0.9.6-Sätze sind älter als die IOF-Revision 6 (Jänner 2024). Maße, Farben und neue
+     Symbole von ISOM und ISSprOM sind nachgetragen (`scripts/symbolsaetze_rev6.py`), auch ältere
+     Korrekturen von 2020 bis 2022. Liste und offene Umbauten in
+     `src/olprep/oom_symbolsaetze/LIESMICH.md`, Musterkarten: `scripts/symbolmuster.py`.
+   - Viele gemeldete Unterschiede sind keine Fehler: OCAD vergleicht Farben nach der Position in der
+     Liste, Untersymbole sind anders nummeriert, ein Teil entsteht bei der Umwandlung in `.ocd`.
+   - Die Referenz verwendet eine andere Farbpalette als die IOF-Norm. **Entscheidung 2026-12-05: bei
+     den IOF-Normwerten bleiben.**
+   - Eingefügte Symbole brauchen neue IDs, sonst stürzt OOM ab (siehe `omap-format.md`, mit Test).
+   - Rückfragen an die Person mit dem Feedback werden in `data/ocad_vergleich/` gesammelt. Die Sätze
+     von British Orienteering (v6.3) werden nicht verwendet (keine Lizenzangabe, britische Zusätze).
+2. ✅ **Mehrzweckkarte Wien statt OSM** (lokal 2026-12-07, online 2026-12-19). Liegt der Bereich ganz
+   in Wien, kommen Gebäude, Verkehrs-, Grün- und Wasserflächen aus der FMZK
+   (`quellen/wien_fmzk.py`, Zuordnung `F_KLASSE` → Symbol in `verarbeitung/fmzk.py`), bei Sprint und
+   Wald auch Mauern (als Mittellinie). OSM liefert dort nur noch Wege, Punkte und Details
+   (`fmzk.OSM_ERSETZT`). Offene Fragen zur Zuordnung siehe oben.
+3. ✅ **Kataster (BEV) außerhalb Wiens** (2026-12-25), siehe eigener Abschnitt unten. Der Kataster
+   enthält Benützungsarten (Gebäude, Wald, Acker …), keine Flächenwidmungen; diese sind Daten der Länder.
+4. **`.ocd` statt `.omap`** (offen). Ohne OCAD möglich: Das Format ist in OpenOrienteering Mapper (GPL)
    umgesetzt, OOM exportiert OCD 8–12. Zwei Wege: (a) eigener OCD-Schreiber mit den
    OOM-Symbolen (ähnliche Verluste wie der OOM-Export), (b) OCD mit einem OCAD-Symbolsatz als
    Vorlage schreiben (Symbole und Farben unverändert aus der Vorlage, nur Objekte,
@@ -776,14 +708,13 @@ Benutzer*in abzustimmen):
 **Online seit 2026-12-08, 14:09 Wiener Zeit** (Version `42832d7`, Zeitplan `olprep-monitoring`
 eingerichtet; Aufrufe ohne gültiges Token werden mit 403 abgelehnt, geprüft).
 
-Zweck: entscheiden, wie die Flächen-Mehrzweckkarte (1,6 GB) und andere Daten in die Cloud
-kommen (Kacheln in Cloud Storage, im Image oder jedes Mal laden) und wie verlässlich die
-fremden Server sind. Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, bis 6. Jänner
+Zweck: feststellen, wie verlässlich die fremden Server sind, und danach entscheiden, welche Daten als
+eigene Kopie in die Cloud kommen (entschieden am 2026-12-19, siehe nächster Abschnitt). Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, bis 6. Jänner
 2027, Seite öffentlich, aber von der Startseite nur über zwei Klicks erreichbar (Website →
 Projektübersicht → Link bei GitHub und API).
 
-- `api/monitoring.py`: 13 Dienste (Orthofoto Wien, Höhenlinien und Stadtgrenze Wien,
-  FMZK als WFS und als Download, basemap.at, BEV-DGM, drei Overpass-Server, OSM-API, eigene
+- `api/monitoring.py`: 15 Dienste (Orthofoto Wien, Höhenlinien und Stadtgrenze Wien,
+  FMZK als WFS und als Download, basemap.at, BEV-DGM, BEV-Kataster, drei Overpass-Server, Geofabrik, OSM-API, eigene
   Website und API). Jede Prüfung ist eine kleine Anfrage wie im Programm; erreichbar heißt:
   auch der **Inhalt** stimmt (die Wiener WFS-Ebenen und zwei Overpass-Server antworteten am
   2026-12-08 mit „200 OK“ und einer Fehlermeldung im Inhalt). Langsamer als 10 s = gelb.
@@ -796,6 +727,9 @@ Projektübersicht → Link bei GitHub und API).
   gerechnet, Firebase-CDN hält die Antwort 5 Minuten).
 - Seite `web/verfuegbarkeit.html` (eigenständig, ohne fremde Bibliotheken): je Dienst ein
   Stundenbalken, Verfügbarkeit 24 h und gesamt, Median der Antwortzeit, letzter Fehler.
+- **Zwischenstand 2026-12-25** (1617 Messungen seit 8. Dezember, verfügbar gesamt): Orthofotos,
+  OSM-API und eigene Website 100 %, BEV-Geländemodell 95,5 %, Stadt-Wien-WFS 87–94 % (in den letzten
+  24 Stunden nur 42–54 %), Overpass-Server 10–11 %.
 - Kosten: erwartet 0 € (Scheduler: 3 Zeitpläne frei; Cloud Run, Firestore im freien
   Kontingent), schlimmstenfalls etwa 1 € im Monat.
 
@@ -821,8 +755,8 @@ keine Datenbankserver betreiben, eine virtuelle Maschine kostet ab etwa 15 € i
   etwa 2 GB (wenige Cent im Monat).
 - Tests: `tests/test_kacheln.py` (kleine selbst erzeugte OSM-Datei durch die ganze Kette).
   In allen Tests ist die Datenablage abgeschaltet (`tests/conftest.py`).
-- Befund 2026-12-19: Ist der BEV-Server weg, scheitert jede Karte (Schummerung und Höhenlinien
-  außerhalb Wiens). Ein BEV-Ausfall von über 12 Stunden kam im Monitoring vor.
+- Befund 2026-12-19: Ist der BEV-Server weg, scheiterte damals jede Karte. Ein BEV-Ausfall von über
+  12 Stunden kam im Monitoring vor. Gelöst mit der Vorabprüfung (nächster Abschnitt).
 
 ### Vorabprüfung und Karten ohne einzelne Datenquelle (2026-12-19)
 
@@ -830,23 +764,23 @@ Vorgabe der*des Benutzer*in: Fällt ein Server aus (z. B. BEV), soll man die Kar
 Daten erstellen können, wie bisher bei OpenStreetMap; vor jeder Karte wird geprüft, ob die
 Server erreichbar sind, damit die Meldung früher kommt und kein Auftrag zweimal läuft.
 
-- Neue Auftragsfelder `orthofoto` und `gelaende` (wie `osm`, Standard `true`). Ohne
+- Auftragsfelder `orthofoto` und `gelaende` (wie `osm`, Standard `true`; seit 2026-12-25 auch `kataster`). Ohne
   Geländemodell: keine Schummerung, Höhenlinien nur aus den fertigen Linien der Stadt Wien
   (ganze Meter), sonst keine; `QUELLEN.txt` sagt, was fehlt.
 - `olprep/erreichbarkeit.py`: prüft vor dem Start nur, was der Auftrag braucht, parallel, mit
   kurzen Zeitlimits: Orthofoto-Kachel in der Bereichsmitte (Wien, sonst basemap.at), die ersten
-  Bytes der BEV-Kacheln, OSM nur wenn die eigenen Kacheln den Bereich nicht abdecken (dann
+  Bytes der BEV-Kacheln, eine Kataster-Kachel (nicht ganz in Wien), OSM nur wenn die eigenen Kacheln den Bereich nicht abdecken (dann
   Overpass, lokal auch die OSM-API). Nicht geprüft: Stadt-Wien-WFS (Höhenlinien weichen aufs
   Geländemodell aus) und die eigene Datenablage.
 - API: `POST /api/v1/auftraege` antwortet 503 mit `fehlercode` `quellen_nicht_erreichbar` und
   `nicht_erreichbar` = {Quelle: Grund}, ohne einen Job zu starten (gemessen bei BEV-Ausfall:
   5 s). Fällt ein Server erst während der Erstellung aus: `fehlercode`
-  `<quelle>_nicht_erreichbar` (`orthofoto`, `gelaende`, `osm`).
+  `<quelle>_nicht_erreichbar` (`orthofoto`, `gelaende`, `kataster`, `osm`).
 - Website: in beiden Fällen der Knopf „Ohne … erstellen“ mit denselben Einstellungen.
 - Nebenbei behoben: Ein Ausfall des Stadt-Wien-WFS bei der Wien-Prüfung ließ die Höhenlinien
   abbrechen statt auf das Geländemodell auszuweichen; ohne Bilder wurde der Kartenordner nicht
   angelegt.
-- Tests: `tests/test_erreichbarkeit.py` (11, ohne Internet); in allen anderen Tests gelten die
+- Tests: `tests/test_erreichbarkeit.py` (ohne Internet); in allen anderen Tests gelten die
   Server als erreichbar (`tests/conftest.py`). Am echten BEV-Ausfall (2026-12-19) lokal geprüft:
   Meldung nach 5 s, Knopf, Karte ohne Geländemodell fertig.
 - Online seit 2026-12-19 (Version `12bb5fd`, API-Revision `olprep-api-00010-btv`). Erste
@@ -854,7 +788,6 @@ Server erreichbar sind, damit die Meldung früher kommt und kein Auftrag zweimal
   2856 Kacheln, FMZK-Stand 2026-01-12 mit 502 Kacheln). Erster vollständiger Online-Test war
   die Karte `66e08046ece2`: ohne Geländemodell (BEV ausgefallen), mit 2276 FMZK-Objekten und
   2504 OSM-Objekten aus den eigenen Kacheln.
-- Referenzkarten-Test (`pytest -m netz`) am 2026-12-25 nachgeholt: bestanden.
 
 ### Hinweis zum Entpacken (2026-12-19)
 
@@ -863,24 +796,12 @@ in einen temporären Ordner, ohne `daten/`. OOM meldet dann „Mindestens eine V
 gefunden“. Die Website sagt deshalb unter dem Download-Knopf mit unterstrichenem „Entpacke das
 ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
-### Kataster (BEV) außerhalb Wiens: Untersuchung und Plan (2026-12-25)
+### Kataster (BEV) außerhalb Wiens (2026-12-25)
 
 Befund (Einzelheiten in `datenquellen.md` → „Kataster“): Das BEV stellt den Kataster als
 Vektorkacheln bereit (tagesaktuell, zentimetergenau, CC BY 4.0). Eine Karte braucht nur die
-Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Alle fünf
-Schritte umgesetzt am 2026-12-25.**
-
-1. **Kacheln lesen:** `quellen/kataster.py` lädt die Kacheln der Zoomstufe 16, entschlüsselt das
-   Format (Mapbox Vector Tiles) und fügt an Kachelgrenzen zerschnittene Flächen zusammen. Tests
-   ohne Internet mit einer gespeicherten Kachel.
-2. **Zuordnung:** Tabelle Nutzungsart → Symbol für ISSprOM und ISOM (Vorschlag unten). Das
-   Zeichnen aus `verarbeitung/fmzk.py` für beide Quellen gemeinsam verwenden.
-3. **Einbau in die Karte:** Kataster überall dort, wo die FMZK nicht verwendet wird; OSM liefert
-   weiterhin Wege, Punkte und Details. `QUELLEN.txt` ergänzen. Zwei Testkarten (Ort und Wald)
-   zur Prüfung in OOM.
-4. **Ausfall des Servers:** Vorabprüfung, Knopf „Ohne Kataster erstellen“ (dann alles aus OSM wie
-   bisher), Kataster ins Monitoring aufnehmen.
-5. **Abschluss:** Referenzkarten-Test, Doku, Projektübersicht, Upload nach Freigabe.
+Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. In fünf Schritten umgesetzt und seit
+2026-12-25 online. Zuordnung (`ZUORDNUNG` in `verarbeitung/kataster.py`):
 
 | Nutzungsart (`ns`) | ISSprOM 2019 | ISOM 2017-2 |
 |---|---|---|
@@ -892,7 +813,7 @@ Schritte umgesetzt am 2026-12-25.**
 | Äcker/Wiesen/Weiden 48, Alpen 54 | 401 (Acker oder Wiese aus OSM) | wie links |
 | Weingärten 53 | 414 | 414 |
 | Gärten 52, Gebäudenebenflächen 83, Schienen 92, Betriebsflächen 63, Friedhöfe 72 | 520 | 520 |
-| Freizeit 96, Randflächen 64/65, Verbuscht 57, Fels 87 und übrige | vorerst nicht, OSM bleibt | wie links |
+| Freizeit 96, Randflächen 64/65, Verbuscht 57, Fels 87 und übrige | nicht gezeichnet, OSM bleibt | wie links |
 
 **Ski- und MTB-Karten** (Vorgabe 2026-12-25: auch dort Flächen und Vorabprüfung):
 - ISSkiOM wie ISOM, aber Wasser 301.2.
@@ -919,12 +840,12 @@ Umsetzung:
   Waidhofen). Dort wird kein Sperrgebiet gezeichnet.
 - OSM-Gebäude, -Gewässer und befestigte Flächen (521, 301, 501) entfallen nur, wenn mindestens
   30 % davon im Kataster gleich sind. Sonst fehlten echte Häuser (Hungerburg: 123 behalten).
-- Serverausfall (Schritt 4): Feld `kataster` in Auftrag und API (Standard `true`),
+- Serverausfall: Feld `kataster` in Auftrag und API (Standard `true`),
   `make_map.py --kein-kataster`. Die Vorabprüfung lädt eine Kachel der Bereichsmitte. Fehlt der
   Server, kommt 503 mit `nicht_erreichbar.kataster` und der Knopf „Ohne Kataster (BEV) erstellen“;
   fällt er während der Erstellung aus, `kataster_nicht_erreichbar` mit demselben Knopf. Ohne
   Kataster kommen die Flächen aus OSM. Liegt der Bereich ganz in Wien, zählt der Ausfall nicht (FMZK).
-- Monitoring: Dienst `bev_kataster` (lädt eine Kachel und liest sie), wirkt ab dem Upload.
+- Monitoring: Dienst `bev_kataster` (lädt eine Kachel und liest sie).
 - Stadt-Wien-WFS: antwortet zeitweise mit HTTP 500 und gleich danach richtig. Das Programm fragt
   bei 5xx bis zu dreimal. Das reichte nicht immer, und einer Wiener Karte fehlte dann die FMZK.
   Die Stadtgrenze liegt deshalb als Datei bei (`quellen/stadtgrenze_wien.json.gz`).
@@ -942,8 +863,5 @@ Umsetzung:
 - Budget-Warnung im Google-Cloud-Zahlungskonto: von der*dem Benutzer*in eingerichtet (2026-11-15).
 - Der Testclient von FastAPI meldet, dass `httpx` dort veraltet ist und `httpx2` erwartet
   wird (Hinweis, Tests laufen). Umstellen, sobald das Paket geprüft ist.
-- **Overpass auf der öffentlichen Website:** Am 2026-11-29 war Overpass ausgefallen. Gelöst mit
-  mehreren Servern (Entscheidung 26) und dem Knopf „Ohne OpenStreetMap erstellen“. Falls die
-  öffentlichen Server öfter gleichzeitig ausfallen: eigener OSM-Auszug für Österreich.
-- Overpass war am 2026-11-02 meist gestört. Für eine öffentliche Website mit vielen
-  Benutzer*innen ist die OSM-API als Ersatz nicht gedacht (siehe [datenquellen.md](datenquellen.md)).
+- **MTB-Karten ohne Wege:** Für ISMTBOM gibt es in OOM keine OSM-Zuordnungstabelle. Eine eigene
+  Tabelle wäre nötig, damit Straßen und Wege auf die Karte kommen.

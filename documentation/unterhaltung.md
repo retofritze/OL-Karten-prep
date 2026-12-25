@@ -2067,3 +2067,17 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **MTB-Karten enthalten weiterhin keine Wege,** weil es für diesen Symbolsatz keine Zuordnungstabelle für OpenStreetMap gibt.
 - **Fehler behoben:** Der Server der Stadt Wien liefert die Stadtgrenze manchmal nicht. Dann fehlte einer Wiener Karte die Mehrzweckkarte. Die Grenze liegt jetzt dem Programm bei.
 - **Tests:** 174 schnelle Tests und der Referenzkarten-Test bestehen. Ski- und MTB-Testkarten öffnen sich in OOM.
+
+## 72 · 2026-12-25 · Dokumentation überarbeitet, Commits auf GitHub
+
+### Prompt
+
+> Prüfe alle Dokumentationsdateien, insbesondere "Projekt.md", ich glaube da sind einige veraltete Stellen drinnen. Lade die letzten Commits auf das öffentliche Github hoch. Ich mache jetzt eine Pause.
+
+### Ergebnis
+
+- **`project.md`:** Der Abschnitt „Stand und nächste Schritte“ war vom 29. November und ist neu geschrieben, mit kurzem Verlauf und einer Liste der offenen Punkte. Neu sind auch der Programmablauf und die Projektstruktur. Beim Feedback sind die Punkte 1 bis 3 als erledigt eingetragen, der Cloud-Betrieb nennt jetzt alle Teile. Frühere Entscheidungen bleiben stehen, überholte haben einen Hinweis auf den heutigen Stand.
+- **`datenquellen.md`:** Mehrzweckkarte und Kataster fehlten bei der Namensnennung, das Verhalten bei Ausfällen war veraltet, eine Tabellenzeile hatte eine Spalte zu viel.
+- **`omap-format.md` und `CLAUDE.md`:** kleine Korrekturen (Symbolsätze, neue Module, Testdauer).
+- **Ohne Änderung:** `websitetexte.txt` (Originaltexte) und die Liste der Symboländerungen (`LIESMICH.md`).
+- **GitHub:** Alle Commits sind hochgeladen, vorher auf Namen, E-Mail-Adressen und lokale Pfade geprüft.

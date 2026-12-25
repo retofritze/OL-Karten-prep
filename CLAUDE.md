@@ -59,7 +59,7 @@ Steht der Dateiname im Fenstertitel (ein `*` bedeutet: ungespeicherte Änderunge
 
 ## Tests
 
-- Schnelle Tests (ohne Internet, ca. 10 s) nach jeder Codeänderung: `.\.venv\Scripts\python.exe -m pytest`
+- Schnelle Tests (ohne Internet, 15 bis 30 s) nach jeder Codeänderung: `.\.venv\Scripts\python.exe -m pytest`
 - Referenzkarten-Test mit Internet (ca. 1 min) **nur nach einem größeren Umbauschritt** (Vorgabe der*des
   Benutzer*in): `.\.venv\Scripts\python.exe -m pytest -m netz`
 

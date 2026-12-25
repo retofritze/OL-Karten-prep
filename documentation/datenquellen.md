@@ -1,6 +1,6 @@
 # Datenquellen
 
-Erste Recherche 2026-11-02 für Wien und Niederösterreich, ergänzt bis 2026-12-04. Alle Angaben
+Erste Recherche 2026-11-02 für Wien und Niederösterreich, ergänzt bis 2026-12-25. Alle Angaben
 unten mit **(geprüft)** wurden direkt am Server getestet (Abruf von Dateien, Kacheln bzw.
 Capabilities). Die übrigen stammen von den Webseiten der Anbieter. basemap.at, das BEV-DGM und
 OpenStreetMap decken **ganz Österreich** ab; die Spalte „übriges Österreich“ gilt für alle
@@ -18,8 +18,8 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD`, als Datei beigelegt (Stand 2026-12-25) | – | CC BY 4.0 |
 | **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen (Karte, alle Symbolsätze), Mauern (nur Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
 | **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, alle Symbolsätze) | – (nur ohne FMZK) | BEV, Vektorkacheln; Ersatz: OpenStreetMap | CC BY 4.0 |
-| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
-| **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
+| **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass (overpass.private.coffee, overpass-api.de, overpass.kumi.systems, der Reihe nach) | wie Wien | ODbL |
+| **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`, ISOM und ISSprOM auf IOF-Revision 6 gebracht) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
 | **Koordinatensystem der Karte** | Georeferenzierung | Gauß-Krüger M34 (EPSG:31256) | M28/M31/M34 nach der Kartenmitte (Grenzen 11°50′ und 14°50′ Ost) | – |
 | **Hintergrundkarten** | Bereich auswählen (Website) | basemap.at `geolandbasemap` und Orthofoto | wie Wien | CC BY 4.0 |
@@ -91,7 +91,7 @@ Font License), beide selbst ausgeliefert.
   - Mit 1 m Abstand lassen sich 1-, 2- und 5-m-Linien direkt auswählen. **2,5 m geht nicht**, dafür muss aus dem DGM gerechnet werden.
   - Kein Mengenlimit erkennbar: 10 × 10 km = 23 008 Linien (geprüft). Das Programm vergleicht
     trotzdem `totalFeatures` mit der Anzahl gelieferter Linien.
-  - Stadtgrenze als Polygon: Layer `ogdwien:LANDESGRENZEOGD`. Damit prüft das Programm, ob der Bereich ganz in Wien liegt. Seit 2026-12-25 liegt sie als `src/olprep/quellen/stadtgrenze_wien.json.gz` bei, weil der Server oft mit HTTP 500 antwortet.
+  - Stadtgrenze als Polygon: Layer `ogdwien:LANDESGRENZEOGD`. Damit prüft das Programm, ob der Bereich ganz in Wien liegt. Seit 2026-12-25 liegt sie als `src/olprep/quellen/stadtgrenze_wien.json.gz` bei, weil der Server oft mit HTTP 500 antwortet. Dasselbe trifft die Höhenlinien; dort fragt das Programm bis zu dreimal und rechnet sie sonst aus dem Geländemodell.
   - **Höhenvergleich mit dem BEV-DGM (geprüft, 3852 Punkte am Stadion):** Das BEV liegt im Median
     0,53 m tiefer als `HOEHE_ADRIA` (Höhensystem EVRF2000 statt Adria), die Streuung beträgt ±0,46 m.
     Die beiden Quellen passen also zusammen.
@@ -110,15 +110,16 @@ Font License), beide selbst ausgeliefert.
 
 ## Flächen-Mehrzweckkarte Wien (FMZK)
 
-Stand 2026-12-07. Flächige Bodennutzung für ganz Wien, aus den Linien der Mehrzweckkarte gebildet,
+Stand 2026-12-25. Flächige Bodennutzung für ganz Wien, aus den Linien der Mehrzweckkarte gebildet,
 Lagefehler im Straßenbereich höchstens 10 cm, laufend aktualisiert.
 Produktinformation: <https://www.wien.gv.at/stadtplanung/flaechen-mehrzweckkarte-produktinformation>,
 Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
-- **WFS/WMS (geprüft, kaputt):** Alle acht Ebenen `ogdwien:FMZKBKMOGD`, `FMZKGEBOGD`, `FMZKGEWOGD`,
-  `FMZKGRUEN1OGD`, `FMZKGRUEN2OGD`, `FMZKMAUOGD`, `FMZKVERKEHR1OGD`, `FMZKVERKEHR2OGD` liefern
+- **WFS/WMS (nicht verwendet, unzuverlässig):** Anfang Dezember lieferten alle acht Ebenen `ogdwien:FMZKBKMOGD`, `FMZKGEBOGD`, `FMZKGEWOGD`,
+  `FMZKGRUEN1OGD`, `FMZKGRUEN2OGD`, `FMZKMAUOGD`, `FMZKVERKEHR1OGD`, `FMZKVERKEHR2OGD`
   Serverfehler: 2026-12-04 „ORA-04063“, 2026-12-07 „java.io.IOException“. Ebenso WFS 1.0 als
-  Shape-ZIP und WMS. Die Höhenlinien vom selben Server funktionieren.
+  Shape-ZIP und WMS. Laut Monitoring antwortet der WFS inzwischen meistens (87 % seit 2026-12-08),
+  in den 24 Stunden vor dem 2026-12-25 aber nur zu 43 %. Deshalb bleibt es beim Download.
 - **GeoPackage-Download (geprüft):** `https://www.wien.gv.at/ma41datenviewer/downloads/Wien/FMZK/FMZK_WIEN_20260112_GP.zip`
   (Datensatz „Flächen-Mehrzweckkarte Vektordaten 2026 Wien“ auf data.gv.at,
   `f32034d4-5f3d-4cbb-8c43-77f4cf82b0d5`; Metadaten über
@@ -144,7 +145,7 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
   in EPSG:31256 mit den schon umgerechneten Flächen. Lokaler Test: 502 Kacheln, rund 800 MB,
   in 6 Minuten gebaut. Am Stadion liefern sie dieselben 6868 Flächen wie das GeoPackage
   (gleiche Geometrie und Klasse), in 0,5 s statt 2,2 s. Gibt es weder Datei noch Kacheln,
-  bleibt es bei OpenStreetMap.
+  kommen die Flächen aus dem Kataster.
 
 ---
 
@@ -162,7 +163,7 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
   - Höhengenauigkeit ±0,5 m. Fortführung abschnittsweise, Daten bis zu 10 Jahre alt.
   - Verzeichnislisten sind gesperrt (403), die Dateinamen müssen also wie oben berechnet werden.
 - Lizenz CC BY 4.0 (laut Metadaten), Namensnennung z. B. „Datenquelle: BEV – Bundesamt für Eich- und Vermessungswesen“.
-- Wird an Kachelgrenzen gelegen, müssen zwei bis vier Kacheln gelesen und zusammengesetzt werden.
+- Liegt der Bereich an einer Kachelgrenze, liest das Programm zwei bis vier Kacheln und setzt sie zusammen.
 
 ---
 
@@ -208,7 +209,7 @@ Höhenlinien liegen schon in EPSG:31256 vor. Das Land NÖ verwendet intern einhe
 Zum Vergleich: Bei 1:4000 entsprechen 0,1 mm auf dem Papier 40 cm im Gelände. Die Meridiankonvergenz
 (bis ca. 1,1° im passenden Streifen, 1,4° mit M34 im Westen NÖ) verschwindet nicht durch die Streifenwahl, sondern wird über die Grivation in der `.omap` korrekt berücksichtigt.
 
-**Empfehlung (deckt sich mit deinem Vorschlag):** Gauß-Krüger-Streifen **nach der Kartenmitte** wählen:
+**Umgesetzt (Entscheidung 7):** Gauß-Krüger-Streifen **nach der Kartenmitte**:
 
 | Kartenmitte | EPSG | Streifen |
 |---|---|---|
@@ -243,7 +244,7 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
   - Das Datum des Auszugs steht in `QUELLEN.txt` („Datenstand … (Auszug von Geofabrik)“).
   - Außerhalb des Auszugs (oder ohne Kacheln) fragt das Programm wie bisher Overpass.
 
-- **Overpass**: der vorgesehene Dienst für reine Lesezugriffe. Abfrage aller Knoten, Wege und
+- **Overpass** (Ersatz): der vorgesehene Dienst für reine Lesezugriffe. Abfrage aller Knoten, Wege und
   Multipolygone mit einem der 15 Hauptschlüssel aus den OOM-Tabellen (`highway`, `building`,
   `landuse`, `natural` …), Ausgabe mit Geometrie (`out geom`).
 - **Mehrere Overpass-Server** (seit 2026-11-29, `quellen/osm.py`, `OVERPASS`), der Reihe nach:
@@ -271,11 +272,11 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
   Bei zu vielen Knoten (Limit 50 000) teilt das Programm den Bereich in Viertel.
   Die API ist eigentlich fürs Editieren gedacht, deshalb nur als Ersatz und nur für kleine Bereiche.
   **Auf der öffentlichen Website (Cloud) gibt es diesen Ersatzweg nicht** (`OLPREP_OSM_API_ERSATZ=0`):
-  Ist Overpass gestört, endet der Auftrag mit einer verständlichen Meldung.
+  Deckt keine eigene Kachel den Bereich ab und ist Overpass gestört, bietet sie die Karte ohne OpenStreetMap an.
 - **User-Agent** aller Downloads (seit 2026-11-15): `OL-Karten-prep/0.1 (+https://github.com/retofritze/OL-Karten-prep)`,
   wie es Overpass und OSM für automatische Zugriffe verlangen (Kontakt über das öffentliche Repository).
 - Rohdaten bleiben im Ergebnisordner unter `daten/osm.json`.
-- Lizenz ODbL, Namensnennung „© OpenStreetMap-Mitwirkende“.
+- Lizenz ODbL, Namensnennung siehe unten.
 
 ## Namensnennung (für jede erzeugte Karte)
 
@@ -287,8 +288,10 @@ Das Programm schreibt die Quellen in `QUELLEN.txt` im Ergebnisordner und in die 
 |---|---|---|
 | Orthofoto basemap.at | Orthofoto: basemap.at (CC BY 4.0; basemap.at; Lizenz-Link) | Datenquelle: basemap.at |
 | Orthofoto Wien | Orthofoto: Stadt Wien (CC BY 4.0; data.wien.gv.at; Lizenz-Link) | Datenquelle: Stadt Wien - data.wien.gv.at |
-| BEV-Geländemodell (immer, wegen der Schummerung) | Geländemodell (Höhenlinien und Schummerung bzw. nur Schummerung daraus gerechnet): Bundesamt für Eich- und Vermessungswesen (CC BY 4.0; https://www.bev.gv.at/public.html; Lizenz-Link) | Datenquelle: bev.gv.at/public.html |
+| BEV-Geländemodell (außer bei Karten ohne Geländemodell) | Geländemodell (Höhenlinien und Schummerung bzw. nur Schummerung daraus gerechnet): Bundesamt für Eich- und Vermessungswesen (CC BY 4.0; https://www.bev.gv.at/public.html; Lizenz-Link) | Datenquelle: bev.gv.at/public.html |
 | Höhenlinien Wien | Höhenlinien in Wien: Stadt Wien (CC BY 4.0; data.wien.gv.at; Lizenz-Link) | Datenquelle: Stadt Wien - data.wien.gv.at |
+| Flächen-Mehrzweckkarte | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern in Wien: Stadt Wien, Flächen-Mehrzweckkarte (CC BY 4.0; data.wien.gv.at; Lizenz-Link) | Datenquelle: Stadt Wien - data.wien.gv.at |
+| Kataster | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen: Bundesamt für Eich- und Vermessungswesen, Kataster (CC BY 4.0; https://www.bev.gv.at/public.html; Lizenz-Link) | Datenquelle: bev.gv.at/public.html |
 | OpenStreetMap | Schon vorplatzierte Symbole: OpenStreetMap (ODbL; openstreetmap.org; ODbL-Link) | Datenquelle: openstreetmap.org / OpenStreetMap-Mitwirkende |
 
 Reihenfolge der Kartenzeilen: basemap.at, OpenStreetMap, BEV, Stadt Wien (die Wien-Zeile nur,
@@ -298,5 +301,3 @@ Angaben!“. Der erste Absatz (Angaben zur Karte) schreibt alle Abkürzungen aus
 ## Offen
 
 - Flugjahre von basemap.at je Region aus dem data.gv.at-Datensatz auslesen und in der Karte vermerken.
-- ~~Passen Wiener Höhenlinien und BEV-DGM zusammen?~~ Ja, geprüft (siehe oben, 0,53 m Höhensystem-Unterschied).
-- ~~Rechenaufwand für eigene Höhenlinien~~ Unkritisch: 1 km² DGM in ca. 5 s, Höhenlinien in Sekunden.

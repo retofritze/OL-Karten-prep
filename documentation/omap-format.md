@@ -1,6 +1,6 @@
 # Das .omap-Dateiformat (OpenOrienteering Mapper 0.9.6)
 
-Stand 2026-11-02 (Grundlagen 2026-10-29, ergänzt um Tags, mehrteilige Pfade und Vorlagen-Sichtbarkeit). Grundlagen:
+Stand 2026-12-25 (Grundlagen 2026-10-29, seither ergänzt). Grundlagen:
 
 - `data/Leeres Course_Design_10000.omap` (leere Karte aus OOM)
 - `data/referenz_georef.omap` (in OOM georeferenziert, mit Orthofoto-Vorlage und 3 Objekten)
@@ -75,7 +75,7 @@ stereografische WGS84-Projektion um den Referenzpunkt, je 1 km Basislinie Ost-We
 und Süd-Nord, in die Ziel-Projektion abgebildet. Am Stadion ergibt das 0,0629°
 statt analytisch 0,0650°. Bei 2 Nachkommastellen reicht das für einen Unterschied von 0,01°.
 
-→ `olprep.georef.oom_grid_compensation` bildet das Verfahren 1:1 nach. Grivation und
+→ `oom_grid_compensation` in `src/olprep/verarbeitung/georef.py` bildet das Verfahren 1:1 nach. Grivation und
 Deklination werden in derselben Reihenfolge gerundet wie in OOM. Der Grid-Faktor
 stimmt damit ebenfalls mit OOM überein (1,000005).
 
@@ -180,9 +180,9 @@ Unter `C:\Program Files\OpenOrienteering Mapper 0.9.6\symbol sets\`:
 | `ISOM 2017-2-ISSprOM 2019.crt` | Zuordnung zwischen den Symbolsätzen |
 
 `Course_Design_*` ist der Symbolsatz für **Bahnlegung** (nur 6 Farben, Posten,
-Startdreieck …), nicht fürs Kartenzeichnen. Für unsere Karten nehmen wir ISSprOM/ISOM.
+Startdreieck …), nicht fürs Kartenzeichnen. Für unsere Karten nehmen wir ISSprOM, ISOM, ISMTBOM und ISSkiOM.
 
-Die mitgelieferten Kopien in `src/olprep/oom_symbolsaetze/` sind auf den Stand der
+Das Programm verwendet Kopien in `src/olprep/oom_symbolsaetze/`. ISOM und ISSprOM sind dort auf den Stand der
 **IOF-Revision 6 (Jänner 2024)** gebracht (Maße und Farbe, `scripts/symbolsaetze_rev6.py`,
 Liste in `LIESMICH.md` dort). Maße stehen in µm (`line_width`, `inner_radius` = Radius!);
 ISOM-Maße gelten für 1:15 000, im 1:10 000-Satz sind sie × 1,5 gespeichert. Vergleich mit
@@ -224,6 +224,9 @@ Seit 2026-11-15 in Schichten (project.md, Entscheidung 17), alle Pfade unter `sr
   `verarbeitung/hoehenlinien.py`: Höhenlinien (101) und Zählkurven (102).
 - `quellen/osm.py` (Download) und `verarbeitung/osm.py`: OSM-Daten über die `.crt`-Tabellen
   zuordnen, als Punkte, Linien oder Flächen (mit Löchern und Tags) schreiben.
+- `quellen/wien_fmzk.py`, `quellen/kataster.py` (lesen), `verarbeitung/fmzk.py`,
+  `verarbeitung/kataster.py` (Nutzungsart → Symbol) und `verarbeitung/flaechen.py` (zeichnen):
+  Gebäude und Flächen aus Mehrzweckkarte bzw. Kataster.
 - `verarbeitung/schummerung.py`: Schummerung als graues Bild (zweite Vorlage, ausgeblendet).
 - `auftrag.py` + `scripts/make_map.py`: kompletter Kartenordner aus Bereich und Maßstab
   (Einstellungen prüfen, Fortschritt melden); `ausgabe/kartenordner.py`: `QUELLEN.txt`-Text und ZIP.
@@ -236,7 +239,7 @@ unverändert speichern → vergleichen. Was OOM ändert, zeigt, wo die Datei vom
 
 ## Offen / zu beachten
 
-- ~~Datumstransformation MGI ↔ WGS84~~ geklärt 2026-11-02: Standard „MGI to WGS 84 (3)“
+- Datumstransformation MGI ↔ WGS84 (geklärt 2026-11-02): Standard „MGI to WGS 84 (3)“
   für Orthofoto und OSM gleichermaßen, siehe Entscheidung 11 in [project.md](project.md).
   OOM selbst rechnet unsere Objekte nicht um, sie liegen schon in Papierkoordinaten vor.
 - Textobjekte (`type="4"`) und mehrere Kartenteile (`<part>`) sind noch nicht untersucht.
