@@ -19,6 +19,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import polygonize, unary_union
 
 from ..ressourcen import crt_file
+from .flaechen import papier
 
 # Closed ways with these keys are areas (unless area=no); everything else is a line
 AREA_KEYS = {"building", "landuse", "natural", "leisure", "amenity", "waterway", "man_made", "tourism"}
@@ -182,16 +183,17 @@ def add_to_map(doc, g, data: dict, epsg: int, bounds: tuple[float, float, float,
                rules, skip=None) -> dict[str, int]:
     """Assign symbols, clip to bounds and write objects. Returns counts per symbol name.
 
-    skip(code) -> True drops objects of that symbol (e.g. areas taken from the Vienna FMZK)."""
+    skip(code, clipped geometry) -> True drops the object (taken from the Vienna FMZK or the
+    cadastre instead)."""
     clip = box(*bounds)
     counts: dict[str, int] = {}
     min_area = (0.3 * g.scale / 1000) ** 2         # areas below 0.3 x 0.3 mm on paper are dropped
     for f in features(data, epsg):
         code = symbol_for(f.tags, rules)
-        if code is None or code not in doc.symbol_types or (skip and skip(code)):
+        if code is None or code not in doc.symbol_types:
             continue
         geom = f.geom.intersection(clip)
-        if geom.is_empty:
+        if geom.is_empty or (skip and skip(code, geom)):
             continue
         stype = doc.symbol_types[code]
         tags = {**f.tags, "osm_id": f.osm_id}
@@ -207,17 +209,17 @@ def add_to_map(doc, g, data: dict, epsg: int, bounds: tuple[float, float, float,
                 for p in polys:
                     if p.area < min_area:
                         continue
-                    rings = [_paper(g, p.exterior.coords)] + [_paper(g, r.coords) for r in p.interiors]
+                    rings = [papier(g, p.exterior.coords)] + [papier(g, r.coords) for r in p.interiors]
                     doc.add_rings(code, [r for r in rings if len(r) >= 3], True, tags)
                     written = True
             elif polys and stype == 2:                      # area outline drawn as line (fence, hedge)
                 for p in polys:
                     for r in [p.exterior, *p.interiors]:
-                        doc.add_line(code, _paper(g, r.coords), closed=True, tags=tags)
+                        doc.add_line(code, papier(g, r.coords), closed=True, tags=tags)
                         written = True
             if lines and stype in (2, 16):
                 for ln in lines:
-                    pts = _paper(g, ln.coords)
+                    pts = papier(g, ln.coords)
                     if len(pts) >= 2:
                         doc.add_line(code, pts, tags=tags)
                         written = True
@@ -225,15 +227,3 @@ def add_to_map(doc, g, data: dict, epsg: int, bounds: tuple[float, float, float,
             name = doc.symbol_names.get(code, code)
             counts[f"{code} {name}"] = counts.get(f"{code} {name}", 0) + 1
     return counts
-
-
-def _paper(g, coords) -> list[tuple[int, int]]:
-    """Map CRS -> paper, dropping duplicate points and the closing repeat of a ring."""
-    pts = []
-    for x, y in coords:
-        p = g.to_paper(x, y)
-        if not pts or p != pts[-1]:
-            pts.append(p)
-    if len(pts) > 1 and pts[0] == pts[-1]:
-        pts.pop()
-    return pts

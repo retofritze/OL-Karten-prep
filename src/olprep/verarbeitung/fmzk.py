@@ -20,6 +20,7 @@ from shapely.geometry import LineString, MultiPoint, Polygon, box
 from shapely.ops import unary_union
 
 from ..quellen.wien_fmzk import Flaeche
+from .flaechen import papier, zeichnen
 
 LINIE = "Linie"    # marker: draw the centre line of the polygon with this line symbol
 
@@ -71,7 +72,6 @@ def add_to_map(doc, g, flaechen: list[Flaeche], bounds, symbolsatz: str) -> dict
     """Write FMZK areas and wall lines into the map. Returns counts per symbol name."""
     zuordnung = ZUORDNUNG[symbolsatz]
     clip = box(*bounds)
-    min_area = (0.3 * g.scale / 1000) ** 2         # like OSM: below 0.3 x 0.3 mm on paper dropped
     gruppen: dict[object, list[Polygon]] = {}
     for f in flaechen:
         ziel = zuordnung.get(f.klasse)
@@ -80,28 +80,24 @@ def add_to_map(doc, g, flaechen: list[Flaeche], bounds, symbolsatz: str) -> dict
 
     counts: dict[str, int] = {}
 
-    def zaehle(code):
+    def zaehle(code, n=1):
         name = f"{code} {doc.symbol_names.get(code, code)}"
-        counts[name] = counts.get(name, 0) + 1
+        if n:
+            counts[name] = counts.get(name, 0) + n
 
     for ziel, polys in gruppen.items():
         merged = unary_union(polys).intersection(clip)
-        teile = [p for p in getattr(merged, "geoms", [merged]) if isinstance(p, Polygon) and not p.is_empty]
         if isinstance(ziel, tuple):                 # walls: centre lines
+            teile = [p for p in getattr(merged, "geoms", [merged]) if isinstance(p, Polygon) and not p.is_empty]
             code = ziel[1]
             for p in teile:
                 for ln in mittellinie(p):
-                    pts = _paper(g, ln.coords)
+                    pts = papier(g, ln.coords)
                     if len(pts) >= 2:
                         doc.add_line(code, pts, tags={"fmzk": "F_KLASSE"})
                         zaehle(code)
             continue
-        for p in teile:
-            if p.area < min_area:
-                continue
-            rings = [_paper(g, p.exterior.coords)] + [_paper(g, r.coords) for r in p.interiors]
-            doc.add_rings(ziel, [r for r in rings if len(r) >= 3], True, None)
-            zaehle(ziel)
+        zaehle(ziel, zeichnen(doc, g, ziel, merged))
     return counts
 
 
@@ -192,14 +188,3 @@ def _laengsachse(poly: Polygon) -> LineString:
     if LineString([a, b]).length < LineString([b, c]).length:
         return LineString([((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ((c[0] + r[3][0]) / 2, (c[1] + r[3][1]) / 2)])
     return LineString([((b[0] + c[0]) / 2, (b[1] + c[1]) / 2), ((r[3][0] + a[0]) / 2, (r[3][1] + a[1]) / 2)])
-
-
-def _paper(g, coords) -> list[tuple[int, int]]:
-    pts = []
-    for x, y in coords:
-        p = g.to_paper(x, y)
-        if not pts or p != pts[-1]:
-            pts.append(p)
-    if len(pts) > 1 and pts[0] == pts[-1]:
-        pts.pop()
-    return pts

@@ -25,11 +25,14 @@ QUELLEN = {
     "wien_hoehenlinien": (f"Höhenlinien in Wien: Stadt Wien (CC BY 4.0; data.wien.gv.at; {CC_BY})", WIEN_ZEILE),
     "wien_fmzk": ("Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern in Wien: Stadt Wien, "
                   f"Flächen-Mehrzweckkarte (CC BY 4.0; data.wien.gv.at; {CC_BY})", WIEN_ZEILE),
+    "kataster": ("Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen: Bundesamt für Eich- und Vermessungswesen, "
+                 f"Kataster (CC BY 4.0; https://www.bev.gv.at/public.html; {CC_BY})",
+                 "Datenquelle: bev.gv.at/public.html"),
     "osm": (f"Schon vorplatzierte Symbole: OpenStreetMap (ODbL; openstreetmap.org; {ODBL})",
             "Datenquelle: openstreetmap.org / OpenStreetMap-Mitwirkende"),
 }
-LISTE = ("basemap", "wien_orthofoto", "bev", "wien_hoehenlinien", "wien_fmzk", "osm")   # order of the list
-AUF_KARTE = ("basemap", "osm", "bev", "wien_orthofoto", "wien_hoehenlinien", "wien_fmzk")  # order on the map
+LISTE = ("basemap", "wien_orthofoto", "bev", "wien_hoehenlinien", "wien_fmzk", "kataster", "osm")   # order of the list
+AUF_KARTE = ("basemap", "osm", "bev", "kataster", "wien_orthofoto", "wien_hoehenlinien", "wien_fmzk")  # order on the map
 
 
 def sources_text(facts: list[str], quellen: set[str], hoehenlinien_aus_bev: bool) -> str:

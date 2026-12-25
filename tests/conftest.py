@@ -27,3 +27,15 @@ def server_erreichbar(monkeypatch):
     count as up, unless a test replaces this (tests/test_erreichbarkeit.py)."""
     from olprep import erreichbarkeit
     monkeypatch.setattr(erreichbarkeit, "pruefen", lambda auftrag, session=None: {})
+
+
+@pytest.fixture(autouse=True)
+def kein_kataster_download(monkeypatch):
+    """No cadastre tiles from the internet in tests: the server counts as down, unless a test
+    sets its own data (tests/test_kataster.py)."""
+    import requests
+    from olprep.quellen import kataster
+
+    def aus(session, x, y):
+        raise requests.ConnectionError("im Test abgeschaltet")
+    monkeypatch.setattr(kataster, "_laden", aus)

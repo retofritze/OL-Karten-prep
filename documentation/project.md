@@ -854,7 +854,7 @@ Server erreichbar sind, damit die Meldung früher kommt und kein Auftrag zweimal
   2856 Kacheln, FMZK-Stand 2026-01-12 mit 502 Kacheln). Erster vollständiger Online-Test war
   die Karte `66e08046ece2`: ohne Geländemodell (BEV ausgefallen), mit 2276 FMZK-Objekten und
   2504 OSM-Objekten aus den eigenen Kacheln.
-- Offen: Referenzkarten-Test (`pytest -m netz`) wiederholen, sobald das BEV wieder antwortet.
+- Referenzkarten-Test (`pytest -m netz`) am 2026-12-25 nachgeholt: bestanden.
 
 ### Hinweis zum Entpacken (2026-12-19)
 
@@ -867,7 +867,8 @@ ZIP“, dass man das ZIP vorher entpacken muss (Text der*des Benutzer*in).
 
 Befund (Einzelheiten in `datenquellen.md` → „Kataster“): Das BEV stellt den Kataster als
 Vektorkacheln bereit (tagesaktuell, zentimetergenau, CC BY 4.0). Eine Karte braucht nur die
-Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Noch nichts eingebaut.**
+Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Schritte 1 bis 3
+umgesetzt am 2026-12-25 (nur lokal), 4 und 5 offen.**
 
 1. **Kacheln lesen:** `quellen/kataster.py` lädt die Kacheln der Zoomstufe 16, entschlüsselt das
    Format (Mapbox Vector Tiles) und fügt an Kachelgrenzen zerschnittene Flächen zusammen. Tests
@@ -893,8 +894,22 @@ Kacheln ihres Ausschnitts, eigene Datenkopien sind nicht nötig. **Noch nichts e
 | Gärten 52, Gebäudenebenflächen 83, Schienen 92, Betriebsflächen 63, Friedhöfe 72 | 520 | 520 |
 | Freizeit 96, Randflächen 64/65, Verbuscht 57, Fels 87 und übrige | vorerst nicht, OSM bleibt | wie links |
 
-Zu entscheiden: Gärten als Sperrgebiet 520 (auch Parks und Höfe können „Gärten“ sein) und Vorrang
-von OSM-Lichtungen im Wald (der Kataster führt sie als Wald).
+Entscheidungen (2026-12-25): Gärten werden Sperrgebiet 520; offene Flächen aus OSM haben Vorrang
+vor dem Wald des Katasters.
+
+Umsetzung:
+- `quellen/kataster.py` (Kacheln laden, lesen, zusammenfügen), `verarbeitung/kataster.py`
+  (Zuordnung, Zusammenspiel mit OSM), `verarbeitung/flaechen.py` (Zeichnen, auch für die FMZK).
+- In Wien bleibt die FMZK (Vergleich in `datenquellen.md`). Der Kataster gilt außerhalb, am
+  Stadtrand (Bereich nicht ganz in Wien) und wenn die FMZK oder die Stadtgrenze fehlt.
+- OSM-Vegetation (401–414 außer 405) wird aus Wald, Wiesen und Weingärten des Katasters
+  ausgeschnitten, OSM-Parks auch aus den Gärten.
+- OSM-Gebäude, -Gewässer und befestigte Flächen (521, 301, 501) entfallen nur, wenn mindestens
+  30 % davon im Kataster gleich sind. Sonst fehlten echte Häuser (Hungerburg: 123 behalten).
+- Ist der Server aus, entsteht die Karte wie bisher aus OSM, `QUELLEN.txt` vermerkt es. Feld
+  `Auftrag.kataster` und `make_map.py --kein-kataster` gibt es; API und Website folgen in Schritt 4.
+- Testkarten: `output/kataster_waidhofen` (Sprint 1:4 000) und `output/kataster_hungerburg` (Wald
+  1:10 000), je unter 1 min, öffnen sich in OOM. Tests: `tests/test_kataster.py`.
 
 ## Offene Fragen
 

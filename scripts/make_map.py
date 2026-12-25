@@ -9,6 +9,7 @@ Beispiel (Ernst-Happel-Stadion, Sprint):
 --aequidistanz:  Abstand der Höhenlinien in m, Standard 2,5 (Sprint) bzw. 5.
 --zaehlkurve:    Abstand der Zählkurven in m, Standard 5 × Äquidistanz.
 --kein-osm:      ohne OpenStreetMap-Objekte (Gebäude, Wege, Zäune …).
+--kein-kataster: ohne Flächen aus dem Kataster (außerhalb Wiens).
 """
 
 import argparse
@@ -35,10 +36,11 @@ def main() -> None:
     p.add_argument("--aequidistanz", type=float)
     p.add_argument("--zaehlkurve", type=float)
     p.add_argument("--kein-osm", action="store_true", help="keine OpenStreetMap-Objekte importieren")
+    p.add_argument("--kein-kataster", action="store_true", help="keine Flächen aus dem Kataster")
     p.add_argument("--out", type=Path, default=ROOT / "output")
     a = p.parse_args()
     auftrag = Auftrag(a.name, tuple(a.bbox), a.scale, a.symbolsatz, a.aequidistanz, a.zaehlkurve,
-                      osm=not a.kein_osm)
+                      osm=not a.kein_osm, kataster=not a.kein_kataster)
     try:
         auftrag = auftrag.geprueft()
     except Eingabefehler as e:

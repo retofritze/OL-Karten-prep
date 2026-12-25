@@ -2007,3 +2007,18 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Schritte:** 1. Kacheln lesen, 2. Zuordnung zu den Symbolen, 3. Einbau und zwei Testkarten, 4. Verhalten bei Serverausfall und Monitoring, 5. Abschlusstest, Doku und Upload.
 - **Zu entscheiden:** Gärten als Sperrgebiet (520)? Lichtungen aus OSM vor Wald aus dem Kataster?
 - Plan und Zuordnungstabelle stehen in `project.md`, der Befund in `datenquellen.md`. Noch kein Code.
+
+## 68 · 2026-12-25 · Vergleich Mehrzweckkarte und Kataster, Kataster eingebaut (Schritte 1 bis 3)
+
+### Prompt
+
+> Ja, das passt. Beginne mit Schritt 1 bis 3. Prüfe aber vorher noch, ob in Wien die MZK oder der BEV-Kataster genauer ist oder ob beide genau die selben Daten haben.
+
+### Ergebnis
+
+- **Vergleich in Wien (fünf Gebiete):** Nicht dieselben Daten, aber eine gemeinsame Grundlage; viele Gebäudeumrisse sind auf wenige Zentimeter gleich. Die Mehrzweckkarte ist für uns besser: Gehsteige, Mauern und Gartenhütten, dazu Neubauten, die im Kataster fehlen. In Wien bleibt sie die Quelle.
+- **Schritte 1 bis 3 umgesetzt (nur lokal):** Der Kataster wird außerhalb Wiens geladen, den Symbolen zugeordnet und in die Karte gezeichnet. Wiesen und Parks aus OSM haben Vorrang.
+- **Zusätzliche Regel:** Gebäude, Gewässer und befestigte Flächen aus OSM bleiben, wenn sie im Kataster fehlen. In Innsbruck wären sonst echte Häuser verloren gegangen.
+- **Testkarten:** `output/kataster_waidhofen` (Sprint) und `output/kataster_hungerburg` (Wald). Beide öffnen sich in OOM.
+- **Tests:** 162 schnelle Tests bestehen, der Referenzkarten-Test auch.
+- **Offen:** Prüfung der Testkarten, dann Schritt 4 (Serverausfall, Monitoring) und Schritt 5 (Upload).

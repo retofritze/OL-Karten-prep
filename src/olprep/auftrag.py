@@ -23,11 +23,13 @@ from .ausgabe.bilder import save_jpg
 from .ausgabe.kartenordner import DATA_DIR, sources_text, write_zip
 from .ausgabe.omap import OmapDocument
 from .quellen import osm as osm_quelle
+from .quellen import kataster as kataster_quelle
 from .quellen import wien, wien_fmzk
 from .quellen.netz import QuelleNichtErreichbar
 from .quellen.orthofoto import WIEN, orthofoto
 from .ressourcen import CRT_FILES, SYMBOL_SETS, SYMBOLSATZ_TITEL, default_symbol_set, symbol_set_file
 from .verarbeitung import fmzk
+from .verarbeitung import kataster as kataster_zuordnung
 from .verarbeitung import osm as osm_zuordnung
 from .verarbeitung.georef import Georeferencing, gk_epsg, gk_name
 from .verarbeitung.hoehenlinien import contours
@@ -63,6 +65,7 @@ class Auftrag:
     osm: bool = True                                # import OpenStreetMap objects
     orthofoto: bool = True                          # orthophoto template (left out when its server is down)
     gelaende: bool = True                           # BEV terrain model: hillshade, computed contours
+    kataster: bool = True                           # BEV cadastre areas where the Vienna FMZK is not used
 
     def geprueft(self) -> Auftrag:
         """Checked settings with all defaults filled in. Raises Eingabefehler."""
@@ -107,7 +110,8 @@ class Auftrag:
 
         return replace(self, bbox=(west, south, east, north), symbolsatz=symbolsatz,
                        aequidistanz=aequidistanz, zaehlkurve=zaehlkurve, osm=bool(self.osm),
-                       orthofoto=bool(self.orthofoto), gelaende=bool(self.gelaende))
+                       orthofoto=bool(self.orthofoto), gelaende=bool(self.gelaende),
+                       kataster=bool(self.kataster))
 
 
 @dataclass
@@ -209,9 +213,21 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
             fmzk_note = (f"Flächen-Mehrzweckkarte Wien: {n} Objekte (Gebäude, Verkehrs-, Grün- und "
                          "Wasserflächen, Mauern); diese Arten wurden nicht aus OpenStreetMap übernommen.")
             quellen.add("wien_fmzk")
-            skip = lambda code: fmzk.osm_ersetzt(a.symbolsatz, code)    # noqa: E731
+            skip = lambda code, geom: fmzk.osm_ersetzt(a.symbolsatz, code)    # noqa: E731
+
+    # everywhere else: land use areas of the BEV cadastre (drawn below, OSM refines them)
+    kataster_note = None
+    nutzung = None
+    if a.kataster and "wien_fmzk" not in quellen and a.symbolsatz in kataster_zuordnung.ZUORDNUNG:
+        melde("Kataster laden", 67)
+        try:
+            nutzung = kataster_quelle.flaechen(area, epsg)
+        except (requests.RequestException, ValueError) as e:
+            print(f"  Kataster nicht abrufbar ({e}), Flächen nur aus OpenStreetMap")
+            kataster_note = "Kataster: nicht verwendet (Server nicht erreichbar)."
 
     osm_note = "OpenStreetMap: nicht importiert."
+    data = rules = None
     total = 0
     if a.osm and a.symbolsatz in CRT_FILES:
         melde("OpenStreetMap laden und zuordnen", 70)
@@ -221,6 +237,21 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         data = osm_quelle.download(bbox_area, osm_zuordnung.query_keys(rules),
                                    lambda tags: osm_zuordnung.symbol_for(tags, rules) is not None)
         (data_dir / "osm.json").write_text(json.dumps(data), encoding="utf-8")
+
+    if nutzung:
+        kat = kataster_zuordnung.Kataster(nutzung, a.symbolsatz, data, epsg, rules)
+        kcounts = kat.add_to_map(doc, g)
+        n = sum(kcounts.values())
+        print(f"  Kataster: {n} Flächen übernommen")
+        for symbol, k in sorted(kcounts.items(), key=lambda kv: -kv[1]):
+            print(f"    {k:5d}  {symbol}")
+        kataster_note = (f"Kataster des Bundesamts für Eich- und Vermessungswesen, Stand "
+                         f"{date.today().isoformat()}: {n} Flächen (Gebäude, Straßen, Gewässer, Wald, "
+                         "Gärten); aus OpenStreetMap kommen Wege und alles, was im Kataster fehlt.")
+        quellen.add("kataster")
+        skip = kat.ersetzt
+
+    if data is not None:
         counts = osm_zuordnung.add_to_map(doc, g, data, epsg, area, rules, skip=skip)
         total = sum(counts.values())
         print(f"  OpenStreetMap: {len(data['elements'])} Elemente geladen, {total} Objekte übernommen")
@@ -249,6 +280,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
           ["Schummerung: nicht erstellt (Karte ohne Geländemodell)."]),
         *([] if a.orthofoto else ["Orthofoto: nicht geladen (Karte ohne Orthofoto)."]),
         *([fmzk_note] if fmzk_note else []),
+        *([kataster_note] if kataster_note else []),
         osm_note,
     ], quellen, hoehenlinien_aus_bev=cont.quelle == "bev")
     doc.set_notes(sources)

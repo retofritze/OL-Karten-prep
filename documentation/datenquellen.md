@@ -17,6 +17,7 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
 | **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
+| **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, Sprint und Wald) | BEV, Vektorkacheln | Ersatz: OpenStreetMap | CC BY 4.0 |
 | **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
 | **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
@@ -165,7 +166,7 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
 ---
 
-## Kataster (BEV), untersucht 2026-12-25, noch nicht eingebaut
+## Kataster (BEV), Stand 2026-12-25
 
 - **Vektorkacheln:** `https://kataster.bev.gv.at/tiles/kataster/{z}/{x}/{y}.pbf` (Mapbox Vector
   Tiles, EPSG:3857, bis Zoomstufe 16). Laut BEV tagesaktuell und auf Stufe 16 zentimetergenau.
@@ -180,6 +181,12 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
   gemeinsam 3,1 ha), Versatz etwa 0,4 m. Der Kataster ist also nicht überall vollständiger.
 - **Schwächen:** keine Wege, Mauern, Zäune, Bäume; Fahrbahn und Gehsteig sind eine Fläche;
   Lichtungen können als Wald geführt sein (Beispiel Hungerburg); Acker und Wiese nicht getrennt.
+- **Vergleich mit der FMZK in Wien** (fünf Gebiete, je 800 × 800 m): nicht dieselben Daten, aber
+  gemeinsame Grundlage. Von den FMZK-Gebäudeumrissen liegen 34–65 % weniger als 10 cm neben dem
+  Kataster (Median 0–6 cm, Stadion 53 cm). Übereinstimmung der Gebäudeflächen: 94 % Innenstadt,
+  91 % Donaustadt, 89 % Hernals, 78 % Seestadt, 46 % Stadion. Die FMZK hat 31–38 statt 11–14
+  Flächenarten, trennt Fahrbahn und Gehsteig und enthält Mauern und Gartenhütten. In der Seestadt
+  fehlen dem Kataster einzelne Neubauten. In Wien daher weiter die FMZK.
 - **Stichtagsdaten** (1. April, 1. Oktober): GeoPackage für ganz Österreich 35 GB, Shapefiles je
   Bundesland. Nur als Reserve, falls die Kacheln wegfallen.
 
