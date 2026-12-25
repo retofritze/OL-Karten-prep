@@ -6,7 +6,7 @@ Capabilities). Die übrigen stammen von den Webseiten der Anbieter. basemap.at, 
 OpenStreetMap decken **ganz Österreich** ab; die Spalte „übriges Österreich“ gilt für alle
 Bundesländer außer Wien (getestet in Niederösterreich und Tirol).
 
-## Übersicht: welche Quelle wofür (Stand 2026-12-19)
+## Übersicht: welche Quelle wofür (Stand 2026-12-25)
 
 Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html`, `#datenquellen`).
 
@@ -17,7 +17,7 @@ Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD` | – | CC BY 4.0 |
 | **Flächen-Mehrzweckkarte (FMZK)** | Gebäude, Verkehrs-, Grün- und Wasserflächen, Mauern (Karte, Sprint und Wald) | Stadt Wien, GeoPackage-Download (Stand 2026-01-12), daraus eigene 1-km-Kacheln | – | CC BY 4.0 |
-| **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, Sprint und Wald) | BEV, Vektorkacheln | Ersatz: OpenStreetMap | CC BY 4.0 |
+| **Kataster** | Gebäude, Straßen-, Wasser-, Wald- und Gartenflächen außerhalb Wiens (Karte, Sprint und Wald) | – (nur ohne FMZK) | BEV, Vektorkacheln; Ersatz: OpenStreetMap | CC BY 4.0 |
 | **OpenStreetMap** | Vorplatzierte Symbole mit Tags (Karte); in Wien mit FMZK nur Wege, Punkte und Details | eigene Kacheln aus dem Geofabrik-Auszug Österreich (monatlich); Ersatz: Overpass | Overpass: overpass.private.coffee, overpass-api.de, overpass.kumi.systems (der Reihe nach) | wie Wien | ODbL |
 | **Symbolsätze und `.crt`-Tabellen** | Kartenvorlage, Zuordnung OSM-Tags → OL-Symbole | OpenOrienteering Mapper 0.9.6 (mitgeliefert in `src/olprep/oom_symbolsaetze/`) | wie Wien | GPL-3.0 |
 | **Erdmagnetfeld** | Deklination, Drehung nach magnetisch Nord | World Magnetic Model (NOAA/BGS) über `pygeomag`, offline | wie Wien | gemeinfrei |
