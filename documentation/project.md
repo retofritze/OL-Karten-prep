@@ -62,7 +62,7 @@ Kontext: Fortbildung für Lehrer*innen und Trainer*innen, die eine kleine **Schu
 
 ---
 
-## Ablauf des Programms (Stand 2026-12-25)
+## Ablauf des Programms (Stand 2026-12-26)
 
 ```
 [1] Eingabe: Bereich (Rechteck) + Maßstab + Symbolsatz + Höhenlinien + OSM ja/nein
@@ -77,9 +77,10 @@ Kontext: Fortbildung für Lehrer*innen und Trainer*innen, die eine kleine **Schu
         ├─[4d] Gebäude und Flächen: Flächen-Mehrzweckkarte (Wien) bzw. Kataster (BEV)
         └─[4e] OSM (eigene Kacheln, Ersatz Overpass) → OL-Symbole; ergänzt Wege, Punkte und Fehlendes
         │
-[5] .omap (XML) schreiben: Georeferenzierung, Symbolsatz, Objekte, Vorlagen (Orthofoto, Schummerung)
+[5] Karte schreiben: Georeferenzierung, Symbolsatz, Objekte, Vorlagen (Orthofoto, Schummerung)
+        als .omap (OOM) oder .ocd (OCAD 12), je nach Auswahl
         │
-[6] Kartenordner: <name>.omap + QUELLEN.txt + daten/, dazu <name>.zip (in OOM und Purple Pen öffenbar)
+[6] Kartenordner: <name>.omap bzw. .ocd + QUELLEN.txt + daten/, dazu <name>.zip
 ```
 
 ### Technische Notizen
@@ -368,12 +369,14 @@ welche Daten es verwendet (z. B. fertige Höhenlinien oder selbst gerechnete).
 | 4 | Äquidistanz (Abstand der Höhenlinien) | `--aequidistanz` ✅ |
 | 5 | Zählkurvenabstand | `--zaehlkurve` ✅ |
 | 6 | OSM ja/nein | `--kein-osm` ✅ |
+| 7 | Kartenprogramm: OpenOrienteering Mapper oder OCAD | `--format omap` / `ocd` ✅ |
 | – | ohne Kataster (Website: nur wenn sein Server ausfällt) | `--kein-kataster` ✅ |
 | – | Download des fertigen Kartenordners (ZIP) | `output/<name>.zip` ✅, API `…/ergebnis` ✅ |
 
 **Größe des Bereichs (seit 2026-11-15, Entscheidung 19):** höchstens A3 beim gewählten
 Maßstab. Beim Markieren auf der Website hält der Rahmen an dieser Grenze an (Entscheidung 25).
-Die Reihenfolge der Schritte ist dort: Kartenart (Symbolsatz), Maßstab, Bereich, Höhenlinien, Name und OSM.
+Die Reihenfolge der Schritte ist dort: Kartenart (Symbolsatz), Maßstab, Bereich, Höhenlinien, Name mit
+Kartenprogramm und OSM.
 
 **Symbolsatz und Maßstab hängen zusammen:** OOM liefert jeden Symbolsatz nur für
 bestimmte Maßstäbe mit (Stand OOM 0.9.6):
@@ -393,7 +396,7 @@ Einstellung (seit 2026-12-19 fehlt sie nur, wenn der BEV-Server ausfällt und ma
 Auswählen, es wird immer der neueste genommen. OSM-Einzelbäume bleiben drin (lassen sich
 in OOM gesammelt löschen).
 
-Details zum Dateiformat: [omap-format.md](omap-format.md)
+Details zu den Dateiformaten: [omap-format.md](omap-format.md), [ocd-format.md](ocd-format.md)
 Details zu den Datenquellen: [datenquellen.md](datenquellen.md)
 
 ## Fachliche Vorgaben (IOF-Spezifikationen in `data/spec`)
@@ -411,14 +414,14 @@ beschreiben den Karteninhalt, nicht das Dateiformat. Für die Automatisierung re
 - ISOM wird gerade überarbeitet (Entwurf Herbst 2026), ISSprOM 2031 folgt. Die
   Symbolsätze sollten deshalb austauschbar bleiben.
 
-## Projektstruktur (Stand 2026-12-25)
+## Projektstruktur (Stand 2026-12-26)
 
 ```
 CLAUDE.md           Arbeitsregeln für Claude (Sprache, Lab Notebook, OOM-Dateien)
 LICENSE             GPL-3.0
 .gitignore, .gitattributes   was nicht ins Repository kommt; Zeilenenden LF
-documentation/      project.md (diese Datei), omap-format.md, datenquellen.md,
-                    unterhaltung.md (Lab Notebook), websitetexte.txt (Texte der
+documentation/      project.md (diese Datei), omap-format.md, ocd-format.md,
+                    datenquellen.md, unterhaltung.md (Lab Notebook), websitetexte.txt (Texte der
                     Website von der*dem Benutzer*in); wird nicht veröffentlicht
 web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
@@ -447,7 +450,7 @@ src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17)
   verarbeitung/     georef.py (Georeferenzierung, GK-Streifen), hoehenlinien.py (Wien oder
                     selbst berechnet), schummerung.py, osm.py (Regeln, OSM → OL-Symbole),
                     fmzk.py und kataster.py (Nutzungsart → OL-Symbole), flaechen.py (Flächen zeichnen)
-  ausgabe/          omap.py (.omap schreiben), bilder.py (JPG + .jgw),
+  ausgabe/          omap.py (.omap schreiben), ocd.py (daraus .ocd für OCAD 12), bilder.py (JPG + .jgw),
                     kartenordner.py (Text für QUELLEN.txt, ZIP)
   aufbereitung/     osm_kacheln.py, fmzk_kacheln.py: eigene Kacheln bauen (monatlich in der Cloud)
   erreichbarkeit.py Vorabprüfung der Server vor jedem Auftrag
@@ -471,6 +474,7 @@ pytest.ini, requirements-dev.txt   Testeinstellungen; Pakete zum Entwickeln (pyt
 output/             erzeugte Ergebnisordner, je Karte: <name>.omap, QUELLEN.txt und
                     daten/ mit orthofoto.jpg + .jgw, schummerung.jpg + .jgw, osm.json;
                     daneben <name>.zip mit dem ganzen Ordner (seit 2026-11-15)
+                    (OCAD-Karten: <name>.ocd, die Bilder liegen daneben statt in daten/)
                     (nur output/test_stadion/ hat noch die alte Form mit templates/)
 cache/              heruntergeladene Kacheln (wird wiederverwendet, darf gelöscht werden); dazu
                     fmzk/ (GeoPackage der Mehrzweckkarte, 1,6 GB) und daten/ (eigene Kacheln):
@@ -651,7 +655,7 @@ seine Daten erstellen.
 | 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
 
 **Als Nächstes offen:**
-- Feedback Punkt 4: `.ocd` statt `.omap` (siehe unten).
+- Feedback Punkt 4: Ausgabe für OCAD ist programmiert, aber noch nicht in OCAD geprüft und nicht online.
 - Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
   Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
@@ -667,7 +671,7 @@ seine Daten erstellen.
 `innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und
 `mtbo_a3_20000` (volles A3), `vergleich_wien_10cm` / `_25cm` (Auflösungen), `stadion_fmzk` und
 `stadion_kacheln` (Mehrzweckkarte), `kataster_waidhofen`, `kataster_waidhofen_2` und
-`kataster_hungerburg` (Kataster), `symbolmuster` und `symbolvergleich` (Symbolsätze), `api/`
+`kataster_hungerburg` (Kataster), `ocad_test/` (vier Karten als `.ocd`), `symbolmuster` und `symbolvergleich` (Symbolsätze), `api/`
 (Ergebnisse der lokalen API).
 
 ### Feedback aus der OL-Community (2026-12-04)
@@ -695,15 +699,14 @@ Vier Punkte, die ersten drei sind umgesetzt:
    (`fmzk.OSM_ERSETZT`). Offene Fragen zur Zuordnung siehe oben.
 3. ✅ **Kataster (BEV) außerhalb Wiens** (2026-12-25), siehe eigener Abschnitt unten. Der Kataster
    enthält Benützungsarten (Gebäude, Wald, Acker …), keine Flächenwidmungen; diese sind Daten der Länder.
-4. **`.ocd` statt `.omap`** (offen). Ohne OCAD möglich: Das Format ist in OpenOrienteering Mapper (GPL)
-   umgesetzt, OOM exportiert OCD 8–12. Zwei Wege: (a) eigener OCD-Schreiber mit den
-   OOM-Symbolen (ähnliche Verluste wie der OOM-Export), (b) OCD mit einem OCAD-Symbolsatz als
-   Vorlage schreiben (Symbole und Farben unverändert aus der Vorlage, nur Objekte,
-   Georeferenz und Vorlagen-Bilder dazu) – kein Umwandlungsverlust. Für (b) braucht es eine
-   OCAD-Vorlage; OCADs Symbolsätze dürfen wir ohne Erlaubnis nicht öffentlich ausliefern. Größter
-   Aufwand der vier Punkte.
+4. **Auswahl zwischen OOM und OCAD** (programmiert 2026-12-26, Prüfung in OCAD offen). Auf der Website wählt
+   man das Kartenprogramm, nur diese Datei wird erzeugt (Entscheidung der*des Benutzer*in: weniger
+   Rechenzeit). Ein eigener Schreiber übersetzt die fertige Karte mit den OOM-Symbolen in OCAD 12
+   (`ausgabe/ocd.py`, Feld `dateiformat`). Einzelheiten und Prüfung: [ocd-format.md](ocd-format.md).
+   IOF XML wird nicht angeboten.
+   - Offen: vier Testkarten in OCAD prüfen (Testversion), danach online stellen.
 
-#### Untersuchung zu Punkt 4: OCD und IOF XML (2026-12-26, noch nichts umgesetzt)
+#### Untersuchung zu Punkt 4: OCD und IOF XML (2026-12-26, vor der Umsetzung)
 
 - **IOF XML 3.0** überträgt Wettkampfdaten (Anmeldung, Startliste, Ergebnisse, Bahnen). Für
   Karteninhalte gibt es kein Element; `Map` kennt nur Bild, Maßstab und Eckpunkte. Als Kartenausgabe
@@ -717,7 +720,7 @@ Vier Punkte, die ersten drei sind umgesetzt:
 - **Andere:** `freemapper` (Rust, AGPL) erzeugt ähnliche Karten samt OCD 12, laut eigener Angabe nicht in
   OCAD geprüft, mit einer guten Formatbeschreibung; `panmap` (TypeScript, AGPL) wandelt `.omap` in
   `.ocd`, laut eigener Angabe nur „best-effort“; nicht ausprobiert.
-- **Vorschlag:** eigener OCD-12-Schreiber in Python (`ausgabe/ocd.py`), Purple Pen und OOM als Vorlage.
+- **Vorschlag (umgesetzt):** eigener OCD-12-Schreiber in Python (`ausgabe/ocd.py`), Purple Pen und OOM als Vorlage.
   Die Prüfung in OCAD muss jemand mit einer Lizenz übernehmen.
 - Beispieldateien in `ocd_und_iof-xml_Dateiausgabe/` (nicht im Repository: fremde Karte, Ergebnislisten
   mit Namen).

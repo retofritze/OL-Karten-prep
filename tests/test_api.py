@@ -151,3 +151,12 @@ def test_openapi_documentation(make_client):
                                   f"{PREFIX}/auftraege/{{auftrag_id}}", f"{PREFIX}/auftraege/{{auftrag_id}}/ergebnis",
                                   f"{PREFIX}/verfuegbarkeit"}     # monitoring; intern/pruefen stays hidden
     assert client.get("/api/docs").status_code == 200
+
+
+def test_file_format_is_passed_on(make_client):
+    client, manager = make_client()
+    job = client.post(f"{PREFIX}/auftraege", json=STADION | {"dateiformat": "ocd"}).json()
+    assert job["einstellungen"]["dateiformat"] == "ocd"
+    assert manager.holen(job["id"]).auftrag.dateiformat == "ocd"
+    r = client.post(f"{PREFIX}/auftraege", json=STADION | {"dateiformat": "xml"})
+    assert r.status_code == 422 and "Dateiformat" in r.json()["fehler"]

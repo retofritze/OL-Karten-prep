@@ -2105,3 +2105,25 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **Fund:** `freemapper`, ein sehr ähnliches Projekt, erzeugt auch Karten für Österreich und OCD-Dateien.
 - **Offen:** In OCAD selbst ist nichts geprüft, dafür braucht es jemanden mit OCAD.
 - **Repository:** Der Beispielordner ist ausgeschlossen, weil die Ergebnislisten Namen echter Personen enthalten.
+
+## 74 · 2026-12-26 · Ausgabe für OCAD programmiert
+
+### Prompt
+
+> 1. Ich werden die 14-Tägige Testversion von OCAD Instalieren
+>
+> 2. Ja, Auswahl, dann müssen unsere Server auch nicht so viel Rechnen.
+>
+> 3. Lasse IOF-XML weg
+>
+> Beginne mit dem Programmieren
+
+### Ergebnis
+
+Die Ausgabe für OCAD ist programmiert, aber noch nicht in OCAD geprüft und nicht online.
+
+- **Website:** Im Schritt „Name“ wählt man OpenOrienteering Mapper oder OCAD, nur diese Datei wird erzeugt. Die Hinweise beim Download passen sich an.
+- **OCAD-Datei (Version 12):** alle vier Symbolsätze, Koordinatensystem, Orthofoto, Schummerung und Quellenangaben.
+- **Geprüft:** Purple Pen liest alle vier Testkarten, OOM hat die Sprintkarte geöffnet. Alle Punkt-, Linien- und Flächensymbole sehen fast gleich aus wie in der `.omap`-Datei. Alle Tests sind bestanden.
+- **Unterschied:** Die große Hochspannungsleitung und die Straße mit zwei Fahrbahnen bestehen in OCAD aus zwei Objekten.
+- **Nächster Schritt:** vier Testkarten in `output/ocad_test/` mit der OCAD-Testversion öffnen und prüfen, danach online stellen.

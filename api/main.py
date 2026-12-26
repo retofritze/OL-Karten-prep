@@ -65,6 +65,8 @@ class AuftragEingabe(BaseModel):
     kataster: bool = Field(True, description="Flächen aus dem Kataster des BEV übernehmen (außerhalb "
                                              "Wiens; false, wenn sein Server ausfällt: dann kommen "
                                              "die Flächen aus OpenStreetMap)")
+    dateiformat: str = Field("omap", description="Format der Kartendatei: „omap“ (OpenOrienteering Mapper) "
+                                                 "oder „ocd“ (OCAD ab Version 12)", examples=["omap"])
 
 
 class AuftragStatus(BaseModel):
@@ -114,7 +116,8 @@ def _status(e: Eintrag, aufbewahrung: timedelta | None) -> AuftragStatus:
     a = e.auftrag
     einstellungen = AuftragEingabe(name=a.name, bbox=list(a.bbox), massstab=a.massstab, symbolsatz=a.symbolsatz,
                                    aequidistanz=a.aequidistanz, zaehlkurve=a.zaehlkurve, osm=a.osm,
-                                   orthofoto=a.orthofoto, gelaende=a.gelaende, kataster=a.kataster)
+                                   orthofoto=a.orthofoto, gelaende=a.gelaende, kataster=a.kataster,
+                                   dateiformat=a.dateiformat)
     return AuftragStatus(id=e.id, name=a.name, status=e.status, fortschritt=e.fortschritt, schritt=e.schritt,
                          fehler=e.fehler, fehlercode=e.fehlercode, einstellungen=einstellungen, abrufbar_bis=bis)
 
@@ -174,7 +177,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
         # under /api, so that Firebase Hosting forwards them to Cloud Run as well
         docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json",
         version="0.1.0",
-        description="Bereitet Orientierungslauf-Karten für OpenOrienteering Mapper vor: "
+        description="Bereitet Orientierungslauf-Karten für OpenOrienteering Mapper und OCAD vor: "
                     "Orthofoto, Höhenlinien, Schummerung und OpenStreetMap-Objekte, georeferenziert "
                     "und nach magnetisch Nord gedreht. Ein Auftrag liefert den Kartenordner als ZIP.",
     )
@@ -207,7 +210,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
     def auftrag_anlegen(eingabe: AuftragEingabe):
         auftrag = Auftrag(eingabe.name, tuple(eingabe.bbox), eingabe.massstab, eingabe.symbolsatz,
                           eingabe.aequidistanz, eingabe.zaehlkurve, eingabe.osm, eingabe.orthofoto,
-                          eingabe.gelaende, eingabe.kataster)
+                          eingabe.gelaende, eingabe.kataster, eingabe.dateiformat)
         try:
             # check the servers before a job is started: the user learns at once, and no job
             # runs for minutes only to fail and be started a second time

@@ -27,13 +27,20 @@ const BESCHREIBUNG = {
   "ISMTBOM": "Mountainbike-Orientierung auf Wegen",
   "ISSkiOM 2019": "Ski-Orientierung auf Loipen",
 };
+// map file formats, as checked by the API
+const FORMATE = {
+  omap: { programm: "OpenOrienteering Mapper", zeilen: ["Datei .omap", "Kostenloses Programm"],
+          url: "https://www.openorienteering.org/apps/mapper/" },
+  ocd: { programm: "OCAD", zeilen: ["Datei .ocd", "Kostenpflichtiges Programm, ab Version 12"],
+         url: "https://www.ocad.com/" },
+};
 const OHNE_OSM = new Set(["ISMTBOM"]);     // no OSM cross-reference table in OOM
 
 const zustand = {
   symbolsatz: null, massstab: null,
   bereich: null,                            // [west, south, east, north] in degrees
   werkzeug: "verschieben", hintergrund: "karte", zentrum: null, zoom: null,
-  aequidistanz: null, zaehlfaktor: 5, name: "", osm: true,
+  aequidistanz: null, zaehlfaktor: 5, name: "", osm: true, dateiformat: "omap",
   orthofoto: true, gelaende: true, kataster: true,   // set to false only when their server is down
 };
 
@@ -345,9 +352,16 @@ function baueHoehenlinien() {
 $("#aequidistanz").addEventListener("change", (e) => { zustand.aequidistanz = Number(e.target.value); baueHoehenlinien(); });
 $("#zaehlkurve").addEventListener("change", (e) => { zustand.zaehlfaktor = Number(e.target.value); });
 
-/* ---------------- step 5: name, OSM ---------------- */
+/* ---------------- step 5: name, file format, OSM ---------------- */
+
+function baueFormate() {
+  $("#formate").replaceChildren(...Object.entries(FORMATE).map(([format, f]) => kachel(
+    f.programm, f.zeilen, zustand.dateiformat === format,
+    () => { zustand.dateiformat = format; baueFormate(); })));
+}
 
 function baueDetails() {
+  baueFormate();
   $("#name").value = zustand.name;
   const ohne = OHNE_OSM.has(zustand.symbolsatz);
   $("#osm").checked = zustand.osm && !ohne;
@@ -371,6 +385,7 @@ function auftragsDaten() {
     aequidistanz: zustand.aequidistanz, zaehlkurve: zustand.aequidistanz * zustand.zaehlfaktor,
     osm: zustand.osm && !OHNE_OSM.has(zustand.symbolsatz),
     orthofoto: zustand.orthofoto, gelaende: zustand.gelaende, kataster: zustand.kataster,
+    dateiformat: zustand.dateiformat,
   };
 }
 
@@ -387,6 +402,7 @@ function baueUebersicht() {
     ...(d.orthofoto ? [] : [["Orthofoto", "nein (Server nicht erreichbar)"]]),
     ...(d.gelaende ? [] : [["Geländemodell", "nein (keine Schummerung; Höhenlinien nur in Wien bei ganzen Metern)"]]),
     ...(d.kataster ? [] : [["Kataster", "nein (Server nicht erreichbar)"]]),
+    ["Kartenprogramm", `${FORMATE[d.dateiformat].programm} (.${d.dateiformat})`],
     ["Name", d.name],
   ];
   $("#uebersicht").replaceChildren(...zeilen.flatMap(([k, v]) => {
@@ -488,10 +504,21 @@ function zeigeFertig(id, s) {
   }
   $("#download-titel").textContent = "Deine Karte ist fertig";
   $("#download-link").href = `${API}/auftraege/${encodeURIComponent(id)}/ergebnis`;
+  zeigeFormat(s.einstellungen?.dateiformat);
   $("#abrufbar").textContent = bis
     ? `Abrufbar mindestens bis ${bis.toLocaleString("de-AT", { dateStyle: "long", timeStyle: "short" })} Uhr.`
     : "";
   $("#fertig").hidden = false;
+}
+
+function zeigeFormat(format) {               // name of the program on the download and closing page
+  const [endung, f] = FORMATE[format] ? [format, FORMATE[format]] : ["omap", FORMATE.omap];
+  document.querySelectorAll("[data-programm]").forEach((el) => {
+    el.textContent = f.programm;
+    if (el.tagName === "A") el.href = f.url;
+  });
+  document.querySelectorAll("[data-endung]").forEach((el) => (el.textContent = "." + endung));
+  document.querySelectorAll("[data-nur-format]").forEach((el) => (el.hidden = el.dataset.nurFormat !== endung));
 }
 
 let ohneOsm = null;                        // settings for "build it without <the source that was down>"
@@ -582,7 +609,7 @@ function gespeicherterAuftrag() { try { return JSON.parse(localStorage.getItem("
 
 function zuruecksetzen() {
   Object.assign(zustand, { symbolsatz: null, massstab: null, bereich: null, aequidistanz: null,
-                           zaehlfaktor: 5, name: "", osm: true, orthofoto: true, gelaende: true, kataster: true,
+                           zaehlfaktor: 5, name: "", osm: true, dateiformat: "omap", orthofoto: true, gelaende: true, kataster: true,
                            werkzeug: "verschieben" });
 }
 

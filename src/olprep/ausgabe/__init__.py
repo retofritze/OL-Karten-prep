@@ -1,1 +1,1 @@
-"""Output: .omap file and georeferenced images of the map folder."""
+"""Output: .omap or .ocd file and georeferenced images of the map folder."""

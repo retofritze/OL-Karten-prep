@@ -161,6 +161,8 @@ code { font-family: var(--mono); font-size: .9em; }
 .feld select:focus, .feld input:focus { border-color: var(--text); outline: none; }
 .feld input[aria-invalid="true"] { border-color: var(--rot); }
 .feldhilfe { font-size: .85rem; color: var(--text-leise); }
+.zwischentitel { font-size: 1.1rem; margin: 22px 0 10px; }
+.kontrollkaestchen { margin-top: 22px; }
 .kontrollkaestchen { display: flex; gap: 12px; align-items: flex-start; max-width: 68ch; cursor: pointer; }
 .kontrollkaestchen input { width: 20px; height: 20px; margin-top: 3px; accent-color: var(--rot); flex: none; }
 

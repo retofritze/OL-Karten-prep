@@ -21,6 +21,7 @@ import requests
 
 from .ausgabe.bilder import save_jpg
 from .ausgabe.kartenordner import DATA_DIR, sources_text, write_zip
+from .ausgabe.ocd import save_ocd
 from .ausgabe.omap import OmapDocument
 from .quellen import osm as osm_quelle
 from .quellen import kataster as kataster_quelle
@@ -47,6 +48,8 @@ PAPIER_MM = (420, 297)
 PIXEL_MM = 0.025
 NAME_PATTERN = re.compile(r"[\w-]{1,60}")      # letters (incl. umlauts), digits, _ and -
 
+DATEIFORMATE = ("omap", "ocd")                 # OpenOrienteering Mapper, OCAD 12
+
 Melde = Callable[[str, int], None]              # (step, percent 0-100)
 
 
@@ -66,6 +69,7 @@ class Auftrag:
     orthofoto: bool = True                          # orthophoto template (left out when its server is down)
     gelaende: bool = True                           # BEV terrain model: hillshade, computed contours
     kataster: bool = True                           # BEV cadastre areas where the Vienna FMZK is not used
+    dateiformat: str = "omap"                       # map file, one of DATEIFORMATE
 
     def geprueft(self) -> Auftrag:
         """Checked settings with all defaults filled in. Raises Eingabefehler."""
@@ -89,6 +93,9 @@ class Auftrag:
         if self.massstab not in SYMBOL_SETS[symbolsatz]:
             raise Eingabefehler(f"{symbolsatz} gibt es nur für 1:"
                                 + ", 1:".join(map(str, SYMBOL_SETS[symbolsatz])))
+
+        if self.dateiformat not in DATEIFORMATE:
+            raise Eingabefehler(f"Unbekanntes Dateiformat {self.dateiformat!r}, möglich: {', '.join(DATEIFORMATE)}")
 
         width_m, height_m = _size_m(west, south, east, north)
         long_mm, short_mm = (max(width_m, height_m) / self.massstab * 1000,
@@ -117,7 +124,7 @@ class Auftrag:
 @dataclass
 class Ergebnis:
     ordner: Path        # map folder
-    omap: Path
+    karte: Path         # map file (.omap or .ocd)
     zip: Path | None
     osm_objekte: int    # imported OSM features (one can give several map objects)
 
@@ -157,12 +164,14 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
 
     data_dir = out_dir / DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)     # also without images (sources left out)
+    # OCAD finds images without path only next to the map file
+    bild_dir = data_dir if a.dateiformat == "omap" else out_dir
     # data sources used (texts in ausgabe/kartenordner.py)
     quellen: set[str] = set()
     foto = None
     if a.orthofoto:
         melde("Orthofoto laden", 5)
-        ortho = data_dir / "orthofoto.jpg"
+        ortho = bild_dir / "orthofoto.jpg"
         try:
             foto = orthofoto(epsg, area, resolution=a.massstab * PIXEL_MM / 1000)
         except requests.RequestException as err:
@@ -174,7 +183,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
 
     if a.gelaende:
         melde("Geländemodell laden, Schummerung berechnen", 40)
-        shade = data_dir / "schummerung.jpg"
+        shade = bild_dir / "schummerung.jpg"
         save_jpg(*hillshade(epsg, area), epsg, shade)
         print(f"  Schummerung 1 m/Pixel -> {shade.name}")
         doc.add_georeferenced_image(shade, out_dir, visible=foto is None)   # would hide the orthophoto
@@ -287,9 +296,12 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
     doc.set_notes(sources)
     (out_dir / "QUELLEN.txt").write_text(sources + "\n", encoding="utf-8")
 
-    omap = out_dir / f"{a.name}.omap"
-    doc.save(omap)
-    print(f"geschrieben: {omap}")
+    karte = out_dir / f"{a.name}.{a.dateiformat}"
+    if a.dateiformat == "ocd":
+        save_ocd(doc, karte)
+    else:
+        doc.save(karte)
+    print(f"geschrieben: {karte}")
     zip_path = write_zip(out_dir) if mit_zip else None
     melde("fertig", 100)
-    return Ergebnis(out_dir, omap, zip_path, total)
+    return Ergebnis(out_dir, karte, zip_path, total)

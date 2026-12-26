@@ -1,4 +1,4 @@
-"""Erzeugt einen Kartenordner (output/<name>/) mit .omap, Orthofoto und Höhenlinien,
+"""Erzeugt einen Kartenordner (output/<name>/) mit .omap (oder .ocd), Orthofoto und Höhenlinien,
 dazu output/<name>.zip zum Weitergeben.
 
 Beispiel (Ernst-Happel-Stadion, Sprint):
@@ -10,6 +10,7 @@ Beispiel (Ernst-Happel-Stadion, Sprint):
 --zaehlkurve:    Abstand der Zählkurven in m, Standard 5 × Äquidistanz.
 --kein-osm:      ohne OpenStreetMap-Objekte (Gebäude, Wege, Zäune …).
 --kein-kataster: ohne Flächen aus dem Kataster (außerhalb Wiens).
+--format:        omap (OpenOrienteering Mapper, Standard) oder ocd (OCAD ab Version 12).
 """
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from olprep.auftrag import Auftrag, Eingabefehler, ausfuehren  # noqa: E402
+from olprep.auftrag import DATEIFORMATE, Auftrag, Eingabefehler, ausfuehren  # noqa: E402
 from olprep.ressourcen import SCALES, SYMBOL_SETS  # noqa: E402
 
 
@@ -37,10 +38,11 @@ def main() -> None:
     p.add_argument("--zaehlkurve", type=float)
     p.add_argument("--kein-osm", action="store_true", help="keine OpenStreetMap-Objekte importieren")
     p.add_argument("--kein-kataster", action="store_true", help="keine Flächen aus dem Kataster")
+    p.add_argument("--format", choices=DATEIFORMATE, default="omap", help="Format der Kartendatei")
     p.add_argument("--out", type=Path, default=ROOT / "output")
     a = p.parse_args()
     auftrag = Auftrag(a.name, tuple(a.bbox), a.scale, a.symbolsatz, a.aequidistanz, a.zaehlkurve,
-                      osm=not a.kein_osm, kataster=not a.kein_kataster)
+                      osm=not a.kein_osm, kataster=not a.kein_kataster, dateiformat=a.format)
     try:
         auftrag = auftrag.geprueft()
     except Eingabefehler as e:
