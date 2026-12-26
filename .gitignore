@@ -30,3 +30,6 @@ firebase-debug.log
 # OCAD symbol tables and comparisons from community feedback: third-party definitions,
 # comparison files contain local paths with user names (see project.md, feedback 2026-12-04)
 data/ocad_vergleich/
+
+# Collected OCD and IOF XML examples: third-party map, race results with names of real people
+ocd_und_iof-xml_Dateiausgabe/

@@ -703,6 +703,25 @@ Vier Punkte, die ersten drei sind umgesetzt:
    OCAD-Vorlage; OCADs Symbolsätze dürfen wir ohne Erlaubnis nicht öffentlich ausliefern. Größter
    Aufwand der vier Punkte.
 
+#### Untersuchung zu Punkt 4: OCD und IOF XML (2026-12-26, noch nichts umgesetzt)
+
+- **IOF XML 3.0** überträgt Wettkampfdaten (Anmeldung, Startliste, Ergebnisse, Bahnen). Für
+  Karteninhalte gibt es kein Element; `Map` kennt nur Bild, Maßstab und Eckpunkte. Als Kartenausgabe
+  nicht geeignet.
+- **Purple Pen** (BSD-Lizenz, C#) liest unsere `.omap` direkt und kann OCD 6–12 und 2018 schreiben.
+  Versuch mit Kopien von zwei Testkarten: Kombinierte Symbole (z. B. Gebäude) kann es nicht als OCD
+  schreiben (Abbruch). Nach dem Zerlegen in Fläche und Linie entstehen OCD 11, 12 und 2018 mit allen
+  Objekten; OOM öffnet die OCD-12-Datei der Karte Waidhofen (die einzige dort geprüfte).
+  Lücken: Randlinien von Innenhöfen fehlen, der Code des Koordinatensystems geht verloren.
+- **OOM** (GPL) hat einen eigenen OCD-Export (8–12) mit Koordinatensystem, aber ohne Kommandozeile.
+- **Andere:** `freemapper` (Rust, AGPL) erzeugt ähnliche Karten samt OCD 12, laut eigener Angabe nicht in
+  OCAD geprüft, mit einer guten Formatbeschreibung; `panmap` (TypeScript, AGPL) wandelt `.omap` in
+  `.ocd`, laut eigener Angabe nur „best-effort“; nicht ausprobiert.
+- **Vorschlag:** eigener OCD-12-Schreiber in Python (`ausgabe/ocd.py`), Purple Pen und OOM als Vorlage.
+  Die Prüfung in OCAD muss jemand mit einer Lizenz übernehmen.
+- Beispieldateien in `ocd_und_iof-xml_Dateiausgabe/` (nicht im Repository: fremde Karte, Ergebnislisten
+  mit Namen).
+
 ### Server-Monitoring (2026-12-08 bis 2027-01-06)
 
 **Online seit 2026-12-08, 14:09 Wiener Zeit** (Version `42832d7`, Zeitplan `olprep-monitoring`

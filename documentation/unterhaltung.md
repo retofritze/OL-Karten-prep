@@ -2081,3 +2081,27 @@ In diesen Runden kamen in den Nachrichten Abschlussmeldungen von Hintergrundaufg
 - **`omap-format.md` und `CLAUDE.md`:** kleine Korrekturen (Symbolsätze, neue Module, Testdauer).
 - **Ohne Änderung:** `websitetexte.txt` (Originaltexte) und die Liste der Symboländerungen (`LIESMICH.md`).
 - **GitHub:** Alle Commits sind hochgeladen, vorher auf Namen, E-Mail-Adressen und lokale Pfade geprüft.
+
+## 73 · 2026-12-26 · Untersuchung: OCAD und IOF XML als Ausgabeformate
+
+### Prompt
+
+> Hake beides noch nicht ab.
+>
+> Ein weiteres Feedback der OL-Community war, dass wir eine Auswahl zwischen OOM und OCAD als Dateiformate machen sollen. Ich überlege zusätzlich das IOF XML Austauschformat anzubieten. Dafür habe ich bereits diverse Beispieldateien und Spezifikationen (als Links) gesammelt und in den Ordner "ocd_und_iof-xml_Dateiausgabe" abgelegt.
+>
+> Zusätzlich habe ich herausgefunden, dass die Open Source Bahnlegungsapp "Purple Pen" auch diese Dateiformate lesen kann. Daher schlage ich vor, dass du dir erstmal das github von Purple Pen anschaust und prüfst, ob du den Code von dort nachnutzen kannst.
+> https://github.com/petergolde/PurplePen
+>
+> Purple Pen ist auf diesem Laptop installiert, also falls du Beispiele und Tests machen willst, können wir das gerne nutzen.
+>
+> Schau dir alles an und erstatte Bericht, ohne unmittelbar etwas zu programmieren.
+
+### Ergebnis
+
+- **OCAD:** machbar und sinnvoll. Empfehlung: eigener OCD-12-Schreiber in Python, mit Purple Pen und OOM als Vorlage.
+- **IOF XML:** als Kartenausgabe nicht geeignet, weil das Format keine Karteninhalte kennt, sondern Bahnen, Startlisten und Ergebnisse.
+- **Purple Pen:** Die Lizenz (BSD) erlaubt die Nachnutzung. Im Versuch mit zwei Testkarten entstanden OCD-Dateien mit allen Objekten, aber erst nach dem Zerlegen der kombinierten Symbole. Es fehlen Randlinien von Innenhöfen und der Code des Koordinatensystems.
+- **Fund:** `freemapper`, ein sehr ähnliches Projekt, erzeugt auch Karten für Österreich und OCD-Dateien.
+- **Offen:** In OCAD selbst ist nichts geprüft, dafür braucht es jemanden mit OCAD.
+- **Repository:** Der Beispielordner ist ausgeschlossen, weil die Ergebnislisten Namen echter Personen enthalten.
