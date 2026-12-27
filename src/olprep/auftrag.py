@@ -164,14 +164,12 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
 
     data_dir = out_dir / DATA_DIR
     data_dir.mkdir(parents=True, exist_ok=True)     # also without images (sources left out)
-    # OCAD finds images without path only next to the map file
-    bild_dir = data_dir if a.dateiformat == "omap" else out_dir
     # data sources used (texts in ausgabe/kartenordner.py)
     quellen: set[str] = set()
     foto = None
     if a.orthofoto:
         melde("Orthofoto laden", 5)
-        ortho = bild_dir / "orthofoto.jpg"
+        ortho = data_dir / "orthofoto.jpg"
         try:
             foto = orthofoto(epsg, area, resolution=a.massstab * PIXEL_MM / 1000)
         except requests.RequestException as err:
@@ -183,7 +181,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
 
     if a.gelaende:
         melde("Geländemodell laden, Schummerung berechnen", 40)
-        shade = bild_dir / "schummerung.jpg"
+        shade = data_dir / "schummerung.jpg"
         save_jpg(*hillshade(epsg, area), epsg, shade)
         print(f"  Schummerung 1 m/Pixel -> {shade.name}")
         doc.add_georeferenced_image(shade, out_dir, visible=foto is None)   # would hide the orthophoto

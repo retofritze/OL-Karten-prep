@@ -474,7 +474,7 @@ pytest.ini, requirements-dev.txt   Testeinstellungen; Pakete zum Entwickeln (pyt
 output/             erzeugte Ergebnisordner, je Karte: <name>.omap, QUELLEN.txt und
                     daten/ mit orthofoto.jpg + .jgw, schummerung.jpg + .jgw, osm.json;
                     daneben <name>.zip mit dem ganzen Ordner (seit 2026-11-15)
-                    (OCAD-Karten: <name>.ocd, die Bilder liegen daneben statt in daten/)
+                    (OCAD-Karten: <name>.ocd statt .omap)
                     (nur output/test_stadion/ hat noch die alte Form mit templates/)
 cache/              heruntergeladene Kacheln (wird wiederverwendet, darf gelöscht werden); dazu
                     fmzk/ (GeoPackage der Mehrzweckkarte, 1,6 GB) und daten/ (eigene Kacheln):
@@ -655,7 +655,7 @@ seine Daten erstellen.
 | 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
 
 **Als Nächstes offen:**
-- Feedback Punkt 4: Ausgabe für OCAD ist programmiert, aber noch nicht in OCAD geprüft und nicht online.
+- Feedback Punkt 4: Ausgabe für OCAD ist programmiert und in OCAD geprüft (2026-12-27), aber noch nicht online.
 - Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
   Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
@@ -671,7 +671,7 @@ seine Daten erstellen.
 `innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und
 `mtbo_a3_20000` (volles A3), `vergleich_wien_10cm` / `_25cm` (Auflösungen), `stadion_fmzk` und
 `stadion_kacheln` (Mehrzweckkarte), `kataster_waidhofen`, `kataster_waidhofen_2` und
-`kataster_hungerburg` (Kataster), `ocad_test/` (vier Karten als `.ocd`), `symbolmuster` und `symbolvergleich` (Symbolsätze), `api/`
+`kataster_hungerburg` (Kataster), `ocad_test/` und `ocad_test_2/` (je vier Karten als `.ocd`), `symbolmuster` und `symbolvergleich` (Symbolsätze), `api/`
 (Ergebnisse der lokalen API).
 
 ### Feedback aus der OL-Community (2026-12-04)
@@ -699,12 +699,13 @@ Vier Punkte, die ersten drei sind umgesetzt:
    (`fmzk.OSM_ERSETZT`). Offene Fragen zur Zuordnung siehe oben.
 3. ✅ **Kataster (BEV) außerhalb Wiens** (2026-12-25), siehe eigener Abschnitt unten. Der Kataster
    enthält Benützungsarten (Gebäude, Wald, Acker …), keine Flächenwidmungen; diese sind Daten der Länder.
-4. **Auswahl zwischen OOM und OCAD** (programmiert 2026-12-26, Prüfung in OCAD offen). Auf der Website wählt
+4. **Auswahl zwischen OOM und OCAD** (programmiert 2026-12-26, in OCAD geprüft 2026-12-27). Auf der Website wählt
    man das Kartenprogramm, nur diese Datei wird erzeugt (Entscheidung der*des Benutzer*in: weniger
    Rechenzeit). Ein eigener Schreiber übersetzt die fertige Karte mit den OOM-Symbolen in OCAD 12
    (`ausgabe/ocd.py`, Feld `dateiformat`). Einzelheiten und Prüfung: [ocd-format.md](ocd-format.md).
    IOF XML wird nicht angeboten.
-   - Offen: vier Testkarten in OCAD prüfen (Testversion), danach online stellen.
+   - Geprüft in OCAD 2020 (Testversion): vier Karten, 0 Objekte zu reparieren.
+   - Offen: online stellen.
 
 #### Untersuchung zu Punkt 4: OCD und IOF XML (2026-12-26, vor der Umsetzung)
 
@@ -721,7 +722,7 @@ Vier Punkte, die ersten drei sind umgesetzt:
   OCAD geprüft, mit einer guten Formatbeschreibung; `panmap` (TypeScript, AGPL) wandelt `.omap` in
   `.ocd`, laut eigener Angabe nur „best-effort“; nicht ausprobiert.
 - **Vorschlag (umgesetzt):** eigener OCD-12-Schreiber in Python (`ausgabe/ocd.py`), Purple Pen und OOM als Vorlage.
-  Die Prüfung in OCAD muss jemand mit einer Lizenz übernehmen.
+  Die Prüfung in OCAD war mit der Testversion möglich.
 - Beispieldateien in `ocd_und_iof-xml_Dateiausgabe/` (nicht im Repository: fremde Karte, Ergebnislisten
   mit Namen).
 

@@ -2127,3 +2127,37 @@ Die Ausgabe für OCAD ist programmiert, aber noch nicht in OCAD geprüft und nic
 - **Geprüft:** Purple Pen liest alle vier Testkarten, OOM hat die Sprintkarte geöffnet. Alle Punkt-, Linien- und Flächensymbole sehen fast gleich aus wie in der `.omap`-Datei. Alle Tests sind bestanden.
 - **Unterschied:** Die große Hochspannungsleitung und die Straße mit zwei Fahrbahnen bestehen in OCAD aus zwei Objekten.
 - **Nächster Schritt:** vier Testkarten in `output/ocad_test/` mit der OCAD-Testversion öffnen und prüfen, danach online stellen.
+
+## 75 · 2026-12-27 · Karten in OCAD geprüft, Bilder im Datenordner
+
+### Prompt
+
+> 1. Nein, es kommt die Fehlermeldung im ersten Bild
+>
+> 2. Wo ist die Funktin in OCAD Orienteering Trial 2020.8.7.4972
+>
+> 3. Die Schummerung ist da, am Anfang ausgeblendet. Das Orthofoto ist vermutlich da, Aber die Karte liegt darüber. Wo kann ich die Karte ausblenden?
+>
+> 4. Das im Zweiten Bild (790x654) sin die Karteneinstellungen von sprint_Waidhofen
+>
+> 5. Ja, sieht gut aus
+>
+> 6. Ich habe bei allen Karten außerhalb des Erzeugten Kartenbereiches ein 20x100m großes Haus gezeichnet.
+>
+> 7. Ich habe alle Karten Geöffnet, es wurden alle Karten Von OCAD laut Fehlermeldung Repariert.
+>
+> 8. Bei allen Karten wurden die Rohdaten außer osm.json nicht in den Datenordner gegeben.
+
+(Bild 1: Rückfrage „Im OCAD  Format. Konvertieren?“, Bild 2: Dialog „Massstab und Koordinatensystem“)
+
+### Ergebnis
+
+Die OCAD-Karten funktionieren, und die Bilder liegen jetzt im Ordner `daten/`. Noch nicht online.
+
+- **Meldung beim Öffnen (1, 7):** kein Fehler und keine Reparatur, sondern die Rückfrage zum Umwandeln aus dem Format 12. „Optimieren/reparieren“ meldet bei allen vier neuen Karten 0 reparierte Objekte.
+- **Reparieren (2):** Menü *Karte → Optimieren/reparieren*.
+- **Karte ausblenden (3):** *Karte → Karte verbergen* oder *Ansicht → Entwurfsmodus* mit den Schiebern M (Karte) und B (Hintergrundkarten).
+- **Karteneinstellungen (4):** stimmen genau.
+- **Bilder (8):** behoben. OCAD findet sie im Unterordner nur mit einem eigenen Ordnerfeld, das wurde in OCAD ausprobiert.
+- **Zusätzlich:** Der Schreiber berechnet Größen und Farben der Symbole jetzt wie OCAD selbst.
+- **Geprüft:** 194 schnelle Tests bestanden; neue Testkarten in `output/ocad_test_2/`.

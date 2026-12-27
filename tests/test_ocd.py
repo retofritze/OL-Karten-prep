@@ -3,6 +3,7 @@
 import math
 import struct
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -107,6 +108,8 @@ def test_objects(tmp_path):
     assert [i for i, c in enumerate(building) if c[3] & 2] == [5]               # start of the hole
     for o in objects:                                       # OCAD calls objects outside their box damaged
         extent = struct.unpack_from("<i", symbols[o["symbol"]], 16)[0]
+        if o["symbol"] == 521000:                           # like OCAD: areas with a border line without extent
+            extent = 0
         xs, ys = [c[0] for c in o["coords"]], [c[1] for c in o["coords"]]
         assert o["box"] == (min(xs) - extent, min(ys) - extent, max(xs) + extent, max(ys) + extent)
     border = struct.unpack_from("<i", symbols[521000], 796)[0]                  # building outline
@@ -128,14 +131,16 @@ def fields(text):
 
 
 @needs_oom
-def test_strings_and_background_map(tmp_path):
+def test_strings_and_background_map(tmp_path, monkeypatch):
     doc, g = make_doc()
     transform = rasterio.Affine(2, 0, 6601 - 300, 0, -2, 340984 + 500)          # 800 × 400 m
     for name, visible in (("orthofoto.jpg", True), ("schummerung.jpg", False)):
-        save_jpg(np.zeros((1, 200, 400), np.uint8), transform, 31256, tmp_path / name)
-        doc.add_georeferenced_image(tmp_path / name, tmp_path, visible=visible)
+        (tmp_path / "daten").mkdir(exist_ok=True)
+        save_jpg(np.zeros((1, 200, 400), np.uint8), transform, 31256, tmp_path / "daten" / name)
+        doc.add_georeferenced_image(tmp_path / "daten" / name, tmp_path, visible=visible)
     doc.set_notes("Höhenlinien\nzweite Zeile")
-    save_ocd(doc, tmp_path / "k.ocd")
+    monkeypatch.chdir(tmp_path)
+    save_ocd(doc, Path("k.ocd"))                                                # relative like --out output
     strings = read(tmp_path / "k.ocd")[0]
 
     georef = fields(next(t for a, t in strings if a == 1039))[1]
@@ -147,6 +152,7 @@ def test_strings_and_background_map(tmp_path):
 
     images = [fields(t) for a, t in strings if a == 8]
     assert [(n, f["s"]) for n, f in images] == [("schummerung.jpg", "0"), ("orthofoto.jpg", "1")]
+    assert all(f.pop("c") == "daten\\" for _, f in images)                      # the only way OCAD finds them
     f = {k: float(v) for k, v in images[1][1].items()}
     assert f["u"] == f["v"] == 0.5                                              # 2 m at 1:4000
     # OCAD's transformation back to the grid gives the centre of the image

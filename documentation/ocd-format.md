@@ -1,6 +1,6 @@
 # Das .ocd-Dateiformat (OCAD 12)
 
-Stand 2026-12-26. Umsetzung: `src/olprep/ausgabe/ocd.py`, Tests: `tests/test_ocd.py`. Grundlagen:
+Stand 2026-12-27. Umsetzung: `src/olprep/ausgabe/ocd.py`, Tests: `tests/test_ocd.py`. Grundlagen:
 
 - OCAD-Wiki, „OCAD 12 File Format“ (<https://www.ocad.com/wiki/ocad/en/index.php?title=OCAD_12_File_Format>)
 - OCD-Export von OpenOrienteering Mapper 0.9.6 (GPL-3, `src/fileformats/ocd_file_export.cpp`): Vorbild für
@@ -8,13 +8,13 @@ Stand 2026-12-26. Umsetzung: `src/olprep/ausgabe/ocd.py`, Tests: `tests/test_ocd
 - Quellcode von Purple Pen (BSD-3) und eine Beispieldatei aus OCAD 11
 
 **Status:** Purple Pen liest Karten aller vier Symbolsätze, OOM hat eine Sprintkarte geöffnet.
-**In OCAD selbst ist noch nichts geprüft.**
+In OCAD Orienteering 2020.8.7 (Testversion) sind vier Karten geprüft (2026-12-27), siehe unten.
 
 ## Aufbau
 
 Binärdatei, little-endian: 60 Byte Kopf, danach Zeichenketten, Symbole und Objekte. Drei Ketten von
-Indexblöcken (je 256 Einträge) sagen, wo sie stehen. Ein Objekt-Eintrag enthält auch ein Rechteck; es muss
-alle Punkte samt Reichweite des Symbols umfassen, sonst gilt das Objekt in OCAD als beschädigt.
+Indexblöcken (je 256 Einträge) sagen, wo sie stehen. Ein Objekt-Eintrag enthält auch ein Rechteck um
+alle Punkte samt Reichweite des Symbols.
 
 | | `.omap` | `.ocd` |
 |---|---|---|
@@ -35,8 +35,9 @@ alle Punkte samt Reichweite des Symbols umfassen, sonst gilt das Objekt in OCAD 
 | 1061 | Kartennotizen (Text von `QUELLEN.txt`) |
 
 - **Koordinatensystem:** Gitter 3 (Österreich) × 1000 + Zone: EPSG 31254 → 3035, 31255 → 3036, 31256 → 3038.
-- **Bilder:** Sie liegen bei OCAD-Karten neben der `.ocd`-Datei, nicht in `daten/`. OCAD speichert absolute
-  Pfade; ob es Unterordner findet, ist nicht belegt.
+- **Bilder:** Sie liegen in `daten/`. OCAD findet sie dort nur über das Feld `c` mit dem relativen Ordner samt
+  Schrägstrich am Ende: `orthofoto.jpg`, Feld `c` = `daten\`. In OCAD ausprobiert: `daten\orthofoto.jpg` als
+  Name und `c` = `daten` ohne Schrägstrich werden nicht gefunden.
 
 ## Symbole
 
@@ -51,9 +52,31 @@ alle Punkte samt Reichweite des Symbols umfassen, sonst gilt das Objekt in OCAD 
   jedes Programm etwas anders.
 - Die Symbolbildchen zeichnet das Programm selbst.
 
+**Werte, die OCAD beim Umwandeln selbst neu berechnet** (abgeleitet aus zwei von OCAD gespeicherten Karten;
+unser Schreiber rechnet gleich):
+
+- Reichweite eines Symbols in ganzen 1/100 mm: Abstand des fernsten Punktes, gerundet, plus halbe Strichstärke;
+  Kreis (Durchmesser + Breite) / 2, abgerundet.
+- Farbliste in Zeichenreihenfolge: Füllung, Muster, Rand.
+- Objekte mehrfarbiger Symbole haben die Farbe −1. Bei Flächen mit Randsymbol steht die Füllfarbe, und das
+  Rechteck enthält keine Reichweite.
+- Jedes Symbol speichert seine Position in der Datei.
+
 ## Prüfung (2026-12-26)
 
 Purple Pen hat jedes Punkt-, Linien- und Flächensymbol der vier Symbolsätze (je ein Maßstab) einmal aus der
 `.omap` und einmal aus der `.ocd` gezeichnet. Weniger als 1 % der Bildpunkte waren verschieden. Die größten
 Abweichungen wurden einzeln angesehen: Sie kommen von verschobenen Musteranfängen und Strichlängen; ein Fehler
 im Weingartenmuster (414) wurde dabei gefunden und behoben. Textsymbole waren nicht dabei; die Karten enthalten keine Texte.
+
+## Prüfung in OCAD (2026-12-27)
+
+OCAD Orienteering 2020.8.7, Testversion; je eine Sprint-, Wald-, MTB- und Skikarte:
+
+- Beim Öffnen fragt OCAD, ob es die Datei aus dem Format 12 umwandeln soll. Das ist kein Fehler. Die
+  Testversion speichert danach im eigenen, neueren Format.
+- *Karte → Optimieren/reparieren* meldet bei allen vier Karten 0 reparierte und 0 gelöschte Objekte.
+- Maßstab, Koordinatensystem, Koordinaten und Winkel der Sprintkarte stimmen; Bilder werden aus `daten/` geladen.
+- Vergleich mit den von OCAD gespeicherten Dateien (Sprint, Wald): Alle Objekte und Koordinaten blieben gleich.
+- Orthofoto ansehen: *Ansicht → Entwurfsmodus* (Schieber M für die Karte, B für die Hintergrundkarten) oder
+  *Karte → Karte verbergen* (Namen aus OCADs Sprachdatei).

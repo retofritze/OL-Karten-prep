@@ -6,7 +6,6 @@ import zipfile
 from pathlib import Path
 
 DATA_DIR = "daten"      # all downloaded and derived files of a map, next to the map file
-                        # (OCAD maps: the images lie beside the .ocd, see auftrag.py)
 
 # Data sources and the lines that must be printed on the map (licence text given by the user,
 # 2026-11-16). Only the sources actually used appear; the Vienna line only if data of the City

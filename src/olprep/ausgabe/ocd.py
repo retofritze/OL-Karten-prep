@@ -128,9 +128,11 @@ class Element:
         return struct.pack("<hHhhhhhh", self.art, self.flags, self.farbe, _size(self.breite),
                            _size(self.durchmesser), len(points), 0, 0) + poly
 
-    def reichweite(self) -> float:
-        rand = {1: self.breite / 2, 2: 0, 3: (self.durchmesser + self.breite) / 2, 4: self.durchmesser / 2}
-        return max(math.hypot(x, y) for x, y, _ in self.coords) + rand[self.art]
+    def reichweite(self) -> int:
+        """Largest distance of the drawing from the origin in 1/100 mm, rounded like OCAD does."""
+        width, diameter = _size(self.breite), _size(self.durchmesser)
+        rand = {1: width // 2, 2: 0, 3: (diameter + width) // 2, 4: diameter // 2}
+        return max(math.floor(math.hypot(_coord(x), _coord(-y)) + 0.5) for x, y, _ in self.coords) + rand[self.art]
 
     def verschoben(self, dx: int, dy: int) -> Element:
         return Element(self.art, self.farbe, [(x + dx, y + dy, f) for x, y, f in self.coords],
@@ -183,20 +185,22 @@ class Symbol:
     name: str
     art: int
     daten: bytes                        # type-specific part (after the 796 byte head)
+    # extent and colours as OCAD calculates them itself (compared with maps saved by OCAD 2020)
     extent: int = 0                     # reach of the drawing beyond the coordinates, 1/100 mm
-    farben: list[int] = field(default_factory=list)     # most characteristic colour first
+    farben: list[int] = field(default_factory=list)     # in the order of drawing: fill, pattern, border
     flags: int = 0
     status: int = 0
     icon: bytes = b"\x7c" * (ICON * ICON)
     dash_flag: int = 1                  # meaning of OOM dash points: 1 corner, 8 dash point
 
-    def bytes(self) -> bytes:
-        colors = sorted(set(self.farben))
+    def bytes(self, position: int = 0) -> bytes:
+        """position: of the record in the file, stored in the record itself"""
+        colors = list(dict.fromkeys(self.farben))
         n = len(colors) if len(colors) <= 14 else -1
         colors = (colors + [0] * 14)[:14]
         name = " ".join(self.name.split())[:63].encode("utf-16-le")[:126]
         head = struct.pack("<iiBBBBBBBBiIBBh14h", 796 + len(self.daten), self.nummer, self.art, self.flags,
-                           0, self.status, 0, 0, 0, 0, self.extent, 0, 0, 0, n, *colors)
+                           0, self.status, 0, 0, 0, 0, self.extent, position, 0, 0, n, *colors)
         return head + name.ljust(128, b"\0") + self.icon + bytes(128) + self.daten
 
 
@@ -268,9 +272,9 @@ class _SymbolSet:
         data = b"".join(e.bytes() for e in elements)
         reach = max((e.reichweite() for e in elements), default=0)
         return Symbol(number, name, POINT, struct.pack("<Hh", len(data) // 8, 0) + data,
-                      extent=_size(reach) or 100, farben=[e.farbe for e in elements],
+                      extent=reach, farben=[e.farbe for e in elements],
                       flags=ROTATABLE if p.get("rotatable") == "true" else 0,
-                      icon=self._icon([(e, 0, 0) for e in elements], 2.3 * max(reach, 300)))
+                      icon=self._icon([(e, 0, 0) for e in elements], 23 * max(reach, 30)))
 
     def _text(self, number: int, name: str, s) -> Symbol:
         t = s.find(_q("text_symbol"))
@@ -292,7 +296,8 @@ class _SymbolSet:
                 + struct.pack("<hhhHhh", fr[2], fr[3], 0, 0, 0, 0))
         letter = [Element(1, color, [(-700, 900, 0), (0, -900, 0), (700, 900, 0)], breite=260),
                   Element(1, color, [(-430, 250, 0), (430, 250, 0)], breite=220)]
-        return Symbol(number, name, TEXT, data, farben=[color] + ([fr_color] if fr[0] else []),
+        extent = math.floor(int(font.get("size")) / 80 + 0.5) + 2 * fr[3]
+        return Symbol(number, name, TEXT, data, extent=extent, farben=[color] + ([fr_color] if fr[0] else []),
                       flags=ROTATABLE if t.get("rotatable") == "true" else 0,
                       icon=self._icon([(e, 0, 0) for e in letter], 2600))
 
@@ -329,11 +334,11 @@ class _SymbolSet:
             for j in range(-3, 4):
                 shift = w // 2 if st_mode == 2 and i % 2 else 0
                 drawing += [(e, j * w + shift, i * h) for e in elements]
-        extent = 0
+        extent = max((e.reichweite() for e in elements), default=0)
         if border is not None:
             symbol, line = border
             colors += symbol.farben
-            extent = symbol.extent
+            extent = max(extent, symbol.extent)
             r = window / 2
             drawing.append((Element(1, symbol.farben[0], [(-r, -r, 0), (r, -r, 0), (r, r, 0), (-r, r, 0), (-r, -r, 0)],
                                     breite=max(2 * int(line.get("line_width")), window // 8)), 0, 0))
@@ -389,7 +394,7 @@ class _SymbolSet:
         elif mid:
             main, end = _size(value("segment_length")), _size(value("end_length"))
 
-        reach = [width / 2] + [e.reichweite() for es in point.values() for e in es]
+        reach = [_size(width) // 2] + [e.reichweite() for es in point.values() for e in es]
         colors = [] if color is None else [color]
         colors += [e.farbe for es in point.values() for e in es]
 
@@ -411,7 +416,7 @@ class _SymbolSet:
                 db[0] = 4 if fill is not None and left.get("dashed") != "true" else 3
             db[3:8] = [int(left.get("color")), int(right.get("color")), _size(middle), _size(lw), _size(rw)]
             colors += [int(left.get("color")), int(right.get("color"))]
-            reach.append(middle / 2 + max(lw, rw))
+            reach.append(db[5] // 2 + max(db[6], db[7]))
             if fill is not None:
                 db[1:3] = [1, fill]
                 colors.append(fill)
@@ -424,7 +429,7 @@ class _SymbolSet:
             fr = [int(f.get("color")), _size(int(f.get("line_width"))),
                   1 if f.get("cap_style") == ROUND else 4 if f.get("join_style") == MITER else 0]
             colors.append(fr[0])
-            reach.append(int(f.get("line_width")) / 2)
+            reach.append(fr[1] // 2)
 
         blocks = [b"".join(e.bytes() for e in point[k]) for k in ("mid_symbol", "dash_symbol", "start_symbol", "end_symbol")]
         sizes = [len(b) // 8 for b in blocks]
@@ -438,11 +443,10 @@ class _SymbolSet:
                            0, 0, 0, 0,                                  # tapering lines
                            *fr, sizes[0], 0, *sizes[1:],
                            (4 if sizes[1] else 0) | (2 if sizes[2] else 0) | (1 if sizes[3] else 0), 0)
-        extent = _size(max(reach))
-        return Symbol(number, name, LINE, head + b"".join(blocks), extent=extent, farben=colors,
+        return Symbol(number, name, LINE, head + b"".join(blocks), extent=max(reach), farben=colors,
                       dash_flag=8 if dashed and not point["dash_symbol"] else 1,
                       icon=self._icon(self._line_icon(color, width, dash if dashed else 0, brk, point, db, fr),
-                                      max(3000, 2.4 * max(reach), 1.4 * (dash + brk) if dashed else 0)))
+                                      max(3000, 24 * max(reach), 1.4 * (dash + brk) if dashed else 0)))
 
     @staticmethod
     def _line_icon(color, width, dash, brk, point, db, fr) -> list[tuple[Element, int, int]]:
@@ -625,15 +629,21 @@ class _File:
         self.strings.append(struct.pack("<4i", self._append(blob), len(blob), art, 0))
 
     def add_symbol(self, s: Symbol) -> None:
-        self.symbols.append(struct.pack("<i", self._append(s.bytes())))
+        position = self._append(b"")
+        self.data += s.bytes(position)
+        self.symbols.append(struct.pack("<i", position))
 
     def add_object(self, s: Symbol, coords: list[Punkt], angle: int, k: float) -> None:
         poly, points = _poly(coords, s.dash_flag, k)
         blob = (struct.pack("<iBBhihhiidIdIHHHBB", s.nummer, s.art, 0, angle, 0, 0, 0, 0, 0, 0.0, 0, 0.0,
                             len(points), 0, 0, 0, 0, 0) + poly)
         xs, ys = [p[0] for p in points], [p[1] for p in points]
-        box = (min(xs) - s.extent, min(ys) - s.extent, max(xs) + s.extent, max(ys) + s.extent)
-        color = s.farben[0] if s.farben else 0
+        # Box and colour as OCAD sets them when it repairs a map: areas with a border line count
+        # without the border, every other symbol of several colours has colour -1
+        rand = s.art == AREA and struct.unpack_from("<i", s.daten)[0] != 0
+        extent = 0 if rand else s.extent
+        box = (min(xs) - extent, min(ys) - extent, max(xs) + extent, max(ys) + extent)
+        color = 0 if not s.farben else s.farben[0] if rand or len(set(s.farben)) == 1 else -1
         self.objects.append(struct.pack("<7i4B3hBB", *(v * 256 for v in box), self._append(blob), len(blob),
                                         s.nummer, s.art, 0, 1, 0, color, 0, 0, 0, 0))
 
@@ -665,8 +675,12 @@ def _georef_string(g) -> str:
             f"\ta{g.grivation:.8f}\td500.000000\ti{OCAD_GRID[g.epsg]}\tb0.00\tc0.00")
 
 
-def _template_string(path: Path, visible: bool, g) -> str:
-    """Background map with explicit position: OCAD does not have to read the world file."""
+def _template_string(path: Path, folder: Path, visible: bool, g) -> str:
+    """Background map with explicit position: OCAD does not have to read the world file.
+    OCAD finds an image below the folder of the map only by field c (tested in OCAD 2020):
+    relative folder with a backslash at the end; a folder in the name itself is not found."""
+    subfolder = "".join(f"{part}\\" for part in path.parent.relative_to(folder).parts)
+    where = f"\tc{subfolder}" if subfolder else ""
     a, d, b, e, c, f = (float(v) for v in path.with_suffix(".jgw").read_text().split())
     with rasterio.open(path) as image:
         width, height = image.width, image.height
@@ -676,13 +690,12 @@ def _template_string(path: Path, visible: bool, g) -> str:
     w, mm = math.radians(g.grivation), 1000 / g.scale
     x = (east * math.cos(w) - north * math.sin(w)) * mm
     y = (east * math.sin(w) + north * math.cos(w)) * mm
-    return (f"{path.name}\ts{visible:d}\tr1\tu{a * mm:.10f}\tv{-e * mm:.10f}\tx{x:.6f}\ty{y:.6f}"
+    return (f"{path.name}\ts{visible:d}\tr1{where}\tu{a * mm:.10f}\tv{-e * mm:.10f}\tx{x:.6f}\ty{y:.6f}"
             f"\ta{g.grivation:.8f}\tb{g.grivation:.8f}\td0")
 
 
 def save_ocd(doc: OmapDocument, path: Path) -> None:
-    """Write the map as OCAD 12 file. The images must lie next to the .ocd file: OCAD stores
-    absolute paths, but finds a file without path in the folder of the map."""
+    """Write the map as OCAD 12 file. The images must lie in the folder of the map or below it."""
     g = doc.georef
     # OCAD's scale refers to the grid, OOM's to the ground: tiny correction of all positions,
     # so that the coordinates are exact
@@ -697,7 +710,7 @@ def save_ocd(doc: OmapDocument, path: Path) -> None:
         file.add_string(9, _color_string(c))
     images = doc.templates.findall(_q("template"))
     for t, visible in reversed(list(zip(images, doc.template_visible))):        # topmost first
-        file.add_string(8, _template_string(Path(t.get("path")), visible, g))
+        file.add_string(8, _template_string(Path(t.get("path")), path.parent.resolve(), visible, g))
 
     symbol_set = _SymbolSet(doc)
     for s in sorted(symbol_set.symbols, key=lambda s: s.nummer):
