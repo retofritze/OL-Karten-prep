@@ -653,9 +653,9 @@ seine Daten erstellen.
 | 2026-12-08 | Server-Monitoring |
 | 2026-12-19 | Eigene OSM- und FMZK-Kacheln, Vorabprüfung, Karten ohne einzelne Quellen |
 | 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
+| 2026-12-27 | Auswahl zwischen OpenOrienteering Mapper und OCAD |
 
 **Als Nächstes offen:**
-- Feedback Punkt 4: Ausgabe für OCAD ist programmiert und in OCAD geprüft (2026-12-27), aber noch nicht online.
 - Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
   Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
@@ -699,13 +699,12 @@ Vier Punkte, die ersten drei sind umgesetzt:
    (`fmzk.OSM_ERSETZT`). Offene Fragen zur Zuordnung siehe oben.
 3. ✅ **Kataster (BEV) außerhalb Wiens** (2026-12-25), siehe eigener Abschnitt unten. Der Kataster
    enthält Benützungsarten (Gebäude, Wald, Acker …), keine Flächenwidmungen; diese sind Daten der Länder.
-4. **Auswahl zwischen OOM und OCAD** (programmiert 2026-12-26, in OCAD geprüft 2026-12-27). Auf der Website wählt
+4. ✅ **Auswahl zwischen OOM und OCAD** (programmiert 2026-12-26, in OCAD geprüft und online seit 2026-12-27). Auf der Website wählt
    man das Kartenprogramm, nur diese Datei wird erzeugt (Entscheidung der*des Benutzer*in: weniger
    Rechenzeit). Ein eigener Schreiber übersetzt die fertige Karte mit den OOM-Symbolen in OCAD 12
    (`ausgabe/ocd.py`, Feld `dateiformat`). Einzelheiten und Prüfung: [ocd-format.md](ocd-format.md).
    IOF XML wird nicht angeboten.
    - Geprüft in OCAD 2020 (Testversion): vier Karten, 0 Objekte zu reparieren.
-   - Offen: online stellen.
 
 #### Untersuchung zu Punkt 4: OCD und IOF XML (2026-12-26, vor der Umsetzung)
 

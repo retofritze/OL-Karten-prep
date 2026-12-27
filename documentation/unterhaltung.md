@@ -2161,3 +2161,16 @@ Die OCAD-Karten funktionieren, und die Bilder liegen jetzt im Ordner `daten/`. N
 - **Bilder (8):** behoben. OCAD findet sie im Unterordner nur mit einem eigenen Ordnerfeld, das wurde in OCAD ausprobiert.
 - **Zusätzlich:** Der Schreiber berechnet Größen und Farben der Symbole jetzt wie OCAD selbst.
 - **Geprüft:** 194 schnelle Tests bestanden; neue Testkarten in `output/ocad_test_2/`.
+
+## 76 · 2026-12-27 · Auswahl zwischen OOM und OCAD online
+
+### Prompt
+
+> Ja, stelle Online und lade auf GitHub hoch.
+
+### Ergebnis
+
+Die Auswahl zwischen OpenOrienteering Mapper und OCAD ist online, und alle Commits sind auf GitHub.
+
+- **Vor dem Hochladen:** Der Referenzkarten-Test mit Internet ist bestanden.
+- **Kontrolle online:** Eine kleine Sprintkarte für OCAD wurde über die Online-Version bestellt. Das ZIP enthält die `.ocd`-Datei und alle Bilder in `daten/`.
