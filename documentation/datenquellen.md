@@ -167,6 +167,45 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
 ---
 
+## Mögliche Ersatzquellen für Orthofoto und Geländemodell (Recherche 2026-12-28, noch nichts eingebaut)
+
+„Getestet“ heißt: ein kleiner Ausschnitt wurde geladen. Lizenz überall CC BY 4.0, wo nichts anderes steht.
+
+**Orthofoto**
+
+| Quelle | Gebiet | Auflösung | Zugang | Bewertung |
+|---|---|---|---|---|
+| **BEV DOP (RGB)** | ganz Österreich (32 Operate, Flugjahre 2022–2025) | 20 cm | Cloud Optimized GeoTIFF, Teil-Download wie beim DGM: `https://data.bev.gv.at/download/DOP/<Stichtag>/<Operat>_Mosaik_RGB.tif`; 500 × 500 m in 6–7 s (getestet) | **beste Wahl**: anderer Server als basemap.at |
+| Land Tirol | Tirol | 20 cm | WMS `…/Service_Public/orthofoto`, Ebene `Image_Aktuell_RGB` (getestet) | zweiter Ersatz |
+| Land Vorarlberg | Vorarlberg | 10 cm (2025) | WMS `i_luftbilder_r_wms.map`, Ebene `ef2025_10cm` (getestet) | zweiter Ersatz, Lizenz noch prüfen |
+| Land Kärnten | Kärnten | 2022–2024 | WMTS; Beschreibung lesbar, Kachel-Abruf nicht gelungen | nicht nötig |
+| BEV WMS | ganz Österreich | – | nur mit Registrierung per E-Mail | nicht nötig |
+| Land Salzburg, Stadt Linz | Salzburg, Linz | – | Download-Seite bzw. Dateien | zu aufwendig |
+
+- Stichtage der BEV-Operate: 14 liegen unter `20260415`, 7 unter `20250415`, 10 unter `20240625`; 2022260 (Zeltweg)
+  wurde unter keinem der fünf probierten Stichtage gefunden. Die Umrisse der Operate stehen in
+  `DOP/20260415/Aktualitaet_Orthophoto_Operate_Farbe_und_Infrarot_2022-2025.zip`. Alle Operate zusammen: rund 460 GB.
+- Nachteil: gleicher Server wie das Geländemodell (`data.bev.gv.at`). Fällt er aus, fehlt der Ersatz, das
+  gewohnte Orthofoto kommt dann aber weiter von Wien bzw. basemap.at.
+
+**Geländemodell**
+
+| Quelle | Gebiet | Raster | Zugang | Bewertung |
+|---|---|---|---|---|
+| Land Steiermark | Steiermark | 1 m | WCS `OGD/ALSGelaendeinformation_1m_UTM33N`, Ebene `Gelaendehoehe_Gesamtmodell` (getestet) | gleichwertig |
+| Land Tirol | Tirol | 5 m | WCS `Service_Public/terrain`, `Coverage1` (getestet) | Höhenlinien gröber |
+| Land Oberösterreich | Oberösterreich | 0,5 m | ZIP je Gemeinde (Adresse geprüft) | gut, aber je Gemeinde laden |
+| Land Salzburg | Salzburg | 1 m bzw. 5 m | 1 m über Download-Seite, 5 m als ZIP (0,9 GB) | Lizenz noch prüfen |
+| Land Kärnten | Kärnten | 5 m | ZIP (0,9 GB) | eigene Kopie möglich |
+| Land Burgenland | Burgenland | 5 m | Download-Seite | nicht geprüft |
+| Geoland.at | ganz Österreich | 10 m | ein ZIP (1,9 GB) | **einfachste Notlösung**: grobe Höhenlinien und Schummerung, für Sprint zu ungenau |
+| Eigene Kopie des BEV-DGM | ganz Österreich | 1 m, oder auf 2–5 m verkleinert | eigener Cloud-Speicher | genaueste Lösung, laufende Kosten noch zu berechnen |
+
+Niederösterreich bietet nur 10 m, Vorarlberg und Wien wurden für das Geländemodell nicht gefunden bzw. nicht
+untersucht. In Wien gibt es die fertigen Höhenlinien der Stadt.
+
+---
+
 ## Kataster (BEV), Stand 2026-12-25
 
 - **Vektorkacheln:** `https://kataster.bev.gv.at/tiles/kataster/{z}/{x}/{y}.pbf` (Mapbox Vector
@@ -256,6 +295,9 @@ bekommt einfach den Streifen ihrer Mitte. Der kleine Zusatzfehler dabei ist laut
   2. `https://overpass-api.de/api/interpreter`: Hauptserver (am 2026-11-29 zuerst 502, eine
      Stunde später lieferte er wieder).
   3. `https://overpass.kumi.systems/api/interpreter`: bekannter freier Server (am 2026-11-29 keine Antwort).
+  - private.coffee und kumi.systems haben die Adresse des Monitorings am 2026-12-27 gesperrt (zu viele
+    abgebrochene Anfragen, dann weitere Anfragen während der Sperre). Das Monitoring fragt sie seit 2026-12-28
+    nicht mehr ab; als Ersatz im Kartenprogramm stehen sie weiter in der Liste.
   - Nicht verwendet: `maps.mail.ru` antwortete zwar, lieferte aber für das Stadion keine Gebäude
     (offenbar unvollständige Daten).
   - Je Server höchstens 60 s, der letzte bekommt die restliche Zeit, alle zusammen höchstens

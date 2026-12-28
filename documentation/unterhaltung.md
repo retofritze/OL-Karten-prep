@@ -2191,3 +2191,19 @@ Die roten Quellen verhindern derzeit keine Karte. Ohne Plan B sind das Orthofoto
 - **Kataster:** Ersatz ist OpenStreetMap, die Karte wird ungenauer.
 - **Schwachstellen der eigenen Kopien:** Die OSM-Kacheln werden nach 70 Tagen gelöscht, auch wenn der Monatsjob ausfällt. Darüber wird niemand benachrichtigt. Die Adresse der jährlichen Mehrzweckkarte muss von Hand eingetragen werden.
 - **Vorschlag:** Abfrage der gesperrten Overpass-Server beenden, Löschregel und Benachrichtigung verbessern, Ersatz für Orthofoto und Geländemodell suchen.
+
+## 78 · 2026-12-28 · Overpass-Abfragen beendet, Ersatzquellen gesucht
+
+### Prompt
+
+> Ja, mach punkt 1 sofort,
+> 2: Wohin Würdest du die E-Mail schicken?
+> 3: erkundige dich erst und mach eine Liste möglicher Quellen.
+
+### Ergebnis
+
+- **Punkt 1:** Das Monitoring fragt private.coffee und kumi.systems nicht mehr ab, die Version ist online.
+- **Punkt 2:** Vorschlag: an die Adresse des Google-Kontos, dem das Cloud-Projekt gehört, über Google Cloud Monitoring. Die Adresse steht nur in den Cloud-Einstellungen, nicht im öffentlichen Repository. Noch nicht eingerichtet.
+- **Punkt 3, Orthofoto:** Bester Ersatz ist das Orthofoto des BEV: 20 cm, ganz Österreich, anderer Server als basemap.at, Teil-Download getestet.
+- **Punkt 3, Geländemodell:** Kein gleichwertiger Ersatz für ganz Österreich. Steiermark (1 m), Oberösterreich (0,5 m) und Tirol (5 m) haben eigene Daten; österreichweit gibt es ein 10-m-Modell als Notlösung oder eine eigene Kopie.
+- **Liste:** in `datenquellen.md`. Eingebaut ist noch nichts.
