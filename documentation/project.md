@@ -427,7 +427,7 @@ web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
   projektuebersicht.html          Projektseite (Infografik, Links, Checkliste; bis 2026-11-26
                                   unter documentation/; nicht auf claude.ai veröffentlichen)
-  verfuegbarkeit.html             Server-Monitoring (bis 6. Jänner 2027)
+  verfuegbarkeit.html             Server-Monitoring (seit 2026-12-28 pausiert)
   vendor/leaflet/   Leaflet 1.9.4 (BSD-2-Clause), selbst ausgeliefert
   fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
   bilder/           Titelbild hoehenlinien.svg: eigene Höhenlinien aus dem BEV-Geländemodell (CC BY 4.0)
@@ -441,7 +441,8 @@ src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17)
   ressourcen.py     OOM-Symbolsätze und .crt-Tabellen (Ort, Maßstäbe), von allen Schichten genutzt
   oom_symbolsaetze/ mitgelieferte Kopien aus OOM 0.9.6 (GPL-3.0): Symbolsätze je Maßstab, OSM-*.crt;
                     ISOM und ISSprOM auf IOF-Revision 6 gebracht (LIESMICH.md)
-  quellen/          Daten beschaffen: orthofoto.py (Kacheldienste), gelaende.py (BEV-DGM),
+  quellen/          Daten beschaffen: orthofoto.py (Kacheldienste), orthofoto_bev.py (Ersatz: BEV-Dateien,
+                    Liste in orthofoto_bev.json.gz), gelaende.py (BEV-DGM),
                     wien.py (WFS: Höhenlinien; Stadtgrenze als Datei stadtgrenze_wien.json.gz),
                     wien_fmzk.py (Flächen-Mehrzweckkarte), kataster.py (Vektorkacheln des BEV),
                     osm.py (Overpass / OSM-API), osm_kacheln.py (eigene OSM-Kacheln),
@@ -452,7 +453,8 @@ src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17)
                     fmzk.py und kataster.py (Nutzungsart → OL-Symbole), flaechen.py (Flächen zeichnen)
   ausgabe/          omap.py (.omap schreiben), ocd.py (daraus .ocd für OCAD 12), bilder.py (JPG + .jgw),
                     kartenordner.py (Text für QUELLEN.txt, ZIP)
-  aufbereitung/     osm_kacheln.py, fmzk_kacheln.py: eigene Kacheln bauen (monatlich in der Cloud)
+  aufbereitung/     osm_kacheln.py, fmzk_kacheln.py: eigene Kacheln bauen (monatlich in der Cloud);
+                    versionen.py: alte Daten erst löschen, wenn die neuen vollständig sind
   erreichbarkeit.py Vorabprüfung der Server vor jedem Auftrag
   auftrag.py        Auftrag (Einstellungen + Prüfung) und ausfuehren() mit Fortschritt
                     Abhängigkeiten nur auftrag → verarbeitung/ausgabe → quellen;
@@ -462,11 +464,13 @@ api/                HTTP-API (FastAPI): main.py (Adressen, Datenmodelle = OpenAP
                     Firestore, Cloud Run Jobs, Cloud Storage), job.py (Einstieg des Cloud Run Jobs),
                     aufbereitung.py (monatlicher Job), monitoring.py; nutzt olprep.auftrag
 deploy/             einstellungen.ps1, einrichten.ps1 (einmalig), hochladen.ps1 (je Version),
-                    daten.ps1 (einmalig: Bucket und Zeitplan der eigenen Kacheln), monitoring.ps1
+                    daten.ps1 (einmalig: Bucket und Zeitplan der eigenen Kacheln), monitoring.ps1 (einrichten, -Pause,
+                    -Fortsetzen), fehlermail.ps1 (E-Mail bei Fehlern)
 Dockerfile, requirements-cloud.txt, .gcloudignore   Container für Cloud Run (feste Versionen)
 firebase.json, .firebaserc, firestore.rules          Firebase Hosting und Firestore-Regeln
 scripts/            make_map.py (Kommandozeilenprogramm), make_testfile.py (Formattest),
-                    symbole_vergleichen.py, symbolsaetze_rev6.py, symbolmuster.py (Symbolsätze)
+                    symbole_vergleichen.py, symbolsaetze_rev6.py, symbolmuster.py (Symbolsätze),
+                    make_orthofoto_index.py (Liste der BEV-Orthofotos)
 tests/              pytest-Tests; referenz/stadion.json = Zusammenfassung der Referenzkarte,
                     referenz/stadion_osm.json.gz = gespeicherter OSM-Download dafür,
                     daten/ = gespeicherte Kataster-Kacheln
@@ -566,7 +570,8 @@ gcloud auth login
     eigenen OSM- und FMZK-Kacheln (Zeitplan `olprep-aufbereitung-monatlich`).
   - *Cloud Storage*, beide privat: `ol-karten-prep-ergebnisse` (ZIPs, nach 1 Tag gelöscht) und
     `ol-karten-prep-daten` (eigene Kacheln).
-  - *Cloud Scheduler* `olprep-monitoring`: Server-Monitoring alle 15 Minuten, bis 6. Jänner 2027.
+  - *Cloud Scheduler* `olprep-monitoring`: Server-Monitoring alle 15 Minuten, seit 2026-12-28 pausiert.
+  - *Cloud Monitoring*: schickt eine E-Mail, wenn `olprep-aufbereitung` fehlschlägt (Abschnitt „Fehler-E-Mail“).
   - *Firestore* (Native, `europe-west1`): nur der Server greift zu, Zugriff aus dem Browser
     ist per Regeln gesperrt (`firestore.rules`).
   - Dienstkonto `olprep-runner` für Service und Job, mit nur den nötigen Rechten
@@ -576,7 +581,7 @@ gcloud auth login
   `/tmp`, Fehlermeldungen ohne interne Details. Container mit fest eingestellten Versionen
   (`requirements-cloud.txt`), OOM-Symbolsätze aus `src/olprep/oom_symbolsaetze/`.
 - **Einmal eingerichtet** mit `deploy\einrichten.ps1` (Dienste, Firestore, Bucket, Image-Ablage,
-  Dienstkonto), `deploy\daten.ps1` (eigene Kacheln) und `deploy\monitoring.ps1`. **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
+  Dienstkonto), `deploy\daten.ps1` (eigene Kacheln), `deploy\monitoring.ps1` und `deploy\fehlermail.ps1`. **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
   Commit-Kennung):
 
   ```powershell
@@ -654,13 +659,12 @@ seine Daten erstellen.
 | 2026-12-19 | Eigene OSM- und FMZK-Kacheln, Vorabprüfung, Karten ohne einzelne Quellen |
 | 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
 | 2026-12-27 | Auswahl zwischen OpenOrienteering Mapper und OCAD |
+| 2026-12-28 | BEV-Orthofoto als Ersatz, Schutz der Datenkopien, Fehler-E-Mail, Monitoring pausiert |
 
 **Als Nächstes offen:**
-- **Stabilität der Quellen** (durchgesehen 2026-12-28): Orthofoto und BEV-Geländemodell haben keinen
-  Ersatz (nur „Karte ohne diese Daten“); Wiener Orthofoto und basemap.at liegen auf demselben Server.
-  Mögliche Ersatzquellen: [datenquellen.md](datenquellen.md), Vorschlag BEV-Orthofoto (20 cm, ganz Österreich).
-  Zwei Overpass-Server hatten das Monitoring gesperrt, es fragt sie seit 2026-12-28 nicht mehr ab. Offen: Die OSM-Kacheln werden nach 70 Tagen gelöscht, auch wenn der
-  Monatsjob ausfällt, und niemand wird über einen Ausfall des Jobs benachrichtigt.
+- **Stabilität der Quellen** (durchgesehen 2026-12-28): Ohne Ersatz ist nur noch das BEV-Geländemodell
+  (dann „Karte ohne diese Daten“). Mögliche Ersatzquellen: [datenquellen.md](datenquellen.md).
+- Die Adresse der jährlichen Mehrzweckkarte (`quellen/wien_fmzk.URL`) muss von Hand eingetragen werden.
 - Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
   Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
@@ -670,7 +674,6 @@ seine Daten erstellen.
   und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später. Eine IP-Adresse ist nach
   DSGVO ein personenbezogenes Datum. Vorher festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage,
   danach löschen oder IP kürzen) und ein Hinweis auf der Website (Datenschutzerklärung).
-- Nach dem 6. Jänner 2027: Zeitplan des Monitorings löschen (`deploy\monitoring.ps1 -Loeschen`).
 
 **Testkarten** in `output/` (nur lokal): `stadion`, `stadion_2m`, `waidhofen_ybbs`,
 `innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und
@@ -730,25 +733,36 @@ Vier Punkte, die ersten drei sind umgesetzt:
 - Beispieldateien in `ocd_und_iof-xml_Dateiausgabe/` (nicht im Repository: fremde Karte, Ergebnislisten
   mit Namen).
 
-### Server-Monitoring (2026-12-08 bis 2027-01-06)
+### Server-Monitoring (seit 2026-12-08, pausiert seit 2026-12-28)
+
+**Pausiert** auf Wunsch der*des Benutzer*in (letzte Prüfung 2026-12-28, 08:00). Die Messwerte bleiben
+gespeichert und sichtbar, das Programm bleibt in Betrieb. Wieder einschalten, ohne etwas neu einzurichten:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Fortsetzen   # wieder prüfen
+powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Pause        # wieder pausieren
+```
+
+Die Seite erkennt die Pause selbst (letzte Prüfung älter als 35 Minuten) und zeigt groß und rot „Pausiert“;
+Zeitachse und „letzte 24 h“ enden dann mit der letzten Prüfung. Das frühere Enddatum ist aus dem Code entfernt.
 
 **Online seit 2026-12-08, 14:09 Wiener Zeit** (Version `42832d7`, Zeitplan `olprep-monitoring`
 eingerichtet; Aufrufe ohne gültiges Token werden mit 403 abgelehnt, geprüft).
 
 Zweck: feststellen, wie verlässlich die fremden Server sind, und danach entscheiden, welche Daten als
-eigene Kopie in die Cloud kommen (entschieden am 2026-12-19, siehe nächster Abschnitt). Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, bis 6. Jänner
-2027, Seite öffentlich, aber von der Startseite nur über zwei Klicks erreichbar (Website →
+eigene Kopie in die Cloud kommen (entschieden am 2026-12-19, siehe nächster Abschnitt). Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, ursprünglich bis
+6. Jänner 2027, Seite öffentlich, aber von der Startseite nur über zwei Klicks erreichbar (Website →
 Projektübersicht → Link bei GitHub und API).
 
 - `api/monitoring.py`: 15 Dienste (Orthofoto Wien, Höhenlinien und Stadtgrenze Wien,
-  FMZK als WFS und als Download, basemap.at, BEV-DGM, BEV-Kataster, drei Overpass-Server, Geofabrik, OSM-API, eigene
+  FMZK als WFS und als Download, basemap.at, BEV-DGM, BEV-Kataster, drei Overpass-Server (private.coffee und
+  kumi.systems seit 2026-12-28 nur noch mit ihren alten Messwerten, `aktiv=False`: Sie hatten die Adresse gesperrt), Geofabrik, OSM-API, eigene
   Website und API). Jede Prüfung ist eine kleine Anfrage wie im Programm; erreichbar heißt:
   auch der **Inhalt** stimmt (die Wiener WFS-Ebenen und zwei Overpass-Server antworteten am
   2026-12-08 mit „200 OK“ und einer Fehlermeldung im Inhalt). Langsamer als 10 s = gelb.
 - Cloud Scheduler `olprep-monitoring` (`deploy/monitoring.ps1`) ruft alle 15 Minuten
   `POST /api/v1/intern/pruefen` auf. Der Endpunkt nimmt nur ein OIDC-Token des Dienstkontos mit
-  der Audienz `ol-karten-prep-monitoring` an; nach dem 6. Jänner prüft er nichts mehr. Nach Ende:
-  `deploy\monitoring.ps1 -Loeschen`.
+  der Audienz `ol-karten-prep-monitoring` an.
 - Speicherung: Firestore-Sammlung `monitoring`, ein Dokument pro UTC-Tag mit allen Messungen.
   `GET /api/v1/verfuegbarkeit` fasst pro Stunde zusammen (höchstens alle 5 Minuten neu
   gerechnet, Firebase-CDN hält die Antwort 5 Minuten).
@@ -776,8 +790,15 @@ keine Datenbankserver betreiben, eine virtuelle Maschine kostet ab etwa 15 € i
 - FMZK: `aufbereitung/fmzk_kacheln.py` (nur wenn sich die Datei der Stadt geändert hat) und
   `quellen/wien_fmzk.py` (GeoPackage lokal, sonst Kacheln).
 - Job `olprep-aufbereitung` (`api/aufbereitung.py`, 8 GiB, bis 3 h), Zeitplan
-  `olprep-aufbereitung-monatlich` am 1. um 03:00 (`deploy/daten.ps1`). Alte OSM-Stände
-  löscht eine Regel nach 70 Tagen.
+  `olprep-aufbereitung-monatlich` am 1. um 03:00 (`deploy/daten.ps1`). Bis 2026-12-28
+  löschte eine Regel alte OSM-Stände nach 70 Tagen, auch wenn keine neuen da waren.
+- **Schutz vor dem Löschen (Vorgabe 2026-12-28, `aufbereitung/versionen.py`):** Eine neue Version kommt immer in
+  einen eigenen Ordner. Erst wenn alle Kacheln da sind und es mindestens 80 % der bisherigen Anzahl sind, wird
+  auf sie umgeschaltet; erst danach werden ältere gelöscht. Die vorherige Version bleibt immer als Reserve.
+  Schlägt etwas fehl, bleibt alles beim Alten. Gilt für OSM und Mehrzweckkarte.
+- **Fehler-E-Mail (2026-12-28, `deploy/fehlermail.ps1`):** Google Cloud Monitoring schickt eine E-Mail, wenn der Job
+  fehlschlägt oder nicht starten kann (höchstens eine pro Stunde). Die Adresse steht nur in der Cloud. Ändern:
+  `deploy\fehlermail.ps1 -Adresse …`, ausprobieren: `-Testen` (lässt den Job einmal absichtlich scheitern, ohne Daten).
 - Kosten: im kostenlosen Kontingent (ein Lauf von etwa 30–60 Minuten pro Monat), Speicher
   etwa 2 GB (wenige Cent im Monat).
 - Tests: `tests/test_kacheln.py` (kleine selbst erzeugte OSM-Datei durch die ganze Kette).

@@ -1,4 +1,5 @@
-"""Orthophoto from WMTS tile services (Stadt Wien, basemap.at) as a georeferenced image.
+"""Orthophoto from WMTS tile services (Stadt Wien, basemap.at) as a georeferenced image; if their
+server is down, from the files of the BEV (orthofoto_bev.py).
 
 Tiles (Web Mercator, EPSG:3857) are downloaded for a bounding box in the map CRS,
 cached on disk, mosaicked and reprojected into the map CRS. The result is an RGB
@@ -23,6 +24,7 @@ from rasterio.io import MemoryFile
 from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 
+from . import orthofoto_bev
 from .netz import CACHE_DIR as _CACHE_ROOT, USER_AGENT
 
 ORIGIN = 20037508.342789244          # half the extent of EPSG:3857
@@ -72,13 +74,13 @@ def tile_range(bounds_3857: tuple[float, float, float, float], z: int) -> tuple[
     return cols, rows
 
 
-def fetch_tile(src: TileSource, z: int, x: int, y: int) -> bytes:
+def fetch_tile(src: TileSource, z: int, x: int, y: int, versuche: int = 6) -> bytes:
     """Tile as JPEG bytes, from the disk cache if present. Raises TileMissing on HTTP 404."""
     cached = CACHE_DIR / src.key / str(z) / str(y) / f"{x}.jpeg"
     if cached.exists():
         return cached.read_bytes()
     url = src.url.format(z=z, x=x, y=y)
-    for attempt in range(6):
+    for attempt in range(versuche):
         try:
             response = _session.get(url, timeout=30)
             if response.status_code == 404:
@@ -87,7 +89,7 @@ def fetch_tile(src: TileSource, z: int, x: int, y: int) -> bytes:
             data = response.content
             break
         except requests.RequestException:
-            if attempt == 5:
+            if attempt == versuche - 1:
                 raise
             time.sleep(2 ** attempt)        # 1, 2, 4, 8, 16 s
     cached.parent.mkdir(parents=True, exist_ok=True)
@@ -109,7 +111,7 @@ def covers(src: TileSource, bounds_3857: tuple[float, float, float, float], z: i
               for r in (rows[0], rows[-1], rows[len(rows) // 2])}
     try:
         for c, r in probes:
-            fetch_tile(src, z, c, r)
+            fetch_tile(src, z, c, r, versuche=3)       # server down: do not wait long, BEV instead
     except TileMissing:
         return False
     return True
@@ -135,7 +137,7 @@ def mosaic(src: TileSource, bounds_3857: tuple[float, float, float, float], z: i
 class Orthofoto:
     image: np.ndarray           # uint8 RGB (3, H, W) in the map CRS
     transform: rasterio.Affine
-    source: TileSource
+    source: str                 # TileSource.key or orthofoto_bev.KEY
     resolution: float           # m per pixel
 
 
@@ -161,7 +163,8 @@ def orthofoto(epsg: int, bounds: tuple[float, float, float, float], resolution: 
               sources: tuple[TileSource, ...] = SOURCES) -> Orthofoto:
     """Orthophoto for bounds (xmin, ymin, xmax, ymax in EPSG:<epsg>) in the map CRS.
 
-    Uses the first source that covers the whole area. resolution: wanted m per pixel
+    Uses the first source that covers the whole area; if a server does not answer or no tile
+    source covers the area, the BEV files (raises QuelleNichtErreichbar if they fail too). resolution: wanted m per pixel
     (None: finest available; capped at MAX_RESOLUTION_M). Tiles are loaded at the coarsest
     zoom that is at least about as fine, then reduced by averaging ("average" resampling):
     every new pixel is the mean of the pixels it covers, so thin features (paths, fences,
@@ -174,24 +177,48 @@ def orthofoto(epsg: int, bounds: tuple[float, float, float, float], resolution: 
     lat = pyproj.Transformer.from_crs(epsg, 4326, always_xy=True).transform(
         (bounds[0] + bounds[2]) / 2, (bounds[1] + bounds[3]) / 2)[1]
 
+    stoerung: requests.RequestException | None = None
     for src in sources:
-        first = start_zoom(src.max_zoom, lat, resolution)
-        for z in range(first, first - 2, -1):
-            if not covers(src, b3857, z):
+        try:
+            foto = _aus_kacheln(src, epsg, bounds, b3857, lat, resolution)
+        except requests.RequestException as err:
+            print(f"  {src.key}: Server antwortet nicht ({type(err).__name__})")
+            stoerung = err
+            if isinstance(err, requests.HTTPError):
                 continue
-            try:
-                image, transform = mosaic(src, b3857, z)
-            except TileMissing as e:
-                print(f"  {src.key}: Zoom {z} unvollständig ({e})")
-                continue
-            tile_res = round(ground_resolution(z, lat), 2)          # rounded to cm
-            if resolution is not None and tile_res < resolution / ZOOM_TOLERANCE:
-                res, method = resolution, Resampling.average        # reduce
-            else:
-                res, method = tile_res, Resampling.bilinear         # keep the tile resolution
-            out, out_transform = _reproject(image, transform, epsg, bounds, res, method)
-            return Orthofoto(out, out_transform, src, res)
+            break                               # both tile sources are on the same server
+        if foto:
+            return foto
+
+    bev = orthofoto_bev.bev_orthofoto(epsg, bounds, resolution)
+    if bev:
+        return Orthofoto(bev[0], bev[1], orthofoto_bev.KEY, bev[2])
+    if stoerung:
+        raise stoerung
     raise RuntimeError("Keine Orthofoto-Quelle deckt den Bereich ab.")
+
+
+def _aus_kacheln(src: TileSource, epsg: int, bounds: tuple[float, float, float, float],
+                 b3857: tuple[float, float, float, float], lat: float,
+                 resolution: float | None) -> Orthofoto | None:
+    """Image from one tile source, None if it does not cover the area."""
+    first = start_zoom(src.max_zoom, lat, resolution)
+    for z in range(first, first - 2, -1):
+        if not covers(src, b3857, z):
+            continue
+        try:
+            image, transform = mosaic(src, b3857, z)
+        except TileMissing as e:
+            print(f"  {src.key}: Zoom {z} unvollständig ({e})")
+            continue
+        tile_res = round(ground_resolution(z, lat), 2)          # rounded to cm
+        if resolution is not None and tile_res < resolution / ZOOM_TOLERANCE:
+            res, method = resolution, Resampling.average        # reduce
+        else:
+            res, method = tile_res, Resampling.bilinear         # keep the tile resolution
+        out, out_transform = _reproject(image, transform, epsg, bounds, res, method)
+        return Orthofoto(out, out_transform, src.key, res)
+    return None
 
 
 def _reproject(image: np.ndarray, transform: rasterio.Affine, epsg: int,

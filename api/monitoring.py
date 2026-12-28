@@ -1,4 +1,4 @@
-"""Availability monitoring of all servers the program uses (2026-12-08 until 2027-01-06).
+"""Availability monitoring of all servers the program uses (since 2026-12-08, paused since 2026-12-28).
 
 Purpose: decide how the Vienna FMZK and other data get into the cloud (project.md, point 2).
 Cloud Scheduler calls POST /api/v1/intern/pruefen every 15 minutes (deploy/monitoring.ps1);
@@ -7,6 +7,9 @@ is checked by content: several servers answer "200 OK" with an error inside (Vie
 XML exception; Overpass: HTML page "runtime error"). Results are stored per UTC day
 (Firestore collection "monitoring" in the cloud, JSON files locally); GET
 /api/v1/verfuegbarkeit returns hourly summaries for web/verfuegbarkeit.html.
+
+Pause and resume (deploy/monitoring.ps1 -Pause / -Fortsetzen) only stop and start the
+schedule; the page recognises a pause by the age of the last check.
 """
 
 from __future__ import annotations
@@ -27,8 +30,8 @@ from olprep.quellen import kataster
 from olprep.quellen.netz import USER_AGENT
 
 BEGINN = datetime(2026, 12, 8, tzinfo=timezone.utc)
-ENDE = datetime(2027, 1, 7, tzinfo=timezone.utc)        # last checks on 6 January (Vienna time)
 INTERVALL_MIN = 15
+PAUSE_AB = timedelta(minutes=35)          # two checks missing: the monitoring is paused
 LANGSAM_S = 10.0          # answers slower than this count as "slow" (yellow)
 TIMEOUT_S = 30.0
 AUDIENZ = "ol-karten-prep-monitoring"     # audience of the Cloud Scheduler OIDC token
@@ -129,7 +132,11 @@ class Dienst:
     daten: dict | None = None
     kopf: dict | None = None
     hinweis: str = ""
+    aktiv: bool = True        # False: not asked any more, earlier results stay on the page
 
+
+NICHT_MEHR_GEPRUEFT = ("Seit 28.12.2026 nicht mehr geprüft: Der Server hat die Adresse des Monitorings gesperrt. "
+                       "Rot heißt hier daher meist „gesperrt“, nicht „ausgefallen“.")
 
 DIENSTE: list[Dienst] = [
     Dienst("wien_orthofoto", "Orthofoto Wien (Kachel)", "Stadt Wien",
@@ -158,11 +165,17 @@ DIENSTE: list[Dienst] = [
     Dienst("bev_kataster", "BEV Kataster (Kachel)", "Österreich",
            kataster.URL.format(z=kataster.ZOOM, x=35456, y=22791), _kataster,
            hinweis="Geprüft seit dem Einbau des Katasters (Dezember 2026)."),
-    # private.coffee and kumi.systems are not asked since 2026-12-28: they blocked our address and
-    # every further request prolongs the block
+    # private.coffee and kumi.systems blocked our address, and every further request prolongs the
+    # block: aktiv must stay False
+    Dienst("overpass_coffee", "Overpass private.coffee", "OpenStreetMap",
+           "https://overpass.private.coffee/api/interpreter", _overpass, methode="POST",
+           daten={"data": OVERPASS_ABFRAGE}, aktiv=False, hinweis=NICHT_MEHR_GEPRUEFT),
     Dienst("overpass_de", "Overpass overpass-api.de", "OpenStreetMap",
            "https://overpass-api.de/api/interpreter", _overpass, methode="POST",
            daten={"data": OVERPASS_ABFRAGE}, hinweis="Winzige echte Abfrage (ein Punkt)."),
+    Dienst("overpass_kumi", "Overpass kumi.systems", "OpenStreetMap",
+           "https://overpass.kumi.systems/api/interpreter", _overpass, methode="POST",
+           daten={"data": OVERPASS_ABFRAGE}, aktiv=False, hinweis=NICHT_MEHR_GEPRUEFT),
     Dienst("geofabrik", "Geofabrik Österreich-Auszug", "OpenStreetMap",
            "https://download.geofabrik.de/europe/austria-latest.osm.pbf", _grosse_datei, methode="HEAD",
            hinweis="Quelle der eigenen OSM-Kacheln (monatlich, seit 19.12.2026); nur die Dateigröße."),
@@ -197,7 +210,8 @@ def pruefe(d: Dienst, session=requests) -> dict:
     return {"ok": fehler is None, "ms": round((time.monotonic() - t) * 1000), "f": fehler}
 
 
-def pruefe_alle(dienste: list[Dienst] = DIENSTE, session=requests) -> dict[str, dict]:
+def pruefe_alle(session=requests) -> dict[str, dict]:
+    dienste = [d for d in DIENSTE if d.aktiv]
     with ThreadPoolExecutor(max_workers=len(dienste)) as pool:
         ergebnisse = list(pool.map(lambda d: pruefe(d, session), dienste))
     return {d.key: e for d, e in zip(dienste, ergebnisse)}
@@ -255,10 +269,8 @@ class FirestoreMessSpeicher:
 
 
 def messen(speicher: MessSpeicher, jetzt: datetime | None = None, session=requests) -> dict:
-    """Run all checks and store them. After ENDE nothing is checked any more."""
+    """Run all checks and store them."""
     jetzt = jetzt or datetime.now(timezone.utc)
-    if jetzt >= ENDE:
-        return {"beendet": True}
     ergebnisse = pruefe_alle(session=session)
     t = jetzt.strftime("%H:%M")
     speicher.anhaengen(jetzt.date(), {k: {"t": t, **e} for k, e in ergebnisse.items()})
@@ -269,19 +281,22 @@ def messen(speicher: MessSpeicher, jetzt: datetime | None = None, session=reques
 
 def zusammenfassung(speicher: MessSpeicher, jetzt: datetime | None = None) -> dict:
     """Hourly buckets per service since BEGINN: [checks, ok, slow]; plus availability and the
-    latest state. Hours are UTC; the page shows them in local time."""
+    latest state. Hours are UTC; the page shows them in local time. During a pause the time axis
+    and the "last 24 hours" end with the last check."""
     jetzt = jetzt or datetime.now(timezone.utc)
-    bis = min(jetzt, ENDE)
+    tage = speicher.tage(BEGINN.date(), jetzt.date())
+    letzte = max((_zeit(tag, e) for tag, daten in tage.items() for liste in daten.values() for e in liste),
+                 default=None)
+    pausiert = letzte is not None and jetzt - letzte > PAUSE_AB
+    bis = letzte + timedelta(minutes=1) if pausiert else jetzt
     stunden = max(1, math.ceil((bis - BEGINN).total_seconds() / 3600))
-    tage = speicher.tage(BEGINN.date(), bis.date())
     dienste = []
     for d in DIENSTE:
         eimer = [[0, 0, 0] for _ in range(stunden)]
         alle = []
         for tag, daten in tage.items():
             for e in daten.get(d.key, []):
-                hh, mm = (int(x) for x in e["t"].split(":"))
-                zeit = datetime(tag.year, tag.month, tag.day, hh, mm, tzinfo=timezone.utc)
+                zeit = _zeit(tag, e)
                 i = int((zeit - BEGINN).total_seconds() // 3600)
                 if 0 <= i < stunden:
                     eimer[i][0] += 1
@@ -289,10 +304,11 @@ def zusammenfassung(speicher: MessSpeicher, jetzt: datetime | None = None) -> di
                     eimer[i][2] += e["ok"] and e["ms"] > LANGSAM_S * 1000
                 alle.append((zeit, e))
         alle.sort(key=lambda z: z[0])
-        letzte24 = [e for z, e in alle if z > jetzt - timedelta(hours=24)]
+        letzte24 = [e for z, e in alle if z > bis - timedelta(hours=24)]
         fehler = [(z, e) for z, e in alle if not e["ok"]]
         dienste.append({
             "key": d.key, "name": d.name, "gruppe": d.gruppe, "hinweis": d.hinweis,
+            "aktiv": d.aktiv,
             "stunden": eimer,
             "verfuegbar_24h": _anteil(letzte24),
             "verfuegbar_gesamt": _anteil([e for _, e in alle]),
@@ -304,9 +320,15 @@ def zusammenfassung(speicher: MessSpeicher, jetzt: datetime | None = None) -> di
                                if fehler else None),
             "messungen": len(alle),
         })
-    return {"beginn": BEGINN.isoformat(), "ende": ENDE.isoformat(), "stand": jetzt.isoformat(timespec="seconds"),
-            "intervall_min": INTERVALL_MIN, "langsam_s": LANGSAM_S, "beendet": jetzt >= ENDE,
+    return {"beginn": BEGINN.isoformat(), "stand": jetzt.isoformat(timespec="seconds"),
+            "intervall_min": INTERVALL_MIN, "langsam_s": LANGSAM_S, "pausiert": pausiert,
+            "letzte_pruefung": letzte.isoformat(timespec="minutes") if letzte else None,
             "dienste": dienste}
+
+
+def _zeit(tag: date, e: dict) -> datetime:
+    hh, mm = (int(x) for x in e["t"].split(":"))
+    return datetime(tag.year, tag.month, tag.day, hh, mm, tzinfo=timezone.utc)
 
 
 def _anteil(eintraege: list[dict]) -> float | None:

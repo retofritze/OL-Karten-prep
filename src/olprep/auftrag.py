@@ -28,6 +28,7 @@ from .quellen import kataster as kataster_quelle
 from .quellen import wien, wien_fmzk
 from .quellen.netz import QuelleNichtErreichbar
 from .quellen.orthofoto import WIEN, orthofoto
+from .quellen.orthofoto_bev import KEY as BEV_ORTHOFOTO
 from .ressourcen import CRT_FILES, SYMBOL_SETS, SYMBOLSATZ_TITEL, default_symbol_set, symbol_set_file
 from .verarbeitung import fmzk
 from .verarbeitung import kataster as kataster_zuordnung
@@ -177,7 +178,7 @@ def ausfuehren(auftrag: Auftrag, ziel: Path, melde: Melde = _quiet, mit_zip: boo
         save_jpg(foto.image, foto.transform, epsg, ortho)
         print(f"  Orthofoto {foto.resolution * 100:.0f} cm/Pixel -> {ortho.name}")
         doc.add_georeferenced_image(ortho, out_dir)
-        quellen.add("wien_orthofoto" if foto.source.key == WIEN.key else "basemap")
+        quellen.add({WIEN.key: "wien_orthofoto", BEV_ORTHOFOTO: "bev_orthofoto"}.get(foto.source, "basemap"))
 
     if a.gelaende:
         melde("Geländemodell laden, Schummerung berechnen", 40)

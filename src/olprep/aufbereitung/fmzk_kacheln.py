@@ -27,6 +27,7 @@ from ..quellen import wien_fmzk
 from ..quellen.datenablage import Ablage
 from ..quellen.netz import USER_AGENT
 from .osm_kacheln import herunterladen
+from .versionen import neuer_ordner, umschalten
 
 
 def aktuell_auf_server() -> dict:
@@ -64,7 +65,7 @@ def bauen(gpkg: Path, ablage: Ablage, stand: str, quelle: dict, melde=print) -> 
     xmin, ymin, xmax, ymax = con.execute(
         "select min_x, min_y, max_x, max_y from gpkg_contents where data_type = 'features'").fetchone()
     con.close()
-    ordner = f"fmzk/{stand}"
+    ordner = neuer_ordner(ablage, "fmzk", stand)
     t = time.time()
 
     def kachel(k):
@@ -85,6 +86,6 @@ def bauen(gpkg: Path, ablage: Ablage, stand: str, quelle: dict, melde=print) -> 
     manifest = {"stand": stand, "ordner": ordner, "kacheln": sorted(n for n, _ in ergebnisse),
                 "kachel_m": wien_fmzk.KACHEL_M, "quelle": quelle, "flaechen_in_kacheln": sum(n for _, n in ergebnisse),
                 "erstellt": date.today().isoformat()}
-    ablage.schreiben("fmzk/aktuell.json", json.dumps(manifest).encode("utf-8"))
+    manifest = umschalten(ablage, "fmzk", manifest, melde)
     melde(f"  Flächen-Mehrzweckkarte: {len(ergebnisse)} Kacheln nach {ordner} ({time.time() - t:.0f} s)")
     return manifest

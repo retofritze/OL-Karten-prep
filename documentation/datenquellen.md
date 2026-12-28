@@ -1,18 +1,19 @@
 # Datenquellen
 
-Erste Recherche 2026-11-02 für Wien und Niederösterreich, ergänzt bis 2026-12-25. Alle Angaben
+Erste Recherche 2026-11-02 für Wien und Niederösterreich, ergänzt bis 2026-12-28. Alle Angaben
 unten mit **(geprüft)** wurden direkt am Server getestet (Abruf von Dateien, Kacheln bzw.
 Capabilities). Die übrigen stammen von den Webseiten der Anbieter. basemap.at, das BEV-DGM und
 OpenStreetMap decken **ganz Österreich** ab; die Spalte „übriges Österreich“ gilt für alle
 Bundesländer außer Wien (getestet in Niederösterreich und Tirol).
 
-## Übersicht: welche Quelle wofür (Stand 2026-12-25)
+## Übersicht: welche Quelle wofür (Stand 2026-12-28)
 
 Dieselbe Tabelle steht auf der Website unter „Datenquellen“ (`web/index.html`, `#datenquellen`).
 
 | Daten | Wofür | Wien | Übriges Österreich | Lizenz |
 |---|---|---|---|---|
 | **Orthofoto** | Vorlage zum Abzeichnen (Karte) | Stadt Wien WMTS `lb` (Orthofoto 2025), höchstens 10 cm | basemap.at WMTS `bmaporthofoto30cm`, meist 20 cm | CC BY 4.0 |
+| **Orthofoto, Ersatz** | wenn der Server der beiden anderen Orthofotos ausfällt | BEV DOP, 20 cm | BEV DOP, 20 cm | CC BY 4.0 |
 | **Geländemodell (DGM) 1 m** | Höhenlinien berechnen, Schummerung (Karte) | BEV ALS-DGM | BEV ALS-DGM | CC BY 4.0 |
 | **Höhenlinien** | Höhenlinien und Zählkurven (Karte) | Stadt Wien WFS `HOEHENLINIEOGD` (fertig, 1 m), wenn Äquidistanz und Zählkurve ganze Meter sind; sonst aus dem DGM | aus dem BEV-DGM berechnet | CC BY 4.0 |
 | **Stadtgrenze Wien** | Prüfen, ob der Bereich ganz in Wien liegt | Stadt Wien WFS `LANDESGRENZEOGD`, als Datei beigelegt (Stand 2026-12-25) | – | CC BY 4.0 |
@@ -167,7 +168,24 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
 ---
 
-## Mögliche Ersatzquellen für Orthofoto und Geländemodell (Recherche 2026-12-28, noch nichts eingebaut)
+## Orthofoto des BEV als Ersatz (eingebaut 2026-12-28)
+
+Das Wiener Orthofoto und basemap.at liegen auf demselben Server (`mapsneu.wien.gv.at`). Antwortet er nicht,
+nimmt das Programm das Orthofoto des BEV (`quellen/orthofoto_bev.py`), auch die Vorabprüfung berücksichtigt es.
+
+- 32 Operate (je eine Befliegung, 2022–2025), Cloud Optimized GeoTIFF, 20 cm, zusammen ganz Österreich, rund 460 GB;
+  gelesen wird nur der nötige Teil. Adresse: `https://data.bev.gv.at/download/DOP/<Stichtag>/<Operat>_Mosaik_RGB.tif`.
+- Stichtage: 14 Operate unter `20260415`, 7 unter `20250415`, 10 unter `20240625`, eines (2022260 Zeltweg) unter `20221231`.
+- Umrisse und Adressen stehen in `orthofoto_bev.json.gz` (8 kB). Bei einem neuen Stichtag (etwa einmal im Jahr) in
+  `scripts/make_orthofoto_index.py` die Adresse der Umrisse ändern und das Skript ausführen. Ohne das zeigt der Ersatz ältere Flüge.
+- Das neueste Operat hat Vorrang, ältere füllen, was fehlt. Feiner als 20 cm gibt es nicht (Sprintkarte 1:4 000 sonst 10 cm).
+- **Geprüft 2026-12-28:** Umrisse stimmen bei allen 32 Dateien mit dem Bildinhalt überein (99,3–100 %). Versatz gegenüber
+  den gewohnten Orthofotos 0–0,4 m (Wien, Melk, Innsbruck, Graz, Bregenz). 500 × 500 m in 7–9 s, A3 bei 1:20 000 in 65 s.
+- Grenze: gleicher Server wie das Geländemodell (`data.bev.gv.at`).
+
+---
+
+## Mögliche weitere Ersatzquellen für Orthofoto und Geländemodell (Recherche 2026-12-28, nicht eingebaut)
 
 „Getestet“ heißt: ein kleiner Ausschnitt wurde geladen. Lizenz überall CC BY 4.0, wo nichts anderes steht.
 
@@ -175,18 +193,12 @@ Attribute: <https://www.wien.gv.at/pdf/ma41/fmzk-attribute-wertebereiche.pdf>.
 
 | Quelle | Gebiet | Auflösung | Zugang | Bewertung |
 |---|---|---|---|---|
-| **BEV DOP (RGB)** | ganz Österreich (32 Operate, Flugjahre 2022–2025) | 20 cm | Cloud Optimized GeoTIFF, Teil-Download wie beim DGM: `https://data.bev.gv.at/download/DOP/<Stichtag>/<Operat>_Mosaik_RGB.tif`; 500 × 500 m in 6–7 s (getestet) | **beste Wahl**: anderer Server als basemap.at |
+| **BEV DOP (RGB)** | ganz Österreich (32 Operate, Flugjahre 2022–2025) | 20 cm | Cloud Optimized GeoTIFF, Teil-Download wie beim DGM: `https://data.bev.gv.at/download/DOP/<Stichtag>/<Operat>_Mosaik_RGB.tif`; 500 × 500 m in 6–7 s (getestet) | **eingebaut** (voriger Abschnitt) |
 | Land Tirol | Tirol | 20 cm | WMS `…/Service_Public/orthofoto`, Ebene `Image_Aktuell_RGB` (getestet) | zweiter Ersatz |
 | Land Vorarlberg | Vorarlberg | 10 cm (2025) | WMS `i_luftbilder_r_wms.map`, Ebene `ef2025_10cm` (getestet) | zweiter Ersatz, Lizenz noch prüfen |
 | Land Kärnten | Kärnten | 2022–2024 | WMTS; Beschreibung lesbar, Kachel-Abruf nicht gelungen | nicht nötig |
 | BEV WMS | ganz Österreich | – | nur mit Registrierung per E-Mail | nicht nötig |
 | Land Salzburg, Stadt Linz | Salzburg, Linz | – | Download-Seite bzw. Dateien | zu aufwendig |
-
-- Stichtage der BEV-Operate: 14 liegen unter `20260415`, 7 unter `20250415`, 10 unter `20240625`; 2022260 (Zeltweg)
-  wurde unter keinem der fünf probierten Stichtage gefunden. Die Umrisse der Operate stehen in
-  `DOP/20260415/Aktualitaet_Orthophoto_Operate_Farbe_und_Infrarot_2022-2025.zip`. Alle Operate zusammen: rund 460 GB.
-- Nachteil: gleicher Server wie das Geländemodell (`data.bev.gv.at`). Fällt er aus, fehlt der Ersatz, das
-  gewohnte Orthofoto kommt dann aber weiter von Wien bzw. basemap.at.
 
 **Geländemodell**
 

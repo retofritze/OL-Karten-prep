@@ -19,6 +19,8 @@ from .netz import CACHE_DIR
 class Ablage(Protocol):
     def lesen(self, name: str) -> bytes | None: ...        # None if the file does not exist
     def schreiben(self, name: str, daten: bytes) -> None: ...
+    def auflisten(self, praefix: str) -> list[str]: ...    # names of all files below a folder "x/"
+    def loeschen(self, name: str) -> None: ...
 
 
 class OrdnerAblage:
@@ -33,6 +35,12 @@ class OrdnerAblage:
         datei = self.ordner / name
         datei.parent.mkdir(parents=True, exist_ok=True)
         datei.write_bytes(daten)
+
+    def auflisten(self, praefix):
+        return [d.relative_to(self.ordner).as_posix() for d in (self.ordner / praefix).rglob("*") if d.is_file()]
+
+    def loeschen(self, name):
+        (self.ordner / name).unlink(missing_ok=True)
 
 
 class BucketAblage:
@@ -50,6 +58,16 @@ class BucketAblage:
     def schreiben(self, name, daten):
         content_type = "application/json" if name.endswith(".json") else "application/gzip"
         self._bucket.blob(name).upload_from_string(daten, content_type=content_type)
+
+    def auflisten(self, praefix):
+        return [b.name for b in self._bucket.list_blobs(prefix=praefix)]
+
+    def loeschen(self, name):
+        from google.api_core.exceptions import NotFound
+        try:
+            self._bucket.blob(name).delete()
+        except NotFound:
+            pass
 
 
 _ablage: list = []

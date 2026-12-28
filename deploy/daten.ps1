@@ -19,11 +19,10 @@ if (-not $vorhanden) {
         --public-access-prevention --project $PROJEKT
     Pruefen "Speicher anlegen"
 }
-# old monthly OSM versions are deleted after 70 days (the FMZK tiles change only yearly: kept)
-$lifecycle = Join-Path $env:TEMP "olprep_daten_lifecycle.json"
-'{"rule":[{"action":{"type":"Delete"},"condition":{"age":70,"matchesPrefix":["osm/20"]}}]}' | Out-File -Encoding ascii $lifecycle
-gcloud storage buckets update "gs://$DATEN_BUCKET" --lifecycle-file=$lifecycle
-Pruefen "Löschregel"
+# No deletion by age: old versions are deleted by the job itself, only after new data has
+# arrived (src/olprep/aufbereitung/versionen.py)
+gcloud storage buckets update "gs://$DATEN_BUCKET" --clear-lifecycle
+Pruefen "Löschregel entfernen"
 gcloud storage buckets add-iam-policy-binding "gs://$DATEN_BUCKET" --member="serviceAccount:$SA" `
     --role="roles/storage.objectAdmin" | Out-Null
 Pruefen "Zugriff Dienstkonto"

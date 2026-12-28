@@ -10,7 +10,7 @@ A map takes 30 s to minutes, so the API works with jobs:
 OLPREP_BETRIEB=cloud (set in the Cloud Run service) switches from local threads and files
 to Firestore, Cloud Run Jobs and Cloud Storage (api/cloud.py).
 
-Server monitoring until 2027-01-06 (api/monitoring.py): POST /api/v1/intern/pruefen (only for
+Server monitoring, can be paused (api/monitoring.py): POST /api/v1/intern/pruefen (only for
 Cloud Scheduler) and GET /api/v1/verfuegbarkeit (summary for web/verfuegbarkeit.html).
 """
 

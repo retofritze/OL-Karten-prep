@@ -44,11 +44,16 @@ p { margin: 0; }
 header { border-bottom: 1px solid var(--line); }
 header .wrap { padding-block: 36px 28px; display: grid; gap: 14px; }
 .lead { max-width: 70ch; color: var(--muted); display: grid; gap: 8px; }
+.intro { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; }
+.intro .lead { flex: 1 1 420px; }
+.pausiert { font: 800 clamp(2.4rem, 7vw, 4.2rem)/1 var(--f-display); color: var(--bad); }
+.pausiert[hidden] { display: none; }
 main .wrap { display: grid; gap: 36px; padding-block: 28px 56px; }
 
 .status { border: 1px solid var(--line); border-left: 6px solid var(--ok); background: var(--surface);
           border-radius: 10px; padding: 14px 18px; display: grid; gap: 4px; }
 .status.bad { border-left-color: var(--bad); }
+.status.pause { border-left-color: var(--muted); }
 .status strong { font-family: var(--f-display); font-size: 1.05rem; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--muted); font-size: .9rem; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -79,11 +84,14 @@ footer .wrap { padding-block: 20px 28px; color: var(--muted); font-size: .88rem;
 <body>
 <header>
   <div class="wrap">
-    <span class="eyebrow">Monitoring · 8. Dezember 2026 bis 6. Jänner 2027</span>
+    <span class="eyebrow" id="zeitraum">Monitoring · seit 8. Dezember 2026</span>
     <h1>Verfügbarkeit der Server</h1>
+    <div class="intro">
     <div class="lead">
       <p>Alle 15 Minuten prüft der Server von OL-Karten-prep (Google Cloud, Belgien) jede Datenquelle mit einer kleinen Anfrage, so wie sie auch beim Erstellen einer Karte gestellt wird. Ein Dienst gilt nur dann als erreichbar, wenn auch der Inhalt der Antwort stimmt: Manche Server antworten mit „OK“ und schicken trotzdem eine Fehlermeldung.</p>
       <p>Die Messung hilft bei der Entscheidung, welche Daten das Programm selbst bereithalten muss, statt sie bei jeder Karte neu zu laden.</p>
+    </div>
+    <strong class="pausiert" id="pausiert" hidden>Pausiert</strong>
     </div>
     <p><a href="projektuebersicht.html">← Zur Projektübersicht</a></p>
   </div>
@@ -115,6 +123,7 @@ footer .wrap { padding-block: 20px 28px; color: var(--muted); font-size: .88rem;
 "use strict";
 const fmtTag = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric" });
 const fmtZeit = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmtDatum = new Intl.DateTimeFormat("de-AT", { day: "numeric", month: "long", year: "numeric" });
 const pct = (v) => v == null ? "–" : v.toLocaleString("de-AT", { maximumFractionDigits: 1 }) + " %";
 const ms = (v) => v == null ? "–" : v < 1000 ? `${v} ms` : `${(v / 1000).toLocaleString("de-AT", { maximumFractionDigits: 1 })} s`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -146,24 +155,29 @@ function striche(n, beginn) {
     const t = new Date(beginn.getTime() + i * 3600e3);
     if (t.getHours() === 0) tage.push([i, t]);
   }
-  const jeder = Math.max(1, Math.ceil(tage.length / 10));
+  const jeder = Math.max(1, Math.ceil(tage.length / (window.innerWidth < 720 ? 5 : 10)));
   return tage.filter((_, k) => k % jeder === 0)
     .map(([i, t]) => `<span style="left:${(100 * i / n).toFixed(2)}%">${fmtTag.format(t)}</span>`).join("");
 }
 
 function zeichnen(daten) {
   const beginn = new Date(daten.beginn);
-  const aus = daten.dienste.filter((d) => d.aktuell && !d.aktuell.ok);
+  const geprueft = daten.dienste.filter((d) => d.aktiv);
+  const aus = geprueft.filter((d) => d.aktuell && !d.aktuell.ok);
+  const letzte = daten.letzte_pruefung ? new Date(daten.letzte_pruefung) : null;
+  document.getElementById("pausiert").hidden = !daten.pausiert;
+  document.getElementById("zeitraum").textContent = "Monitoring · " + (daten.pausiert
+    ? `8. Dezember 2026 bis ${fmtDatum.format(letzte)}` : "seit 8. Dezember 2026");
   const status = document.getElementById("status");
-  if (daten.beendet) {
-    status.className = "status";
-    status.innerHTML = "<strong>Das Monitoring ist beendet.</strong><span>Es wurde am 6. Jänner 2027 abgeschlossen; die Messwerte bleiben sichtbar.</span>";
+  if (daten.pausiert) {
+    status.className = "status pause";
+    status.innerHTML = `<strong>Das Monitoring ist pausiert.</strong><span>Letzte Prüfung: ${esc(fmtZeit.format(letzte))}. Alle Angaben unten beziehen sich auf diesen Zeitpunkt, nicht auf jetzt.</span>`;
   } else if (aus.length) {
     status.className = "status bad";
-    status.innerHTML = `<strong>Gerade nicht erreichbar: ${aus.length} von ${daten.dienste.length}</strong><span>${aus.map((d) => esc(d.name)).join(" · ")}</span>`;
-  } else if (daten.dienste.some((d) => d.aktuell)) {
+    status.innerHTML = `<strong>Gerade nicht erreichbar: ${aus.length} von ${geprueft.length}</strong><span>${aus.map((d) => esc(d.name)).join(" · ")}</span>`;
+  } else if (geprueft.some((d) => d.aktuell)) {
     status.className = "status";
-    status.innerHTML = `<strong>Alle ${daten.dienste.length} Dienste erreichbar</strong><span>bei der letzten Prüfung</span>`;
+    status.innerHTML = `<strong>Alle ${geprueft.length} Dienste erreichbar</strong><span>bei der letzten Prüfung</span>`;
   } else {
     status.className = "status";
     status.innerHTML = "<strong>Noch keine Messungen</strong><span>Die erste Prüfung folgt in spätestens 15 Minuten.</span>";
@@ -187,7 +201,7 @@ function zeichnen(daten) {
       html += `<div class="row">
         <div class="name">
           <b><i class="dot" style="background:${punkt}" title="${a ? (a.ok ? "zuletzt erreichbar" : "zuletzt ausgefallen") : "keine Messung"}"></i>${esc(d.name)}</b>
-          <span class="nums">24 h: ${pct(d.verfuegbar_24h)} · gesamt: ${pct(d.verfuegbar_gesamt)} · ${ms(d.antwortzeit_ms)}</span>
+          <span class="nums">${daten.pausiert ? "letzte 24 h" : "24 h"}: ${pct(d.verfuegbar_24h)} · gesamt: ${pct(d.verfuegbar_gesamt)} · ${ms(d.antwortzeit_ms)}</span>
           ${d.hinweis ? `<span class="hint">${esc(d.hinweis)}</span>` : ""}
         </div>
         <div class="bar">${balken(d.stunden, beginn)}<div class="ticks">${ticks}</div>${fehler}</div>

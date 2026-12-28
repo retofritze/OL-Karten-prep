@@ -20,7 +20,7 @@ import pyproj
 import requests
 
 from .quellen import osm as osm_quelle
-from .quellen import osm_kacheln, wien, wien_fmzk
+from .quellen import orthofoto_bev, osm_kacheln, wien, wien_fmzk
 from .quellen import kataster as kataster_quelle
 from .quellen.datenablage import ablage
 from .quellen.gelaende import bev_urls
@@ -41,7 +41,8 @@ def _kachel(lon: float, lat: float, z: int = 17) -> tuple[int, int, int]:
 
 def _orthofoto(a, session) -> str | None:
     """The orthophoto tile in the middle of the area, from the first source that has it
-    (Vienna's own orthophoto answers 404 outside its coverage)."""
+    (Vienna's own orthophoto answers 404 outside its coverage); if the tile server is down, the
+    BEV files as in quellen/orthofoto.py."""
     w, s, e, n = a.bbox
     z, y, x = _kachel((w + e) / 2, (s + n) / 2)
     letzter = "keine Antwort"
@@ -50,21 +51,32 @@ def _orthofoto(a, session) -> str | None:
             r = session.get(src.url.format(z=z, y=y, x=x), headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT)
         except requests.RequestException as err:
             letzter = type(err).__name__
-            continue
+            break                                   # both sources are on the same server
         if r.status_code == 404:
             continue                                # not covered by this source: try the next
         if r.status_code == 200 and r.content[:2] == b"\xff\xd8":
             return None
         letzter = f"HTTP {r.status_code}"
-    return letzter
+    epsg, bounds = _bereich(a)
+    urls = [o["url"] for o in orthofoto_bev.operate(epsg, bounds)]
+    return None if urls and _teil_downloads(urls, session) is None else letzter
+
+
+def _bereich(a) -> tuple[int, tuple[float, float, float, float]]:
+    w, s, e, n = a.bbox
+    epsg = gk_epsg((w + e) / 2)
+    return epsg, pyproj.Transformer.from_crs(4326, epsg, always_xy=True).transform_bounds(
+        w, s, e, n, densify_pts=21)
 
 
 def _gelaende(a, session) -> str | None:
-    """First bytes of each BEV tile of the area (the files are read by range requests)."""
-    w, s, e, n = a.bbox
-    epsg = gk_epsg((w + e) / 2)
-    bounds = pyproj.Transformer.from_crs(4326, epsg, always_xy=True).transform_bounds(w, s, e, n, densify_pts=21)
-    for _, _, url in bev_urls(epsg, bounds):
+    """First bytes of each BEV tile of the area."""
+    return _teil_downloads([url for _, _, url in bev_urls(*_bereich(a))], session)
+
+
+def _teil_downloads(urls: list[str], session) -> str | None:
+    """First bytes of GeoTIFFs (the program reads them by range requests)."""
+    for url in urls:
         try:
             r = session.get(url, headers={"User-Agent": USER_AGENT, "Range": "bytes=0-1023"}, timeout=TIMEOUT)
         except requests.RequestException as err:

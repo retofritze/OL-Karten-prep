@@ -104,8 +104,15 @@ def test_vienna_orthophoto_missing_falls_back_to_basemap():
     assert any("basemap" in u for u in s.urls)
 
 
-def test_both_orthophoto_servers_down():
+def test_tile_server_down_the_bev_orthophoto_is_enough():
     s = Sitzung(**{"mapsneu_wien_gv_at": requests.Timeout()})
+    assert echt_pruefen(auftrag(), s) == {}
+    assert sum("mapsneu" in u for u in s.urls) == 1            # same server: asked only once
+    assert any("/DOP/" in u for u in s.urls)
+
+
+def test_all_orthophoto_servers_down():
+    s = Sitzung(**{"mapsneu_wien_gv_at": requests.Timeout(), "data_bev_gv_at/download/DOP": Antwort(503)})
     assert echt_pruefen(auftrag(), s) == {"orthofoto": "Timeout"}
 
 

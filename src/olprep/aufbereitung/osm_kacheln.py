@@ -7,7 +7,8 @@ Only objects with one of the keys of our .crt tables are kept (KEYS), in Overpas
 form. Two passes over the file (pyosmium): first the multipolygon relations, to know which
 untagged ways are needed as their members; then nodes and ways with node locations.
 Output is buffered per tile and appended to gzip files in a work folder (memory stays low),
-then uploaded; the manifest osm/aktuell.json is written last, so readers switch at once.
+then uploaded; the manifest osm/aktuell.json is written last, so readers switch at once
+(versionen.py: older versions are deleted only after that).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from shapely.geometry import MultiPolygon, Polygon, mapping
 from ..quellen.datenablage import Ablage
 from ..quellen.netz import USER_AGENT
 from ..quellen.osm_kacheln import element_bbox, kacheln, name
+from .versionen import neuer_ordner, umschalten
 
 PBF_URL = "https://download.geofabrik.de/europe/austria-latest.osm.pbf"
 POLY_URL = "https://download.geofabrik.de/europe/austria.poly"
@@ -46,6 +48,9 @@ def herunterladen(url: str, ziel: Path) -> Path:
         r.raise_for_status()
         with open(ziel, "wb") as f:
             shutil.copyfileobj(r.raw, f, length=4 << 20)
+        soll = int(r.headers.get("content-length", 0))
+    if soll and ziel.stat().st_size != soll:
+        raise RuntimeError(f"{url}: nur {ziel.stat().st_size} von {soll} Bytes geladen")
     return ziel
 
 
@@ -202,7 +207,7 @@ def hochladen(arbeit: Path, ablage: Ablage, gebiet: MultiPolygon, stand: str, qu
     """Pack the tile parts into {"elements": [...]} files, upload everything, manifest last."""
     from concurrent.futures import ThreadPoolExecutor
 
-    ordner = f"osm/{stand}"
+    ordner = neuer_ordner(ablage, "osm", stand)
     namen = []
 
     def kachel_hoch(datei: Path):
@@ -220,7 +225,7 @@ def hochladen(arbeit: Path, ablage: Ablage, gebiet: MultiPolygon, stand: str, qu
     manifest = {"stand": stand, "ordner": ordner, "kacheln": sorted(namen),
                 "gebiet": mapping(gebiet.simplify(0.001)), "quelle": quelle,
                 "erstellt": date.today().isoformat()}
-    ablage.schreiben("osm/aktuell.json", json.dumps(manifest, ensure_ascii=False).encode("utf-8"))
+    manifest = umschalten(ablage, "osm", manifest, melde)
     melde(f"  {len(namen)} Kacheln hochgeladen nach {ordner}")
     return manifest
 

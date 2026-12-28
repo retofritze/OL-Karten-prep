@@ -62,7 +62,7 @@ class FalscheSitzung:
 
 def test_all_services_ok_with_valid_answers():
     ergebnisse = monitoring.pruefe_alle(session=FalscheSitzung())
-    assert set(ergebnisse) == {d.key for d in monitoring.DIENSTE}
+    assert set(ergebnisse) == {d.key for d in monitoring.DIENSTE if d.aktiv}
     assert all(e["ok"] and e["f"] is None for e in ergebnisse.values()), ergebnisse
 
 
@@ -114,10 +114,19 @@ def test_measure_store_and_summarise(tmp_path):
     assert sum(1 for h in d["website"]["stunden"] if h[0]) == 1
 
 
-def test_no_checks_after_the_end(tmp_path):
+def test_pause_is_recognised_and_measuring_can_go_on(tmp_path):
     speicher = monitoring.DateiSpeicher(tmp_path)
-    assert monitoring.messen(speicher, monitoring.ENDE, session=FalscheSitzung()) == {"beendet": True}
-    assert list(tmp_path.iterdir()) == []
+    assert monitoring.zusammenfassung(speicher, ZEIT)["pausiert"] is False         # nothing measured yet
+    monitoring.messen(speicher, ZEIT, session=FalscheSitzung())
+    assert monitoring.zusammenfassung(speicher, ZEIT + timedelta(minutes=30))["pausiert"] is False
+    z = monitoring.zusammenfassung(speicher, ZEIT + timedelta(days=60))
+    assert z["pausiert"] is True and z["letzte_pruefung"] == "2026-12-09T10:00+00:00"
+    d = {x["key"]: x for x in z["dienste"]}["website"]
+    assert len(d["stunden"]) == 35 and d["stunden"][-1] == [1, 1, 0]                # axis ends with the last check
+    assert d["verfuegbar_24h"] == 100.0
+    spaeter = ZEIT + timedelta(days=60)                                             # resumed: no end date
+    monitoring.messen(speicher, spaeter, session=FalscheSitzung())
+    assert monitoring.zusammenfassung(speicher, spaeter + timedelta(minutes=5))["pausiert"] is False
 
 
 def test_endpoints(tmp_path, monkeypatch):
@@ -171,5 +180,11 @@ def test_cadastre_tile_without_land_use_is_a_failure():
     assert not e["bev_kataster"]["ok"]
 
 
-def test_blocked_overpass_servers_are_not_asked():
-    assert not [d.url for d in monitoring.DIENSTE if "private.coffee" in d.url or "kumi.systems" in d.url]
+def test_blocked_overpass_servers_are_shown_but_not_asked(tmp_path):
+    verboten = AssertionError("must not be asked")
+    e = monitoring.pruefe_alle(session=FalscheSitzung({"private.coffee": verboten, "kumi.systems": verboten}))
+    assert "overpass_de" in e and not {"overpass_coffee", "overpass_kumi"} & set(e)
+    speicher = monitoring.DateiSpeicher(tmp_path)
+    speicher.anhaengen(ZEIT.date(), {"overpass_coffee": {"t": "10:00", "ok": False, "ms": 9, "f": "HTTP 429"}})
+    d = {x["key"]: x for x in monitoring.zusammenfassung(speicher, ZEIT + timedelta(minutes=5))["dienste"]}
+    assert d["overpass_coffee"]["messungen"] == 1 and d["overpass_coffee"]["aktiv"] is False

@@ -1,12 +1,14 @@
-﻿# Server monitoring until 6 January 2027 (api/monitoring.py, project.md "Server-Monitoring").
+﻿# Server monitoring (api/monitoring.py, project.md "Server-Monitoring"), paused since 2026-12-28.
 # Cloud Scheduler calls the API every 15 minutes with an OIDC token of the service account;
-# only that token is accepted (api/main.py, _scheduler_erlaubt). Run after deploy\hochladen.ps1.
-#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1            # set up or update
-#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Loeschen  # after 6 January 2027
-# Costs: 1 scheduler job (3 per billing account are free); the API stops checking on its own
-# after the end date, deleting the job afterwards keeps things tidy.
+# only that token is accepted (api/main.py, _scheduler_erlaubt).
+#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Pause       # stop checking
+#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Fortsetzen  # check again
+#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1              # set up or update
+#   powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Loeschen    # remove the schedule
+# Results stay in Firestore and on the page in every case. The page shows "Pausiert" on its own
+# (last check older than 35 minutes). Costs: 1 scheduler job (3 per billing account are free).
 
-param([switch]$Loeschen)
+param([switch]$Pause, [switch]$Fortsetzen, [switch]$Loeschen)
 
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\einstellungen.ps1"
@@ -14,6 +16,20 @@ $NAME = "olprep-monitoring"
 
 function Pruefen([string]$schritt) {
     if ($LASTEXITCODE -ne 0) { throw "Abgebrochen: $schritt (Exit-Code $LASTEXITCODE)" }
+}
+
+if ($Pause) {
+    gcloud scheduler jobs pause $NAME --location $REGION --project $PROJEKT
+    Pruefen "Monitoring pausieren"
+    Write-Host "Monitoring pausiert. Die Seite zeigt das etwa 35 Minuten nach der letzten Prüfung an."
+    exit 0
+}
+
+if ($Fortsetzen) {
+    gcloud scheduler jobs resume $NAME --location $REGION --project $PROJEKT
+    Pruefen "Monitoring fortsetzen"
+    Write-Host "Monitoring läuft wieder, nächste Prüfung in spätestens 15 Minuten."
+    exit 0
 }
 
 if ($Loeschen) {
