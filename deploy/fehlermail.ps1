@@ -1,7 +1,7 @@
 ﻿# E-mail when the monthly data preparation fails (project.md "Fehler-E-Mail").
 #   powershell -ExecutionPolicy Bypass -File deploy\fehlermail.ps1 -Adresse name@example.org
 #   powershell -ExecutionPolicy Bypass -File deploy\fehlermail.ps1 -Testen     # let the job fail once
-# Google Cloud Monitoring watches the logs of the job olprep-aufbereitung and of its schedule and
+# Google Cloud Monitoring watches the runs of the job olprep-aufbereitung and its schedule and
 # sends the mail itself; no mail server or password is needed. Free of charge at this size.
 # The address is stored only in Google Cloud (the repository is public). Run again with another
 # address to change it. -Testen starts the job with a command that only fails: no data is touched.
@@ -45,12 +45,21 @@ if ($kanal) { $kanal = Send-Api PATCH $kanal.name $daten }
 else { $kanal = Send-Api POST "projects/$PROJEKT/notificationChannels" $daten }
 
 Write-Host "== Alarm einrichten"
-# a failed execution is logged by Cloud Run as a system event; a job that could not be started, by the scheduler
-$filter = @"
-severity>=ERROR AND (
-(resource.type="cloud_run_job" AND resource.labels.job_name="$AUFBEREITUNG" AND log_id("cloudaudit.googleapis.com/system_event"))
-OR (resource.type="cloud_scheduler_job" AND resource.labels.job_id="olprep-aufbereitung-monatlich"))
-"@
+# Two conditions: a run failed, or the schedule could not start the job. Tested 2026-12-28 (alarm
+# about 2 minutes after the failure); a new rule needs some minutes before it works.
+function New-Bedingung([string]$name, [string]$filter) {
+    @{ displayName = $name; conditionThreshold = @{
+        filter = $filter; comparison = "COMPARISON_GT"; thresholdValue = 0; duration = "0s"
+        aggregations = @(@{ alignmentPeriod = "300s"; perSeriesAligner = "ALIGN_SUM" })
+        trigger = @{ count = 1 } } }
+}
+$bedingungen = @(
+    (New-Bedingung "Aufbereitung fehlgeschlagen" ('metric.type="run.googleapis.com/job/completed_execution_count" ' +
+        'AND resource.type="cloud_run_job" AND resource.labels.job_name="' + $AUFBEREITUNG + '" AND metric.labels.result="failed"')),
+    (New-Bedingung "Zeitplan konnte den Job nicht starten" ('metric.type="logging.googleapis.com/log_entry_count" ' +
+        'AND resource.type="cloud_scheduler_job" AND resource.labels.job_id="olprep-aufbereitung-monatlich" ' +
+        'AND metric.labels.severity="ERROR"'))
+)
 $text = @"
 Die monatliche Aufbereitung der Kartendaten (OpenStreetMap, Wiener Mehrzweckkarte) ist fehlgeschlagen.
 
@@ -62,10 +71,10 @@ $alarm = @{
     displayName          = $TITEL
     combiner             = "OR"
     enabled              = $true
-    conditions           = @(@{ displayName = "Aufbereitung fehlgeschlagen"; conditionMatchedLog = @{ filter = $filter } })
+    conditions           = $bedingungen
     notificationChannels = @($kanal.name)
     documentation        = @{ content = $text; mimeType = "text/markdown"; subject = $TITEL }
-    alertStrategy        = @{ notificationRateLimit = @{ period = "3600s" }; autoClose = "86400s" }
+    alertStrategy        = @{ autoClose = "1800s" }
 }
 $alt = (Send-Api GET "projects/$PROJEKT/alertPolicies").alertPolicies |
     Where-Object { $_.displayName -eq $TITEL } | Select-Object -First 1

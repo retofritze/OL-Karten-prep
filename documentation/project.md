@@ -797,7 +797,7 @@ keine Datenbankserver betreiben, eine virtuelle Maschine kostet ab etwa 15 € i
   auf sie umgeschaltet; erst danach werden ältere gelöscht. Die vorherige Version bleibt immer als Reserve.
   Schlägt etwas fehl, bleibt alles beim Alten. Gilt für OSM und Mehrzweckkarte.
 - **Fehler-E-Mail (2026-12-28, `deploy/fehlermail.ps1`):** Google Cloud Monitoring schickt eine E-Mail, wenn der Job
-  fehlschlägt oder nicht starten kann (höchstens eine pro Stunde). Die Adresse steht nur in der Cloud. Ändern:
+  fehlschlägt oder nicht starten kann. Getestet: Alarm etwa 2 Minuten nach dem Fehler. Die Adresse steht nur in der Cloud. Ändern:
   `deploy\fehlermail.ps1 -Adresse …`, ausprobieren: `-Testen` (lässt den Job einmal absichtlich scheitern, ohne Daten).
 - Kosten: im kostenlosen Kontingent (ein Lauf von etwa 30–60 Minuten pro Monat), Speicher
   etwa 2 GB (wenige Cent im Monat).

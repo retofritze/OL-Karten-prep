@@ -2207,3 +2207,20 @@ Die roten Quellen verhindern derzeit keine Karte. Ohne Plan B sind das Orthofoto
 - **Punkt 3, Orthofoto:** Bester Ersatz ist das Orthofoto des BEV: 20 cm, ganz Österreich, anderer Server als basemap.at, Teil-Download getestet.
 - **Punkt 3, Geländemodell:** Kein gleichwertiger Ersatz für ganz Österreich. Steiermark (1 m), Oberösterreich (0,5 m) und Tirol (5 m) haben eigene Daten; österreichweit gibt es ein 10-m-Modell als Notlösung oder eine eigene Kopie.
 - **Liste:** in `datenquellen.md`. Eingebaut ist noch nichts.
+
+## 79 · 2026-12-28 · BEV-Orthofoto, Schutz der Daten, Fehler-E-Mail, Monitoring pausiert
+
+### Prompt
+
+> Ja, baue das BEV-Orthofoto als ersatz ein.
+> Schütze die Letzte OSM-Kopie und generell alle heruntergeladnen Daten (MZK, ...)vor dem Löschen (erst löschen, wenn die neuen Daten erfolgreich heruntergeladen sind), Schicke die E-Mail wenn Möglich an [E-Mail-Adresse], wenn das nicht geht an die des Googlekontos des Cloud-Projektes.
+> Pausiere das gesamte Monitoring, aber Lasse die Daten auf der Website und Lösche das Programm des Moniorings nicht, sodass wir es, wenn wir wollen, wieder einschalten Können, ohne einen neuen Zeitplan zu erstellen und ohne neu zu Programmieren. Gib auch, wenn noch Möglich, die Daten von den zwei OSM-Servern wieder auf die Monitoring-Seite. Schreibe neben den Infotext zum Monitoring "Pausiert" in großen Roten Buchstaben.
+
+### Ergebnis
+
+Alles ist umgesetzt und online.
+
+- **BEV-Orthofoto:** springt ein, wenn der Server des Wiener Orthofotos und von basemap.at nicht antwortet. 20 cm, ganz Österreich, an fünf Orten höchstens 0,4 m Versatz zum gewohnten Bild. Fällt auch der BEV-Server aus, bleibt „Karte ohne Orthofoto“.
+- **Schutz der Daten:** Alte OSM- und Mehrzweckkarten-Daten werden erst gelöscht, wenn die neuen vollständig da sind; die vorherige Version bleibt immer als Reserve. Ein echter Lauf in der Cloud hat das bestätigt (OSM jetzt Stand 2026-12-27, Stand 2026-12-18 als Reserve).
+- **Fehler-E-Mail:** geht an die gewünschte Adresse, wenn die monatliche Aufbereitung fehlschlägt. Der Alarm löste im Test etwa 2 Minuten nach dem Fehler aus. Ob die E-Mail ankommt, muss die*der Benutzer*in im Postfach prüfen.
+- **Monitoring:** pausiert, letzte Prüfung 2026-12-28, 08:00. Alle Messwerte sind sichtbar, auch die der zwei gesperrten OSM-Server (sie werden weiter nicht abgefragt). „Pausiert“ steht groß und rot neben dem Infotext. Wieder einschalten: `deploy\monitoring.ps1 -Fortsetzen`.
