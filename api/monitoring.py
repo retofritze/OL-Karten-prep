@@ -158,15 +158,11 @@ DIENSTE: list[Dienst] = [
     Dienst("bev_kataster", "BEV Kataster (Kachel)", "Österreich",
            kataster.URL.format(z=kataster.ZOOM, x=35456, y=22791), _kataster,
            hinweis="Geprüft seit dem Einbau des Katasters (Dezember 2026)."),
-    Dienst("overpass_coffee", "Overpass private.coffee", "OpenStreetMap",
-           "https://overpass.private.coffee/api/interpreter", _overpass, methode="POST",
-           daten={"data": OVERPASS_ABFRAGE}, hinweis="Winzige echte Abfrage (ein Punkt)."),
+    # private.coffee and kumi.systems are not asked since 2026-12-28: they blocked our address and
+    # every further request prolongs the block
     Dienst("overpass_de", "Overpass overpass-api.de", "OpenStreetMap",
            "https://overpass-api.de/api/interpreter", _overpass, methode="POST",
-           daten={"data": OVERPASS_ABFRAGE}),
-    Dienst("overpass_kumi", "Overpass kumi.systems", "OpenStreetMap",
-           "https://overpass.kumi.systems/api/interpreter", _overpass, methode="POST",
-           daten={"data": OVERPASS_ABFRAGE}),
+           daten={"data": OVERPASS_ABFRAGE}, hinweis="Winzige echte Abfrage (ein Punkt)."),
     Dienst("geofabrik", "Geofabrik Österreich-Auszug", "OpenStreetMap",
            "https://download.geofabrik.de/europe/austria-latest.osm.pbf", _grosse_datei, methode="HEAD",
            hinweis="Quelle der eigenen OSM-Kacheln (monatlich, seit 19.12.2026); nur die Dateigröße."),

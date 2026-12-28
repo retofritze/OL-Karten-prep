@@ -78,8 +78,8 @@ def test_overpass_html_runtime_error_is_a_failure():
     html = (b'<?xml version="1.0"?><html><body><p>The data included in this document is from '
             b'www.openstreetmap.org.</p><p><strong>Error</strong>: runtime error: open64: 2 No such file '
             b'or directory /opt/osm/db//osm3s_osm_base</p></body></html>')
-    e = monitoring.pruefe_alle(session=FalscheSitzung({"private.coffee": Antwort(inhalt=html)}))
-    assert not e["overpass_coffee"]["ok"] and "runtime error" in e["overpass_coffee"]["f"]
+    e = monitoring.pruefe_alle(session=FalscheSitzung({"overpass-api.de": Antwort(inhalt=html)}))
+    assert not e["overpass_de"]["ok"] and "runtime error" in e["overpass_de"]["f"]
 
 
 @pytest.mark.parametrize("antwort, text", [
@@ -101,15 +101,15 @@ def test_small_fmzk_file_and_missing_partial_download_fail():
 def test_measure_store_and_summarise(tmp_path):
     speicher = monitoring.DateiSpeicher(tmp_path)
     for i in range(4):                                  # one hour, the last check fails
-        fehler = {"private.coffee": Antwort(500, b"kaputt")} if i == 3 else {}
+        fehler = {"overpass-api.de": Antwort(500, b"kaputt")} if i == 3 else {}
         monitoring.messen(speicher, ZEIT + timedelta(minutes=15 * i), session=FalscheSitzung(fehler))
     z = monitoring.zusammenfassung(speicher, ZEIT + timedelta(hours=1))
     d = {x["key"]: x for x in z["dienste"]}
     stunde = int((ZEIT - monitoring.BEGINN).total_seconds() // 3600)
-    assert d["overpass_coffee"]["stunden"][stunde] == [4, 3, 0]
-    assert d["overpass_coffee"]["verfuegbar_24h"] == 75.0
-    assert d["overpass_coffee"]["aktuell"]["ok"] is False
-    assert "HTTP 500" in d["overpass_coffee"]["letzter_fehler"]["text"]
+    assert d["overpass_de"]["stunden"][stunde] == [4, 3, 0]
+    assert d["overpass_de"]["verfuegbar_24h"] == 75.0
+    assert d["overpass_de"]["aktuell"]["ok"] is False
+    assert "HTTP 500" in d["overpass_de"]["letzter_fehler"]["text"]
     assert d["website"]["verfuegbar_gesamt"] == 100.0 and d["website"]["letzter_fehler"] is None
     assert sum(1 for h in d["website"]["stunden"] if h[0]) == 1
 
@@ -169,3 +169,7 @@ def test_cadastre_tile_without_land_use_is_a_failure():
     assert not e["bev_kataster"]["ok"] and "Nutzungsflächen" in e["bev_kataster"]["f"]
     e = monitoring.pruefe_alle(session=FalscheSitzung({"kataster.bev": Antwort(inhalt=b"<html>Wartung")}))
     assert not e["bev_kataster"]["ok"]
+
+
+def test_blocked_overpass_servers_are_not_asked():
+    assert not [d.url for d in monitoring.DIENSTE if "private.coffee" in d.url or "kumi.systems" in d.url]
