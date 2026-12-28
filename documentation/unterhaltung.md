@@ -2174,3 +2174,20 @@ Die Auswahl zwischen OpenOrienteering Mapper und OCAD ist online, und alle Commi
 
 - **Vor dem Hochladen:** Der Referenzkarten-Test mit Internet ist bestanden.
 - **Kontrolle online:** Eine kleine Sprintkarte für OCAD wurde über die Online-Version bestellt. Das ZIP enthält die `.ocd`-Datei und alle Bilder in `daten/`.
+
+## 77 · 2026-12-28 · Wie stabil sind die Datenquellen?
+
+### Prompt
+
+> Im Monitoring sind Einige Quellen rot, daherr möchte ich noch einmal durchdenken, wie Stabil unser Kartenerstellungsprozess insgesammt in Bezug auf die Quellen läuft. Welche Quellen sind für den Prozess unabkömmlich und haben keinen Plan B? Wie sieht das mit der MZK aus? Woher kriegen wir die?
+
+### Ergebnis
+
+Die roten Quellen verhindern derzeit keine Karte. Ohne Plan B sind das Orthofoto und das Geländemodell des BEV.
+
+- **Mehrzweckkarte:** kommt aus eigenen Kacheln im Cloud-Speicher, gebaut aus dem Download der Stadt Wien (Stand 2026-01-12). Der rote Wiener Dienst (WFS) wird dafür nicht verwendet.
+- **Wiener Höhenlinien (rot):** Ersatz ist die eigene Berechnung aus dem Geländemodell.
+- **OpenStreetMap:** eigene Kacheln, Overpass ist nur Ersatz. Zwei Overpass-Server haben unser Monitoring gesperrt, weil es trotz Sperre weiter anfragt.
+- **Kataster:** Ersatz ist OpenStreetMap, die Karte wird ungenauer.
+- **Schwachstellen der eigenen Kopien:** Die OSM-Kacheln werden nach 70 Tagen gelöscht, auch wenn der Monatsjob ausfällt. Darüber wird niemand benachrichtigt. Die Adresse der jährlichen Mehrzweckkarte muss von Hand eingetragen werden.
+- **Vorschlag:** Abfrage der gesperrten Overpass-Server beenden, Löschregel und Benachrichtigung verbessern, Ersatz für Orthofoto und Geländemodell suchen.

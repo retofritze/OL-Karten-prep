@@ -656,6 +656,11 @@ seine Daten erstellen.
 | 2026-12-27 | Auswahl zwischen OpenOrienteering Mapper und OCAD |
 
 **Als Nächstes offen:**
+- **Stabilität der Quellen** (durchgesehen 2026-12-28): Orthofoto und BEV-Geländemodell haben keinen
+  Ersatz (nur „Karte ohne diese Daten“); Wiener Orthofoto und basemap.at liegen auf demselben Server.
+  Zwei Overpass-Server (private.coffee, kumi.systems) haben die Adresse des Monitorings gesperrt, weil es
+  während der Sperre weiter anfragt. Die OSM-Kacheln werden nach 70 Tagen gelöscht, auch wenn der
+  Monatsjob ausfällt, und niemand wird über einen Ausfall des Jobs benachrichtigt.
 - Zuordnung der Mehrzweckkarte mit der OL-Community abstimmen: Mauern passierbar oder nicht, Höfe,
   Baustellen, Gleiskörper; Stiegen als Treppensymbol. Auf Wiener Waldkarten (ISOM) werden die
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
