@@ -268,7 +268,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
     zwischenspeicher: dict = {}
 
     @app.get(f"{PREFIX}/verfuegbarkeit", tags=["Monitoring"],
-             summary="Verfügbarkeit der verwendeten Server (Monitoring bis 6. Jänner 2027)")
+             summary="Verfügbarkeit der verwendeten Server")
     def verfuegbarkeit():
         # the page may be opened often: summarise at most every 5 minutes (Firestore reads),
         # and let the Firebase CDN keep the answer for 5 minutes as well

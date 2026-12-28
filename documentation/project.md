@@ -674,6 +674,7 @@ seine Daten erstellen.
   und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später. Eine IP-Adresse ist nach
   DSGVO ein personenbezogenes Datum. Vorher festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage,
   danach löschen oder IP kürzen) und ein Hinweis auf der Website (Datenschutzerklärung).
+  Liste der Daten und Architekturvorschlag: [nutzungsstatistik.md](nutzungsstatistik.md) (2026-12-28, Entscheidung offen).
 
 **Testkarten** in `output/` (nur lokal): `stadion`, `stadion_2m`, `waidhofen_ybbs`,
 `innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und

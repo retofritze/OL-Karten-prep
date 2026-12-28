@@ -2224,3 +2224,24 @@ Alles ist umgesetzt und online.
 - **Schutz der Daten:** Alte OSM- und Mehrzweckkarten-Daten werden erst gelöscht, wenn die neuen vollständig da sind; die vorherige Version bleibt immer als Reserve. Ein echter Lauf in der Cloud hat das bestätigt (OSM jetzt Stand 2026-12-27, Stand 2026-12-18 als Reserve).
 - **Fehler-E-Mail:** geht an die gewünschte Adresse, wenn die monatliche Aufbereitung fehlschlägt. Der Alarm löste im Test etwa 2 Minuten nach dem Fehler aus. Ob die E-Mail ankommt, muss die*der Benutzer*in im Postfach prüfen.
 - **Monitoring:** pausiert, letzte Prüfung 2026-12-28, 08:00. Alle Messwerte sind sichtbar, auch die der zwei gesperrten OSM-Server (sie werden weiter nicht abgefragt). „Pausiert“ steht groß und rot neben dem Infotext. Wieder einschalten: `deploy\monitoring.ps1 -Fortsetzen`.
+
+## 80 · 2026-12-28 · Nutzungsstatistik: Datenliste und Architekturvorschlag
+
+### Prompt
+
+> [Bild: Posteingang mit den Test-E-Mails] Ja, lade die Commits auf GitHub hoch.
+> Ich habe drei E-Mails Mit dem Betreff "[ALERT - No severity] OL-Karten-prep: Aufbereitung der Kartendaten fehlgeschlagen" und eine mit dem Betreff "[RESOLVED - No severity]" bekommen.
+>
+> Nun zu einem neuen Punkt: Ich informiere den ÖFOL, dass es meine Seite gibt, und bitte ihn, meine Seite auf der ÖFOL-Webseite zu verlinken. Wenn jetzt vermehrt Nutzer auf die Seite kommen, möchte ich gerne eine Statistik über die Nutzung haben. Ich will dazu nur Daten verwenden, die wir Server-seitig bekommen (also ohne Cookie-Banner); das entspricht auch dem offenen Punkt in der Todo-Liste bezüglich dem Service-Log:
+>
+> * Mache eine Liste von allen Daten, die wir Server-seitig bekommen, damit ich daraus auswählen kann, welche Daten wir für eine Nutzungs-Statistik speichern und anzeigen können. Ich denke an einen Bereich über den Nutzer: z.B. Nutzer (unique user), Session und Aufrufe je Seite; und einen weiteren Bereich über die Aufträge: z.B. Kartenart, Kartengröße, Dateiformat (OCD, OMAP).
+> * Mache einen Architekturvorschlag, wie du die Daten abspeichern willst. Beachte dabei, dass die Daten nicht zu groß werden sollten und dadurch neue Last/Kosten auf die Cloud-Server kommen.
+
+### Ergebnis
+
+Die Commits sind auf GitHub, die Fehler-E-Mail funktioniert. Liste und Vorschlag stehen in `nutzungsstatistik.md`, programmiert ist noch nichts.
+
+- **Daten:** Seitenaufrufe sieht nur Firebase Hosting, dessen Protokoll noch eingeschaltet werden muss. Die Aufträge sind seit 2026-11-15 gespeichert.
+- **Vorschlag:** Rohdaten 30 Tage im Google-Protokoll, nachts zählen, dauerhaft nur Tagessummen ohne IP-Adressen. Erwartete Kosten: 0 €.
+- **Voraussetzung:** Datenschutzerklärung auf der Website, denn IP-Adressen sind auch ohne Cookies personenbezogene Daten.
+- **Offen:** Auswahl der Angaben, Statistik-Seite öffentlich oder intern, Löschen von Kartenname und Bereich nach 30 Tagen, Kontaktadresse.
