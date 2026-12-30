@@ -33,6 +33,12 @@ gcloud run jobs deploy $AUFBEREITUNG --image $IMAGE --region $REGION --project $
     --command python --args="-m,api.aufbereitung" `
     --set-env-vars "OLPREP_DATEN_BUCKET=$DATEN_BUCKET"
 Pruefen "Job Aufbereitung"
+Write-Host "== Job $STATISTIK (jede Nacht: Nutzungsstatistik)"
+gcloud run jobs deploy $STATISTIK --image $IMAGE --region $REGION --project $PROJEKT `
+    --service-account $SA --memory 1Gi --cpu 1 --task-timeout 15m --max-retries 1 `
+    --command python --args="-m,api.statistik" `
+    --set-env-vars "OLPREP_PROJEKT=$PROJEKT,OLPREP_REGION=$REGION,OLPREP_PROTOKOLL_SEIT=$PROTOKOLL_SEIT"
+Pruefen "Job Statistik"
 # the API service may start the job with its own AUFTRAG_ID
 gcloud run jobs add-iam-policy-binding $JOB --region $REGION --project $PROJEKT `
     --member="serviceAccount:$SA" --role="roles/run.jobsExecutorWithOverrides" | Out-Null

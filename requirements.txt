@@ -9,3 +9,4 @@ scipy
 numpy
 fastapi
 uvicorn
+tzdata   # Europe/Vienna for the usage statistics (Windows and slim containers have no time zones)

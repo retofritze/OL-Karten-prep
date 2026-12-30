@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import sys
 import time
+from urllib.parse import urlsplit
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Literal
@@ -35,7 +36,7 @@ from pydantic import BaseModel, Field  # noqa: E402
 from olprep.auftrag import Auftrag, Eingabefehler  # noqa: E402
 from olprep.ressourcen import SYMBOL_SETS  # noqa: E402
 
-from . import monitoring  # noqa: E402
+from . import monitoring, statistik  # noqa: E402
 from .auftraege import FERTIG, Abgelaufen, Ausgelastet, Auftragsverwaltung, Eintrag  # noqa: E402
 
 PREFIX = "/api/v1"
@@ -135,6 +136,17 @@ def _verwaltung_aus_umgebung():
     return Auftragsverwaltung(ARBEITSORDNER)
 
 
+class _KeineStatistik:
+    """Locally nothing is counted."""
+
+    def tage(self):
+        return {}
+
+
+def _statistikspeicher_aus_umgebung():
+    return statistik.FirestoreSpeicher() if os.environ.get("OLPREP_BETRIEB") == "cloud" else _KeineStatistik()
+
+
 def _messspeicher_aus_umgebung():
     if os.environ.get("OLPREP_BETRIEB") == "cloud":
         return monitoring.FirestoreMessSpeicher()
@@ -159,9 +171,11 @@ def _scheduler_erlaubt(request: Request) -> bool:
     return info.get("email") == konto and bool(info.get("email_verified"))
 
 
-def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabpruefung=None) -> FastAPI:
+def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabpruefung=None,
+               statistikspeicher=None) -> FastAPI:
     """verwaltung: Auftragsverwaltung (local) or CloudAuftragsverwaltung; default from environment.
     messspeicher, pruefung_erlaubt: storage and access check of the server monitoring.
+    statistikspeicher: sums of the usage statistics (api/statistik.py).
     vorabpruefung(auftrag) -> {source: reason}: are the servers of a new job up (olprep.erreichbarkeit)."""
     verwaltung = verwaltung or _verwaltung_aus_umgebung()
     if vorabpruefung is None:
@@ -207,7 +221,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
                          429: {"model": Fehler, "description": "Zu viele Aufträge gleichzeitig"},
                          503: {"model": QuellenFehler, "description": "Ein benötigter Datendienst antwortet "
                                "gerade nicht (vor dem Start geprüft); ohne ihn neu anlegen oder später"}})
-    def auftrag_anlegen(eingabe: AuftragEingabe):
+    def auftrag_anlegen(eingabe: AuftragEingabe, request: Request):
         auftrag = Auftrag(eingabe.name, tuple(eingabe.bbox), eingabe.massstab, eingabe.symbolsatz,
                           eingabe.aequidistanz, eingabe.zaehlkurve, eingabe.osm, eingabe.orthofoto,
                           eingabe.gelaende, eingabe.kataster, eingabe.dateiformat)
@@ -219,7 +233,7 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
                 from olprep.erreichbarkeit import meldung
                 return UTF8JSONResponse(status_code=503, content=QuellenFehler(
                     fehler=meldung(ausgefallen), nicht_erreichbar=ausgefallen).model_dump())
-            eintrag = verwaltung.anlegen(auftrag)
+            eintrag = verwaltung.anlegen(auftrag, weg=_weg(request))
         except Eingabefehler as e:
             return _fehler(422, str(e))
         except Ausgelastet as e:
@@ -276,6 +290,17 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
             zwischenspeicher.update(t=time.monotonic(), daten=monitoring.zusammenfassung(speicher_holen()))
         return UTF8JSONResponse(zwischenspeicher["daten"], headers={"Cache-Control": "public, max-age=300"})
 
+    statistik_holen = (lambda: statistikspeicher) if statistikspeicher else _einmal(_statistikspeicher_aus_umgebung)
+    statistik_zwischen: dict = {}
+
+    @app.get(f"{PREFIX}/statistik", tags=["Statistik"],
+             summary="Nutzungsstatistik (nur Summen, einmal pro Nacht gezählt)")
+    def nutzungsstatistik():
+        # changes once a night: read the sums at most once an hour
+        if not statistik_zwischen or time.monotonic() - statistik_zwischen["t"] > 3600:
+            statistik_zwischen.update(t=time.monotonic(), daten=statistik.zusammenfassung(statistik_holen()))
+        return UTF8JSONResponse(statistik_zwischen["daten"], headers={"Cache-Control": "public, max-age=3600"})
+
     # Locally the API also serves the website (web/), so both share one address as on Firebase,
     # where Hosting serves web/. Mounted last: the API routes above take precedence.
     web = ROOT / "web"
@@ -284,6 +309,12 @@ def create_app(verwaltung=None, messspeicher=None, pruefung_erlaubt=None, vorabp
         app.mount("/", StaticFiles(directory=web, html=True), name="web")
 
     return app
+
+
+def _weg(request: Request) -> str:
+    """Was the job ordered on our website or by another program? (usage statistics)"""
+    von = request.headers.get("origin") or request.headers.get("referer") or ""
+    return "Website" if urlsplit(von).hostname in statistik.EIGENE else "API"
 
 
 def _einmal(erzeugen):

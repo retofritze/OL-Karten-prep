@@ -84,8 +84,8 @@ class Auftragsverwaltung:
         self._lock = threading.Lock()
         self._eintraege: dict[str, Eintrag] = {}
 
-    def anlegen(self, auftrag: Auftrag) -> Eintrag:
-        """Queue a checked job. Raises Eingabefehler for unusable settings."""
+    def anlegen(self, auftrag: Auftrag, weg: str | None = None) -> Eintrag:
+        """Queue a checked job. Raises Eingabefehler for unusable settings. weg: only used in the cloud."""
         eintrag = Eintrag(uuid.uuid4().hex[:12], auftrag.geprueft())
         with self._lock:
             self._eintraege[eintrag.id] = eintrag

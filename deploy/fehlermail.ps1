@@ -56,6 +56,8 @@ function New-Bedingung([string]$name, [string]$filter) {
 $bedingungen = @(
     (New-Bedingung "Aufbereitung fehlgeschlagen" ('metric.type="run.googleapis.com/job/completed_execution_count" ' +
         'AND resource.type="cloud_run_job" AND resource.labels.job_name="' + $AUFBEREITUNG + '" AND metric.labels.result="failed"')),
+    (New-Bedingung "Statistik fehlgeschlagen" ('metric.type="run.googleapis.com/job/completed_execution_count" ' +
+        'AND resource.type="cloud_run_job" AND resource.labels.job_name="' + $STATISTIK + '" AND metric.labels.result="failed"')),
     (New-Bedingung "Zeitplan konnte den Job nicht starten" ('metric.type="logging.googleapis.com/log_entry_count" ' +
         'AND resource.type="cloud_scheduler_job" AND resource.labels.job_id="olprep-aufbereitung-monatlich" ' +
         'AND metric.labels.severity="ERROR"'))
@@ -66,6 +68,8 @@ Die monatliche Aufbereitung der Kartendaten (OpenStreetMap, Wiener Mehrzweckkart
 **Die Website läuft weiter:** Sie verwendet die bisherige Kopie der Daten. Alte Daten werden erst gelöscht, wenn neue vollständig da sind.
 
 Zu tun: Protokoll ansehen (Google Cloud Console, Cloud Run, Jobs, $AUFBEREITUNG) und den Job dort mit „Ausführen“ noch einmal starten. Schlägt er wieder fehl, hat sich vermutlich die Adresse oder das Format einer Quelle geändert.
+
+Steht oben „Statistik fehlgeschlagen“, ist nur die nächtliche Nutzungsstatistik betroffen (Job $STATISTIK). Sie holt fehlende Tage selbst nach, Besuche aber nur bis zu zwei Tage zurück.
 "@
 $alarm = @{
     displayName          = $TITEL

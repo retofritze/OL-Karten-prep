@@ -7,5 +7,7 @@ $REPO    = "olprep"                            # Artifact Registry (Docker)
 $SERVICE = "olprep-api"                        # Cloud Run service: API
 $JOB     = "olprep-auftrag"                    # Cloud Run job: builds one map
 $AUFBEREITUNG = "olprep-aufbereitung"         # Cloud Run job: monthly tiles
+$STATISTIK = "olprep-statistik"                # Cloud Run job: nightly usage statistics
+$PROTOKOLL_SEIT = "2026-12-30"                 # visits are counted from this day (deploy/statistik.ps1)
 $SA_NAME = "olprep-runner"
 $SA      = "$SA_NAME@$PROJEKT.iam.gserviceaccount.com"

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Nutzungsstatistik</title>
+<style>
+/* Self-contained page like verfuegbarkeit.html. Data: GET /api/v1/statistik (api/statistik.py), only sums. */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; }
+body { margin: 0; }
+:root {
+  --paper: #FBFBF8; --surface: #FFFFFF; --ink: #1C1E1A; --muted: #5B6056; --line: #D9DBD2;
+  --contour: #B0601F; --overprint: #9A2B9A; --water: #1F6FAE;
+  --ok: #2B8A3E; --warn: #C98A00; --bad: #C0392B; --none: #E6E7E0;
+  --f-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --f-body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --f-mono: "Cascadia Mono", Consolas, "SF Mono", Menlo, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131512; --surface: #1B1E1A; --ink: #E8EAE3; --muted: #A2A79B; --line: #30352E;
+    --contour: #DB8A4C; --overprint: #D57DD8; --water: #6AAEE3;
+    --ok: #5CC46E; --warn: #E3B341; --bad: #EF6B5B; --none: #2A2E28; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #131512; --surface: #1B1E1A; --ink: #E8EAE3; --muted: #A2A79B; --line: #30352E;
+  --contour: #DB8A4C; --overprint: #D57DD8; --water: #6AAEE3;
+  --ok: #5CC46E; --warn: #E3B341; --bad: #EF6B5B; --none: #2A2E28; color-scheme: dark;
+}
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--f-body); }
+.wrap { max-width: 1100px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px));
+        padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+a { color: var(--water); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--overprint); outline-offset: 3px; border-radius: 4px; }
+h1, h2 { font-family: var(--f-display); line-height: 1.15; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.8rem, 4.5vw, 2.7rem); font-weight: 800; }
+h2 { font-size: 1.25rem; font-weight: 800; }
+p { margin: 0; }
+.eyebrow { font: 600 .78rem/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--contour); }
+header { border-bottom: 1px solid var(--line); }
+header .wrap { padding-block: 36px 28px; display: grid; gap: 14px; }
+.lead { max-width: 70ch; color: var(--muted); display: grid; gap: 8px; }
+main .wrap { display: grid; gap: 36px; padding-block: 28px 56px; }
+
+
+.wahl { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; justify-self: start; background: var(--surface); }
+.wahl button { font: 600 .95rem/1 var(--f-body); color: var(--ink); background: none; border: 0; padding: 12px 18px; cursor: pointer; }
+.wahl button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.wahl button:focus-visible { outline: 2px solid var(--overprint); outline-offset: -3px; }
+section { display: grid; gap: 16px; min-width: 0; }
+section h2 { font-size: 1.5rem; }
+.kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.feld { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+.kacheln .feld { display: grid; gap: 2px; align-content: start; }
+.kacheln b { font: 700 1.8rem/1.2 var(--f-body); }
+.kacheln span { font-size: .9rem; color: var(--muted); }
+.gitter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+.feld h3 { margin: 0 0 10px; font: 700 1rem/1.3 var(--f-display); }
+.zeile { display: grid; grid-template-columns: minmax(90px, 42%) 1fr auto; gap: 10px; align-items: center; font-size: .92rem; padding: 3px 0; }
+.zeile span:first-child { overflow-wrap: anywhere; }
+.zeile .spur { height: 12px; }
+.zeile i { display: block; height: 100%; min-width: 2px; background: var(--water); border-radius: 0 4px 4px 0; }
+.zeile .zahl { font-variant-numeric: tabular-nums; }
+.saeulen { display: flex; align-items: flex-end; gap: 2px; height: 130px; border-bottom: 1px solid var(--line); }
+.saeulen div { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; min-width: 0; }
+.saeulen div:hover, .saeulen div:focus-visible { background: var(--none); outline: none; }
+.saeulen i { display: block; width: 100%; max-width: 24px; background: var(--water); border-radius: 4px 4px 0 0; }
+.achse { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); padding-top: 4px; }
+.hoechst { font-size: .8rem; color: var(--muted); padding-bottom: 6px; }
+#tipp { position: fixed; z-index: 5; pointer-events: none; background: var(--ink); color: var(--paper); font-size: .85rem; border-radius: 6px; padding: 5px 9px; }
+#tipp[hidden] { display: none; }
+.hint { color: var(--muted); font-size: .9rem; max-width: 80ch; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+summary { cursor: pointer; font-weight: 600; }
+.rolle { overflow-x: auto; max-height: 420px; }
+table { border-collapse: collapse; font-size: .9rem; margin-top: 10px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 4px 16px 4px 0; border-bottom: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+footer { border-top: 1px solid var(--line); }
+footer .wrap { padding-block: 20px 28px; color: var(--muted); font-size: .88rem; display: flex; flex-wrap: wrap; gap: 6px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <span class="eyebrow">OL-Karten-prep</span>
+    <h1>Nutzungsstatistik</h1>
+    <div class="lead">
+      <p>Wie oft die Website besucht wird und welche Karten damit erstellt werden. Gezählt wird einmal pro Nacht, nur mit Daten, die der Server ohnehin bekommt: ohne Cookies und ohne Zählprogramm im Browser. Dauerhaft gespeichert werden nur Summen. Das Zugriffsprotokoll mit den IP-Adressen, aus dem gezählt wird, löscht Google nach drei Tagen.</p>
+    </div>
+    <p><a href="projektuebersicht.html">← Zur Projektübersicht</a></p>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="wahl" role="group" aria-label="Zeitraum">
+      <button type="button" data-zeitraum="monat" aria-pressed="true">Letzte 30 Tage</button>
+      <button type="button" data-zeitraum="gesamt" aria-pressed="false">Gesamt</button>
+    </div>
+    <section id="besuche" aria-live="polite"><h2>Besuche</h2><p class="hint">Daten werden geladen …</p></section>
+    <section id="auftraege"><h2>Karten</h2></section>
+    <details><summary>Alle Tage als Tabelle</summary><div class="rolle" id="tabelle"></div></details>
+    <p class="hint">Nutzer*innen und Sessions sind Schätzungen: Mehrere Personen im selben WLAN mit gleichem Browser zählen als eine, und wer zwischen WLAN und Mobilfunk wechselt, zählt doppelt. Eine neue Session beginnt nach 30 Minuten Pause. Suchmaschinen und andere Programme werden nicht mitgezählt, soweit sie erkennbar sind.</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <span id="stand">Stand: –</span>
+    <span>Daten: <a href="api/v1/statistik">api/v1/statistik</a> (JSON)</span>
+    <span>Bundesländer: Statistik Austria (CC BY 4.0)</span>
+    <span>Mithilfe von KI programmiert</span>
+  </div>
+</footer>
+<div id="tipp" role="status" hidden></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const zahl = (v, stellen = 0) => v == null ? "–" : v.toLocaleString("de-AT", { maximumFractionDigits: stellen });
+const alsTag = (s) => new Date(s + "T12:00:00");
+const fmtDatum = new Intl.DateTimeFormat("de-AT", { day: "numeric", month: "long", year: "numeric" });
+const fmtKurz = new Intl.DateTimeFormat("de-AT", { weekday: "short", day: "numeric", month: "numeric" });
+const LAND = new Intl.DisplayNames(["de"], { type: "region" });
+const landName = (c) => { try { return /^[A-Z]{2}$/.test(c) ? LAND.of(c) : c; } catch { return c; } };
+const summe = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
+const groesse = (b) => b < 1e9 ? `${zahl(b / 1e6, b < 1e7 ? 1 : 0)} MB` : `${zahl(b / 1e9, 1)} GB`;
+const FEHLERART = { osm_nicht_erreichbar: "OpenStreetMap nicht erreichbar", orthofoto_nicht_erreichbar: "Orthofoto nicht erreichbar",
+  gelaende_nicht_erreichbar: "Geländemodell nicht erreichbar", kataster_nicht_erreichbar: "Kataster nicht erreichbar" };
+
+const kachel = (wert, text) => `<div class="feld"><b>${wert}</b><span>${text}</span></div>`;
+
+/* horizontal bars, every value printed; sorted by value unless a fixed order is given */
+function liste(titel, werte, name = (k) => k, ordnung = null) {
+  let e = Object.entries(werte || {}).filter(([, v]) => v > 0);
+  if (!e.length) return "";
+  e = ordnung ? e.sort((a, b) => ordnung(a[0]) - ordnung(b[0])) : e.sort((a, b) => b[1] - a[1]);
+  if (e.length > 9) e = [...e.slice(0, 8), ["weitere", e.slice(8).reduce((s, [, v]) => s + v, 0)]];
+  const max = Math.max(...e.map(([, v]) => v));
+  return `<div class="feld"><h3>${titel}</h3>${e.map(([k, v]) => `<div class="zeile"><span>${esc(name(k))}</span>
+    <span class="spur"><i style="width:${(100 * v / max).toFixed(1)}%"></i></span><span class="zahl">${zahl(v)}</span></div>`).join("")}</div>`;
+}
+
+/* columns with a tooltip; werte: [[label, value or null], ...] */
+function saeulen(titel, werte, links, rechts, einheit) {
+  const max = Math.max(1, ...werte.map(([, v]) => v || 0));
+  return `<div class="feld"><h3>${titel}</h3><div class="hoechst">höchstens ${zahl(max)}</div><div class="saeulen">${werte.map(([k, v]) => {
+    const text = `${k}: ${v == null ? "nicht gezählt" : `${zahl(v)} ${einheit}`}`;
+    return `<div tabindex="0" role="img" aria-label="${esc(text)}" data-tipp="${esc(text)}">${v ? `<i style="height:${(100 * v / max).toFixed(1)}%"></i>` : ""}</div>`;
+  }).join("")}</div><div class="achse"><span>${links}</span><span>${rechts}</span></div></div>`;
+}
+
+let daten = null, zeitraum = "monat";
+
+function zeichnen() {
+  const { besuche: b, auftraege: a } = daten[zeitraum];
+  const tage = zeitraum === "monat" ? daten.tage.slice(-30) : daten.tage;
+  // long periods by month: columns stay wide enough
+  const reihe = (feld) => {
+    if (tage.length <= 62) return tage.map((t) => [fmtKurz.format(alsTag(t.tag)), t[feld]]);
+    const monate = new Map();
+    for (const t of tage) {
+      const m = new Intl.DateTimeFormat("de-AT", { month: "long", year: "numeric" }).format(alsTag(t.tag));
+      monate.set(m, t[feld] == null ? monate.get(m) ?? null : (monate.get(m) || 0) + t[feld]);
+    }
+    return [...monate];
+  };
+  const je = tage.length <= 62 ? "Tag" : "Monat";
+  const von = tage.length ? fmtDatum.format(alsTag(tage[0].tag)) : "", bis = tage.length ? fmtDatum.format(alsTag(tage.at(-1).tag)) : "";
+  const zahlwert = (k) => Number(String(k).replace(/^1:/, "").replace(",", ".").replace(" m", ""));
+
+  if (!b) {
+    $("besuche").innerHTML = `<h2>Besuche</h2><p class="hint">Noch keine Zahlen. Besuche werden seit Ende Dezember 2026 gezählt, das erste Ergebnis erscheint in der Nacht danach.</p>`;
+  } else {
+    const wt = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    $("besuche").innerHTML = `<h2>Besuche</h2>
+      <p class="hint">Gezählt seit ${fmtDatum.format(alsTag(daten.besuche_seit))}.</p>
+      <div class="kacheln">
+        ${b.nutzer != null ? kachel(zahl(b.nutzer), "Nutzer*innen (geschätzt)") : ""}
+        ${kachel(zahl(b.nutzer_pro_tag, 1), "Nutzer*innen pro Tag")}
+        ${kachel(zahl(b.sessions), "Sessions")}
+        ${kachel(zahl(summe(b.aufrufe)), "Seitenaufrufe")}
+        ${kachel(groesse(b.bytes), "übertragene Daten")}
+      </div>
+      <div class="gitter">
+        ${je === "Tag" ? saeulen("Nutzer*innen je Tag", reihe("nutzer"), von, bis, "Nutzer*innen") : ""}
+        ${saeulen(`Sessions je ${je}`, reihe("sessions"), von, bis, "Sessions")}
+        ${liste("Aufrufe je Seite", b.aufrufe)}
+        ${liste("Woher die Sessions kommen", b.herkunft)}
+        ${saeulen("Aufrufe nach Uhrzeit", b.stunden.map((v, i) => [`${i} bis ${i + 1} Uhr`, v]), "0 Uhr", "24 Uhr", "Aufrufe")}
+        ${liste("Aufrufe nach Wochentag", Object.fromEntries(b.wochentage.map((v, i) => [wt[i], v])), undefined, (k) => wt.indexOf(k))}
+        ${liste("Gerät", b.geraet)}${liste("Browser", b.browser)}${liste("Betriebssystem", b.system)}
+        ${liste("Land", b.land, landName)}
+        ${liste("Fehler (Statuscode)", b.fehler)}
+      </div>`;
+  }
+
+  $("auftraege").innerHTML = `<h2>Karten</h2>
+    <p class="hint">Gezählt seit ${fmtDatum.format(alsTag(daten.auftraege_seit))}, einschließlich der Testkarten aus der Entwicklung.</p>
+    <div class="kacheln">
+      ${kachel(zahl(a.anzahl), "Aufträge")}
+      ${kachel(a.anzahl ? `${zahl(100 * (a.status.fertig || 0) / a.anzahl)} %` : "–", "davon fertig geworden")}
+      ${kachel(a.anzahl ? `${zahl(a.km2 / a.anzahl, 1)} km²` : "–", "durchschnittliche Größe")}
+      ${kachel(a.dauer_n ? `${zahl(a.dauer_s / a.dauer_n / 60, 1)} min` : "–", "durchschnittliche Dauer")}
+      ${kachel(zahl(a.heruntergeladen), "heruntergeladen (seit 30.12.2026)")}
+      ${b && b.auftraege_je_besteller ? kachel(zahl(b.auftraege_je_besteller, 1), "Aufträge je Besteller*in und Tag") : ""}
+    </div>
+    <div class="gitter">
+      ${saeulen(`Aufträge je ${je}`, reihe("auftraege"), von, bis, "Aufträge")}
+      ${liste("Kartenart", a.art)}
+      ${liste("Maßstab", a.massstab, undefined, zahlwert)}
+      ${liste("Papiergröße", a.papier, undefined, (k) => -Number(k.slice(-1)))}
+      ${liste("Dateiformat", a.format)}
+      ${liste("Bundesland", a.bundesland)}
+      ${liste("Höhenlinien-Abstand", a.aequidistanz, undefined, zahlwert)}
+      ${liste("Zählkurven-Abstand", a.zaehlkurve, undefined, zahlwert)}
+      ${liste("Weggelassene Daten", a.ohne)}
+      ${liste("Bestellt über", a.weg)}
+      ${liste("Fehlgeschlagen, weil", a.fehlerart, (k) => FEHLERART[k] || k)}
+      ${b ? liste("Abgelehnte Aufträge", b.abgelehnt) : ""}
+    </div>`;
+
+  $("tabelle").innerHTML = `<table><thead><tr><th>Tag</th><th>Nutzer*innen</th><th>Sessions</th><th>Aufrufe</th><th>Aufträge</th></tr></thead><tbody>${
+    [...tage].reverse().map((t) => `<tr><td>${fmtKurz.format(alsTag(t.tag))}</td>${["nutzer", "sessions", "aufrufe", "auftraege"].map((f) => `<td>${zahl(t[f])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+document.querySelectorAll("[data-zeitraum]").forEach((k) => k.addEventListener("click", () => {
+  zeitraum = k.dataset.zeitraum;
+  document.querySelectorAll("[data-zeitraum]").forEach((x) => x.setAttribute("aria-pressed", String(x === k)));
+  if (daten && daten.stand) zeichnen();
+}));
+
+function tipp(e) {
+  const ziel = e.target.closest ? e.target.closest("[data-tipp]") : null, t = $("tipp");
+  t.hidden = !ziel;
+  if (!ziel) return;
+  t.textContent = ziel.dataset.tipp;
+  const r = ziel.getBoundingClientRect();
+  t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, r.left + r.width / 2 - t.offsetWidth / 2)) + "px";
+  t.style.top = r.top - t.offsetHeight - 6 + "px";
+}
+for (const art of ["pointerover", "focusin", "click"]) document.addEventListener(art, tipp);
+document.addEventListener("scroll", () => ($("tipp").hidden = true), { passive: true });
+
+(async () => {
+  try {
+    const r = await fetch("api/v1/statistik", { headers: { Accept: "application/json" } });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    daten = await r.json();
+    if (!daten.stand) { $("besuche").innerHTML = `<h2>Besuche</h2><p class="hint">Es wurde noch nichts gezählt.</p>`; return; }
+    $("stand").textContent = `Stand: ${fmtDatum.format(alsTag(daten.stand))}`;
+    zeichnen();
+  } catch (e) {
+    $("besuche").innerHTML = `<h2>Besuche</h2><p class="hint">Die Statistik lässt sich gerade nicht laden (${esc(e.message)}).</p>`;
+  }
+})();
+</script>
+</body>
+</html>

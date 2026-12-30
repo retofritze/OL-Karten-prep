@@ -149,8 +149,9 @@ class CloudAuftragsverwaltung:
         return cls(FirestoreSpeicher(), CloudRunStarter(projekt, region, os.environ["OLPREP_JOB"]),
                    StorageAblage(os.environ["OLPREP_BUCKET"]))
 
-    def anlegen(self, auftrag: Auftrag) -> Eintrag:
-        """Check, record and start a job. Raises Eingabefehler or Ausgelastet."""
+    def anlegen(self, auftrag: Auftrag, weg: str | None = None) -> Eintrag:
+        """Check, record and start a job. Raises Eingabefehler or Ausgelastet.
+        weg: "Website" or "API" (usage statistics)."""
         a = auftrag.geprueft()
         grenze = _jetzt() - VERGESSEN_NACH
         if sum(1 for d in self._speicher.aktive() if d["erstellt"] > grenze) >= self._max:
@@ -158,7 +159,8 @@ class CloudAuftragsverwaltung:
                               "Bitte in ein paar Minuten noch einmal versuchen.")
         auftrag_id = uuid.uuid4().hex[:12]
         daten = {"auftrag": asdict(a) | {"bbox": list(a.bbox)}, "status": WARTEND, "fortschritt": 0,
-                 "schritt": "wartet auf Start", "fehler": None, "zip": None, "erstellt": _jetzt()}
+                 "schritt": "wartet auf Start", "fehler": None, "zip": None, "erstellt": _jetzt(),
+                 "weg": weg}
         self._speicher.anlegen(auftrag_id, daten)
         try:
             self._starter.starten(auftrag_id)
@@ -171,12 +173,17 @@ class CloudAuftragsverwaltung:
 
     def holen(self, auftrag_id: str) -> Eintrag | None:
         d = self._speicher.lesen(auftrag_id)
-        return _eintrag(auftrag_id, d) if d else None
+        # name and area are deleted after 30 days (api/statistik.py): the job is then unknown
+        return _eintrag(auftrag_id, d) if d and "bbox" in d["auftrag"] else None
 
     def download(self, eintrag: Eintrag) -> str:
         """Signed URL of the ZIP in Cloud Storage, valid for LINK_GUELTIG. Raises Abgelaufen."""
         if not self._ablage.existiert(eintrag.zip):
             raise Abgelaufen("Die Karte wurde nach einem Tag gelöscht. Bitte neu erstellen.")
+        try:
+            self._speicher.aendern(eintrag.id, {"heruntergeladen": True})     # usage statistics
+        except Exception:                                   # must not stop the download
+            log.exception("Download von Auftrag %s nicht vermerkt", eintrag.id)
         return self._ablage.link(eintrag.zip, f"{eintrag.auftrag.name}.zip")
 
 
