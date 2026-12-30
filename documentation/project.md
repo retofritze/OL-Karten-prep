@@ -752,7 +752,8 @@ eingerichtet; Aufrufe ohne gültiges Token werden mit 403 abgelehnt, geprüft).
 Zweck: feststellen, wie verlässlich die fremden Server sind, und danach entscheiden, welche Daten als
 eigene Kopie in die Cloud kommen (entschieden am 2026-12-19, siehe nächster Abschnitt). Vorgaben der*des Benutzer*in: Prüfung alle 15 Minuten, ursprünglich bis
 6. Jänner 2027, Seite öffentlich, aber von der Startseite nur über zwei Klicks erreichbar (Website →
-Projektübersicht → Link bei GitHub und API).
+Projektübersicht → Link bei GitHub und API; seit 2026-12-30 verlinkt die Startseite nicht mehr auf
+die Projektübersicht).
 
 - `api/monitoring.py`: 15 Dienste (Orthofoto Wien, Höhenlinien und Stadtgrenze Wien,
   FMZK als WFS und als Download, basemap.at, BEV-DGM, BEV-Kataster, drei Overpass-Server (private.coffee und
