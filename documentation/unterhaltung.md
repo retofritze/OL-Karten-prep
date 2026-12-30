@@ -2245,3 +2245,31 @@ Die Commits sind auf GitHub, die Fehler-E-Mail funktioniert. Liste und Vorschlag
 - **Vorschlag:** Rohdaten 30 Tage im Google-Protokoll, nachts zählen, dauerhaft nur Tagessummen ohne IP-Adressen. Erwartete Kosten: 0 €.
 - **Voraussetzung:** Datenschutzerklärung auf der Website, denn IP-Adressen sind auch ohne Cookies personenbezogene Daten.
 - **Offen:** Auswahl der Angaben, Statistik-Seite öffentlich oder intern, Löschen von Kartenname und Bereich nach 30 Tagen, Kontaktadresse.
+
+## 81 · 2026-12-30 · Nutzungsstatistik eingebaut
+
+### Prompt
+
+> 1. Passt
+> 2. Öffentlich, aber nur auf der Projektseite. Nimm den Link zur Projektseite von der Startseite runter.
+> 3. Ja, du darfst sie löschen.
+> 4. Wir brauchen keine Datenschutzerklärung, weil wir keine Persönlichen Daten Speichern und nur einen Projektseite sind.
+
+### Ergebnis
+
+Die Statistik ist online (`statistik.html`) und nur von der Projektübersicht aus verlinkt. Die Startseite verlinkt nicht mehr auf die Projektübersicht.
+
+- **Karten:** alle 30 Aufträge seit 2026-11-15 sind gezählt, darunter viele Tests.
+- **Besuche:** werden ab 2026-12-30 gezählt, die ersten Zahlen erscheinen am 2026-12-31.
+- **Gelöscht:** Name und Bereich der 16 Aufträge, die älter als 30 Tage waren; ab jetzt automatisch jede Nacht.
+- **Datenschutz:** keine Datenschutzerklärung, wie entschieden. Ganz ohne persönliche Daten geht es aber nicht: Das Protokoll von Google enthält IP-Adressen. Es wird deshalb schon nach 3 statt 30 Tagen gelöscht, und die Statistik-Seite sagt das in einem Satz.
+
+## 82 · 2026-12-30 · Liste aller Befehle
+
+### Prompt
+
+> In der Zwischenzeit: Erstelle ein Dokument mit dem Namen "befehle.md", in dem alle Befehle mit Erklärung aufgelistet sind (z.b. powershell -ExecutionPolicy Bypass -File deploy\monitoring.ps1 -Fortsetzen mit der Erklärung "Monitoring einschalten")
+
+### Ergebnis
+
+`documentation/befehle.md` enthält alle Befehle in Tabellen, geordnet nach Aufgabe: online stellen, Monitoring, Statistik, Kartendaten, Fehler-E-Mail, lokal arbeiten, Tests, Git, neuer Rechner. Befehle, die etwas löschen, abschalten oder veröffentlichen, sind mit ⚠️ markiert.

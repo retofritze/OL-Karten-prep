@@ -1,7 +1,40 @@
-# Nutzungsstatistik: verfügbare Daten und Architekturvorschlag
+# Nutzungsstatistik
 
-Stand 2026-12-28. **Vorschlag, noch nichts programmiert.** Ersetzt nach der Entscheidung den offenen Punkt „Service-Log“.
+**Umgesetzt am 2026-12-30** nach der Auswahl der*des Benutzer*in (alle Angaben mit „ja“ aus den Listen unten). Seite:
+<https://ol-karten-prep.web.app/statistik.html>, öffentlich, aber nur von der Projektübersicht aus verlinkt. Die Projektübersicht
+selbst ist seither nicht mehr von der Startseite aus verlinkt.
+
 Grundsatz: nur Daten, die der Server ohnehin bekommt; keine Cookies, kein Zählskript im Browser.
+
+## Was wo gespeichert wird
+
+| Daten | Ort | Wie lange |
+|---|---|---|
+| Zugriffsprotokoll mit IP-Adresse und Browserkennung (nur Seitenaufrufe, Aufträge, Fehler) | Cloud Logging, eigener Speicher `nutzung` | 3 Tage, dann löscht Google es |
+| Tagessummen | Firestore `statistik`, ein Dokument pro Tag | dauerhaft |
+| Zählkarte für „Nutzer*innen der letzten 30 Tage“ (2 KB je Tag, ohne IP-Adressen) | im Tagesdokument | 30 Tage |
+| Name und Bereich der Aufträge | Firestore `auftraege` | 30 Tage, danach bleiben nur die übrigen Einstellungen |
+
+- **Abweichung vom Vorschlag unten:** 3 statt 30 Tage Protokoll. Dafür gibt es die Zählkarte: Jede*r Nutzer*in setzt über einen
+  Schlüssel eines von 16 384 Feldern. Viele verschiedene Personen teilen sich ein Feld, es verrät also niemanden, aber die Anzahl
+  der belegten Felder über 30 Tage ergibt eine gute Schätzung (im Test unter 3 % Abweichung bis 7500 Nutzer*innen).
+- **Datenschutzerklärung:** Entscheidung der*des Benutzer*in 2026-12-30: keine. Zu beachten: Drei Tage lang werden mit den
+  IP-Adressen doch personenbezogene Daten gespeichert; die Statistik-Seite sagt das in einem Satz.
+
+## Technik
+
+- `api/statistik.py`: Job `olprep-statistik`, jede Nacht um 02:30 (Zeitplan `olprep-statistik-taeglich`). Zählt fehlende Tage nach,
+  Besuche höchstens zwei Tage zurück. Erst wenn die Summen gespeichert sind, werden Name und Bereich alter Aufträge gelöscht.
+  Die letzten drei Tage der Aufträge werden neu gezählt, weil Karten auch später heruntergeladen werden.
+- `GET /api/v1/statistik`: Summen für die Seite, höchstens stündlich neu gelesen.
+- `deploy/statistik.ps1` richtet alles ein, `-Aus` schaltet Protokoll und Zählung ab (die Summen bleiben).
+- Schlägt der Job fehl, kommt die Fehler-E-Mail (`deploy/fehlermail.ps1`).
+- Bundesland: Grenzen der NUTS-2-Regionen von Statistik Austria (CC BY 4.0), auf 100 m vereinfacht, `api/bundeslaender.json.gz`.
+- „Heruntergeladen“ und „bestellt über“ werden seit 2026-12-30 vermerkt, für ältere Aufträge fehlen sie.
+
+---
+
+# Ursprünglicher Vorschlag (2026-12-28)
 
 ## Woher die Daten kommen
 
@@ -103,16 +136,3 @@ Erwartet: 0 €. Teurer als die Statistik wären bei vielen Besucher*innen die K
 Ohne Cookies sind Nutzer*innen und Sessions Schätzwerte. Mehrere Personen im selben WLAN mit gleichem Browser zählen als eine
 (Schule, Verein); wer zwischen WLAN und Mobilfunk wechselt, zählt doppelt. Aufrufe und Aufträge sind genau, bis auf nicht erkannte
 Bots und selten verlorene Protokolleinträge.
-
-### Datenschutz
-
-IP-Adressen sind personenbezogene Daten. Kein Cookie-Banner heißt daher nicht: keine Pflichten. Nötig sind vor dem
-Einschalten eine **Datenschutzerklärung** auf der Website (Zweck, Rechtsgrundlage „berechtigtes Interesse“, 30 Tage Aufbewahrung,
-Google als Auftragsverarbeiter, Rechte, Kontaktadresse); derzeit gibt es keine. Das ist keine Rechtsberatung.
-
-## Offene Entscheidungen
-
-1. Welche Angaben aus Liste A und B?
-2. Statistik-Seite öffentlich oder nur intern?
-3. Kartenname und genauen Bereich nach 30 Tagen löschen?
-4. Kontaktadresse für die Datenschutzerklärung.

@@ -421,13 +421,15 @@ CLAUDE.md           Arbeitsregeln für Claude (Sprache, Lab Notebook, OOM-Dateie
 LICENSE             GPL-3.0
 .gitignore, .gitattributes   was nicht ins Repository kommt; Zeilenenden LF
 documentation/      project.md (diese Datei), omap-format.md, ocd-format.md,
-                    datenquellen.md, unterhaltung.md (Lab Notebook), websitetexte.txt (Texte der
+                    datenquellen.md, nutzungsstatistik.md, befehle.md (alle Befehle mit
+                    Erklärung), unterhaltung.md (Lab Notebook), websitetexte.txt (Texte der
                     Website von der*dem Benutzer*in); wird nicht veröffentlicht
 web/                von Firebase Hosting veröffentlicht (seit 2026-11-26):
   index.html, style.css, app.js   Website (Auswahl in Schritten, Fortschritt, Download)
   projektuebersicht.html          Projektseite (Infografik, Links, Checkliste; bis 2026-11-26
                                   unter documentation/; nicht auf claude.ai veröffentlichen)
   verfuegbarkeit.html             Server-Monitoring (seit 2026-12-28 pausiert)
+  statistik.html                  Nutzungsstatistik (nur von der Projektübersicht verlinkt)
   vendor/leaflet/   Leaflet 1.9.4 (BSD-2-Clause), selbst ausgeliefert
   fonts/            Schrift Manrope (SIL Open Font License), selbst ausgeliefert
   bilder/           Titelbild hoehenlinien.svg: eigene Höhenlinien aus dem BEV-Geländemodell (CC BY 4.0)
@@ -462,10 +464,10 @@ src/olprep/         Python-Paket in Schichten (seit 2026-11-15, Entscheidung 17)
 api/                HTTP-API (FastAPI): main.py (Adressen, Datenmodelle = OpenAPI-Doku),
                     auftraege.py (lokal: Warteschlange, Status, Ergebnis), cloud.py (Cloud:
                     Firestore, Cloud Run Jobs, Cloud Storage), job.py (Einstieg des Cloud Run Jobs),
-                    aufbereitung.py (monatlicher Job), monitoring.py; nutzt olprep.auftrag
+                    aufbereitung.py (monatlicher Job), monitoring.py, statistik.py (nächtlicher Job); nutzt olprep.auftrag
 deploy/             einstellungen.ps1, einrichten.ps1 (einmalig), hochladen.ps1 (je Version),
                     daten.ps1 (einmalig: Bucket und Zeitplan der eigenen Kacheln), monitoring.ps1 (einrichten, -Pause,
-                    -Fortsetzen), fehlermail.ps1 (E-Mail bei Fehlern)
+                    -Fortsetzen), fehlermail.ps1 (E-Mail bei Fehlern), statistik.ps1 (Statistik)
 Dockerfile, requirements-cloud.txt, .gcloudignore   Container für Cloud Run (feste Versionen)
 firebase.json, .firebaserc, firestore.rules          Firebase Hosting und Firestore-Regeln
 scripts/            make_map.py (Kommandozeilenprogramm), make_testfile.py (Formattest),
@@ -571,6 +573,7 @@ gcloud auth login
   - *Cloud Storage*, beide privat: `ol-karten-prep-ergebnisse` (ZIPs, nach 1 Tag gelöscht) und
     `ol-karten-prep-daten` (eigene Kacheln).
   - *Cloud Scheduler* `olprep-monitoring`: Server-Monitoring alle 15 Minuten, seit 2026-12-28 pausiert.
+  - *Job `olprep-statistik`* (1 GB, jede Nacht um 02:30): Nutzungsstatistik ([nutzungsstatistik.md](nutzungsstatistik.md)).
   - *Cloud Monitoring*: schickt eine E-Mail, wenn `olprep-aufbereitung` fehlschlägt (Abschnitt „Fehler-E-Mail“).
   - *Firestore* (Native, `europe-west1`): nur der Server greift zu, Zugriff aus dem Browser
     ist per Regeln gesperrt (`firestore.rules`).
@@ -581,7 +584,7 @@ gcloud auth login
   `/tmp`, Fehlermeldungen ohne interne Details. Container mit fest eingestellten Versionen
   (`requirements-cloud.txt`), OOM-Symbolsätze aus `src/olprep/oom_symbolsaetze/`.
 - **Einmal eingerichtet** mit `deploy\einrichten.ps1` (Dienste, Firestore, Bucket, Image-Ablage,
-  Dienstkonto), `deploy\daten.ps1` (eigene Kacheln), `deploy\monitoring.ps1` und `deploy\fehlermail.ps1`. **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
+  Dienstkonto), `deploy\daten.ps1` (eigene Kacheln), `deploy\monitoring.ps1`, `deploy\fehlermail.ps1` und `deploy\statistik.ps1`. **Neue Version hochladen** (nach den Tests und einem Commit; das Image trägt die
   Commit-Kennung):
 
   ```powershell
@@ -660,6 +663,7 @@ seine Daten erstellen.
 | 2026-12-25 | Kataster außerhalb Wiens; Flächen auch auf Ski- und MTB-Karten |
 | 2026-12-27 | Auswahl zwischen OpenOrienteering Mapper und OCAD |
 | 2026-12-28 | BEV-Orthofoto als Ersatz, Schutz der Datenkopien, Fehler-E-Mail, Monitoring pausiert |
+| 2026-12-30 | Nutzungsstatistik ([nutzungsstatistik.md](nutzungsstatistik.md)); ersetzt den Punkt „Service-Log“ |
 
 **Als Nächstes offen:**
 - **Stabilität der Quellen** (durchgesehen 2026-12-28): Ohne Ersatz ist nur noch das BEV-Geländemodell
@@ -670,11 +674,6 @@ seine Daten erstellen.
   Mauern und Zäune noch gezeichnet; im dicht bebauten Gebiet können sie die Karte überdecken wie
   auf den Ski- und MTB-Karten, wo sie deshalb weggelassen werden.
 - Symbolsätze: noch nicht umgesetzte Teile der Revision 6 (`src/olprep/oom_symbolsaetze/LIESMICH.md`).
-- Service-Log (Vorgabe 2026-11-15): bei jedem Aufruf die Caller-ID (z. B. IP-Adresse), den Maßstab
-  und alle anderen Angaben aus dem API-Aufruf speichern; Auswertung später. Eine IP-Adresse ist nach
-  DSGVO ein personenbezogenes Datum. Vorher festlegen: Zweck, Aufbewahrungsdauer (z. B. 30 Tage,
-  danach löschen oder IP kürzen) und ein Hinweis auf der Website (Datenschutzerklärung).
-  Liste der Daten und Architekturvorschlag: [nutzungsstatistik.md](nutzungsstatistik.md) (2026-12-28, Entscheidung offen).
 
 **Testkarten** in `output/` (nur lokal): `stadion`, `stadion_2m`, `waidhofen_ybbs`,
 `innsbruck_hungerburg` und `test_stadion` (November, ältere Programmversion), `wald_a3_10000` und

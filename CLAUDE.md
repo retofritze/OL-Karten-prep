@@ -27,7 +27,8 @@ Nach **jeder** Antwortrunde ohne Nachfrage einen neuen Abschnitt an `documentati
 Nur die Abschlussantwort, keine Zwischenschritte.
 ```
 
-`project.md`, `datenquellen.md`, `omap-format.md` und `ocd-format.md` bei Änderungen mitpflegen.
+`project.md`, `datenquellen.md`, `omap-format.md`, `ocd-format.md` und `befehle.md` (alle Befehle mit Erklärung)
+bei Änderungen mitpflegen.
 
 ## Öffentliches Repository
 
